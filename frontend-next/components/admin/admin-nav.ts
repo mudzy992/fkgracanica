@@ -8,6 +8,7 @@ export const NEXT_ADMIN_ROUTES = new Set([
   '/admin/stanje',
   '/admin/analitika',
   '/admin/mediji',
+  '/admin/cms',
   '/admin/vijesti',
   '/admin/galerija',
   '/admin/komunikacije',

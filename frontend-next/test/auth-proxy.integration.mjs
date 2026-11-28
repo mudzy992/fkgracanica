@@ -36,6 +36,9 @@ const timelineItems = [];
 const contactMessages = [{ id: 'contact-1', name: 'Test Navijač', email: 'fan@example.test', subject: 'Utakmica', message: 'Pitanje za klub.', isRead: false, createdAt: '2026-11-27T12:00:00.000Z' }];
 const newsletterSubscribers = [{ id: 'subscriber-1', email: 'fan@example.test', isActive: true, createdAt: '2026-11-27T12:00:00.000Z' }];
 const newsletterCampaigns = [];
+const cmsPages = [{ id: 'cms-home', slug: 'home', title: 'Početna', status: 'PUBLISHED', isSystem: true, seoTitle: 'FK', seoDesc: 'Dom', sections: [{ id: 'sec-home', pageId: 'cms-home', widgetType: 'hero', sortOrder: 0, config: { title: 'FK Gračanica' }, enabled: true }] }];
+const cmsWidgets = [{ type: 'hero', label: 'Hero', category: 'layout' }, { type: 'news-grid', label: 'Vijesti', category: 'module' }];
+const cmsMenu = { id: 'menu-main', key: 'main', items: [{ id: 'menu-home', label: 'Početna', sortOrder: 0, pageId: 'cms-home', path: '/', externalUrl: null, isSystem: true, enabled: true, children: [], page: { slug: 'home' } }] };
 const membershipItems = [{ id: 'membership-1', status: 'PENDING', startDate: null, endDate: null, user: { id: 'member-1', email: 'member@example.test', firstName: 'Član', lastName: 'Test' }, card: null }];
 const ticketingOrders = [{ id: 'order-1', status: 'pending', total: '25', user: { email: 'fan@example.test' }, payment: { status: 'PENDING_BOX_OFFICE', method: 'box_office' }, tickets: [{ id: 'ticket-1', category: 'Tribina', price: '25', qrCode: 'ticket-qr-1', status: 'RESERVED', match: { homeClub: { name: 'FK Gračanica' }, awayClub: { name: 'NK Test' } } }] }];
 const seasonPasses = [{ id: 'pass-1', status: 'ACTIVE', label: 'Sezonska karta', price: '80', createdAt: '2026-08-01T10:00:00.000Z', user: { email: 'fan@example.test', firstName: 'Navijač', lastName: 'Test' }, season: { name: '2026/27' } }];
@@ -55,7 +58,7 @@ const backend = createServer(async (request, response) => {
   };
   const auth = request.headers.authorization;
   if (request.url === '/api/v1/auth/login' && request.method === 'POST') {
-    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
+    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
   }
   if (request.url === '/api/v1/auth/refresh' && request.method === 'POST') {
     const token = JSON.parse(body).refreshToken;
@@ -65,7 +68,7 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/auth/me') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage'] })
+      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage'] })
       : send(401, { message: 'unauthorized' });
   }
   if (request.url === '/api/v1/dashboard/kpis') {
@@ -217,6 +220,64 @@ const backend = createServer(async (request, response) => {
     newsletterCampaigns[0].status = 'SENT';
     newsletterCampaigns[0].sentCount = 1;
     return send(200, newsletterCampaigns[0]);
+  }
+  if (request.url === '/api/v1/cms/widgets' && request.method === 'GET') return send(200, cmsWidgets);
+  if (request.url === '/api/v1/cms/pages?admin=1' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    return send(200, cmsPages);
+  }
+  if (request.url?.startsWith('/api/v1/cms/pages/') && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    const slug = request.url.split('/')[5]?.split('?')[0];
+    const page = cmsPages.find(item => item.slug === slug);
+    return page ? send(200, page) : send(404, { message: 'Stranica nije pronađena' });
+  }
+  if (request.url === '/api/v1/cms/pages' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    const page = { id: 'cms-page-1', status: 'DRAFT', isSystem: false, sections: [], ...JSON.parse(body) };
+    cmsPages.push(page);
+    return send(201, page);
+  }
+  if (request.url === '/api/v1/cms/pages/cms-page-1' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    Object.assign(cmsPages.find(item => item.id === 'cms-page-1'), JSON.parse(body));
+    return send(200, cmsPages.find(item => item.id === 'cms-page-1'));
+  }
+  if (request.url === '/api/v1/cms/pages/cms-page-1' && request.method === 'DELETE') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    cmsPages.splice(cmsPages.findIndex(item => item.id === 'cms-page-1'), 1);
+    return send(200, { id: 'cms-page-1' });
+  }
+  if (request.url === '/api/v1/cms/pages/cms-page-1/sections' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    const section = { id: 'section-new', pageId: 'cms-page-1', sortOrder: 0, enabled: true, ...JSON.parse(body) };
+    cmsPages.find(item => item.id === 'cms-page-1').sections.push(section);
+    return send(201, section);
+  }
+  if (request.url === '/api/v1/cms/pages/cms-page-1/sections/reorder' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    const ids = JSON.parse(body).ids;
+    const page = cmsPages.find(item => item.id === 'cms-page-1');
+    page.sections.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+    return send(200, page.sections);
+  }
+  if (request.url === '/api/v1/cms/pages/cms-page-1/sections/section-new' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    const section = cmsPages.find(item => item.id === 'cms-page-1').sections[0];
+    Object.assign(section, JSON.parse(body));
+    return send(200, section);
+  }
+  if (request.url === '/api/v1/cms/pages/cms-page-1/sections/section-new' && request.method === 'DELETE') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    cmsPages.find(item => item.id === 'cms-page-1').sections = [];
+    return send(200, { id: 'section-new' });
+  }
+  if (request.url === '/api/v1/cms/menus/main' && request.method === 'GET') return send(200, cmsMenu);
+  if (request.url === '/api/v1/cms/menus/main' && request.method === 'PUT') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    const rows = JSON.parse(body).items;
+    cmsMenu.items = rows.filter(item => !item.parentId).map(item => ({ ...item, isSystem: item.id === 'menu-home', children: rows.filter(child => child.parentId === item.id) }));
+    return send(200, cmsMenu);
   }
   if (request.url === '/api/v1/newsletter/unsubscribe?token=valid-token' && request.method === 'GET') {
     return send(200, { ok: true });
@@ -713,6 +774,43 @@ try {
     body: JSON.stringify({ email: 'fan@example.test' }),
   });
   assert.equal(unsubscribeSubscriber.status, 200, 'newsletter unsubscribe action should pass through the BFF');
+  const cmsPagesResponse = await fetch(`${base}/api/backend/cms/pages?admin=1`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(cmsPagesResponse.status, 200, 'CMS page list should pass through the authenticated BFF');
+  const cmsWidgetsResponse = await fetch(`${base}/api/backend/cms/widgets`);
+  assert.equal(cmsWidgetsResponse.status, 200, 'CMS widget catalog should remain publicly readable');
+  const createCmsPage = await fetch(`${base}/api/backend/cms/pages`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ title: 'O klubu', slug: 'o-klubu', status: 'DRAFT' }),
+  });
+  assert.equal(createCmsPage.status, 201, 'CMS page creation should pass through the authenticated BFF');
+  const cmsPageDetail = await fetch(`${base}/api/backend/cms/pages/o-klubu?admin=1`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(cmsPageDetail.status, 200, 'CMS page detail should pass through the authenticated BFF');
+  const updateCmsPage = await fetch(`${base}/api/backend/cms/pages/cms-page-1`, {
+    method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ title: 'O našem klubu', seoTitle: 'O klubu' }),
+  });
+  assert.equal(updateCmsPage.status, 200, 'CMS page metadata should pass through the authenticated BFF');
+  const addCmsSection = await fetch(`${base}/api/backend/cms/pages/cms-page-1/sections`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ widgetType: 'hero', config: { title: 'Dobro došli' } }),
+  });
+  assert.equal(addCmsSection.status, 201, 'CMS widget section creation should pass through the authenticated BFF');
+  const updateCmsSection = await fetch(`${base}/api/backend/cms/pages/cms-page-1/sections/section-new`, {
+    method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ enabled: false, config: { title: 'Izmijenjeno' } }),
+  });
+  assert.equal(updateCmsSection.status, 200, 'CMS widget configuration should pass through the authenticated BFF');
+  const reorderCmsSections = await fetch(`${base}/api/backend/cms/pages/cms-page-1/sections/reorder`, {
+    method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ ids: ['section-new'] }),
+  });
+  assert.equal(reorderCmsSections.status, 200, 'CMS section reordering should pass through the authenticated BFF');
+  const saveCmsMenu = await fetch(`${base}/api/backend/cms/menus/main`, {
+    method: 'PUT', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ items: [{ id: 'menu-home', label: 'Početna', sortOrder: 0, path: '/', enabled: true }, { label: 'O klubu', sortOrder: 1, path: '/p/o-klubu', enabled: true }] }),
+  });
+  assert.equal(saveCmsMenu.status, 200, 'CMS menu replacement should pass through the authenticated BFF');
+
   const campaignPreview = await fetch(`${base}/api/backend/newsletter/campaigns/preview`, {
     method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
     body: JSON.stringify({ subject: 'Nova kampanja', textBody: 'Pozdrav navijačima.' }),
@@ -1012,7 +1110,7 @@ try {
   });
   assert.equal(logout.status, 200);
   assert.ok(logout.headers.getSetCookie().every((cookie) => /max-age=0/i.test(cookie)));
-  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, contact read/mark actions and newsletter subscriber/export/campaign workflows, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
+  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, contact read/mark actions and newsletter subscriber/export/campaign workflows, CMS page/widget/menu CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
 } finally {
   next.kill('SIGTERM');
   backend.close();
