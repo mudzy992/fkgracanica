@@ -19,7 +19,7 @@ async function getGallery(slug: string): Promise<GalleryItem | null> {
       next: { revalidate: 60 },
     });
     if (res.ok) return (await res.json()) as GalleryItem;
-  } catch {}
+  } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   return null;
 }
 
@@ -64,7 +64,6 @@ export default async function GalleryDetailPage({
     <div className="min-h-screen bg-background pb-16 text-text">
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={mediaUrl(cover, 'medium') ?? ''} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
@@ -91,8 +90,7 @@ export default async function GalleryDetailPage({
               return (
                 <div key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
                   {url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={url} alt={p.caption ?? ''} className="h-64 w-full object-cover" />
+                              <img src={url} alt={p.caption ?? ''} className="h-64 w-full object-cover" />
                   ) : null}
                   {p.caption ? <p className="p-3 text-xs text-text-muted">{p.caption}</p> : null}
                 </div>

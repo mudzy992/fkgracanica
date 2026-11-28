@@ -61,7 +61,6 @@ export default async function NewsDetailPage({
     <article className="min-h-screen bg-background pb-16 text-text">
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
@@ -116,8 +115,7 @@ export default async function NewsDetailPage({
                 return (
                   <div key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
                     {url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={url} alt={p.caption ?? ''} className="h-48 w-full object-cover" />
+                                  <img src={url} alt={p.caption ?? ''} className="h-48 w-full object-cover" />
                     ) : null}
                     {p.caption ? <p className="p-3 text-xs text-text-muted">{p.caption}</p> : null}
                   </div>

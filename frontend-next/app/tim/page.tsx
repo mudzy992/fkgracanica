@@ -56,8 +56,7 @@ export default async function TimPage() {
               return (
                 <div key={p.id} className="glass-premium rounded-2xl border border-border bg-surface p-5 text-center">
                   {photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={photo} alt="" className="mx-auto h-20 w-20 rounded-full object-cover" />
+                              <img src={photo} alt="" className="mx-auto h-20 w-20 rounded-full object-cover" />
                   ) : (
                     <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/20 text-primary-light">
                       {p.firstName[0]}

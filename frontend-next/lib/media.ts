@@ -7,12 +7,23 @@ function resolveVariantPath(path: string, variant: MediaVariant): string {
   return path.replace(/^originals\//, `${folder}/`).replace(/\.[^.]+$/, '.webp');
 }
 
-function getApiBase(): string {
+function getServerApiBase(): string {
   const raw =
+    process.env.INTERNAL_API_URL ||
     process.env.API_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
     'http://localhost:3000/api/v1';
-  return raw.replace(/\/$/, '');
+  const base = raw.replace(/\/$/, '');
+  return base.endsWith('/api/v1') ? base : `${base}/api/v1`;
+}
+
+/**
+ * Browser requests go through the same-origin Next BFF so httpOnly session
+ * cookies never need to be exposed to JavaScript. Server components talk to
+ * the backend's private service URL directly.
+ */
+export function getApiUrl(): string {
+  return typeof window === 'undefined' ? getServerApiBase() : '/api/backend';
 }
 
 export function mediaUrl(
@@ -25,15 +36,7 @@ export function mediaUrl(
     path.replace(/^\.\//, '').replace(/^uploads\//, ''),
     variant,
   );
-  const base = getApiBase();
-  return `${base}/uploads/files/${normalized}`;
-}
-
-export function getApiUrl(): string {
-  const raw =
-    process.env.API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    'http://localhost:3000/api/v1';
-  const base = raw.replace(/\/$/, '');
-  return base.endsWith('/api/v1') ? base : `${base}/api/v1`;
+  // Media files share the API's /api/v1/uploads/files path and use the same
+  // cookie-aware BFF in browsers. Relative URLs also work across preview hosts.
+  return `/api/backend/uploads/files/${normalized}`;
 }

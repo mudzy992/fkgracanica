@@ -29,22 +29,10 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function getAuthHeader(): Record<string, string> {
-  if (typeof document === 'undefined') return {};
-  const m = document.cookie.match(/(?:^|; )fk_access_token=([^;]*)/);
-  if (!m) return {};
-  try {
-    return { Authorization: `Bearer ${decodeURIComponent(m[1])}` };
-  } catch {
-    return {};
-  }
-}
-
 async function fetchMe(): Promise<User | null> {
   try {
-    const res = await fetch(`${getApiUrl()}/auth/me`, {
-      headers: getAuthHeader(),
-    });
+    // The BFF reads the httpOnly cookie and attaches the bearer token server-side.
+    const res = await fetch(`${getApiUrl()}/auth/me`, { cache: 'no-store' });
     if (!res.ok) return null;
     return (await res.json()) as User;
   } catch {
@@ -58,12 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const bootstrap = useCallback(async () => {
     const u = await fetchMe();
-    if (u) {
-      localStorage.setItem('fk_user', JSON.stringify(u));
-      setUser(u);
-    } else {
-      localStorage.removeItem('fk_user');
-    }
+    setUser(u);
     setIsLoading(false);
   }, []);
 
@@ -82,19 +65,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(e.message || 'Prijava nije uspjela');
     }
     const data = (await res.json()) as { user: User };
-    localStorage.setItem('fk_user', JSON.stringify(data.user));
     setUser(data.user);
     return data.user;
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      localStorage.removeItem('fk_user');
-      setUser(null);
-      window.location.href = '/prijava';
+    const res = await fetch('/api/auth/logout', { method: 'POST' });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(data.message || 'Odjava nije uspjela. Pokušajte ponovo.');
     }
+    setUser(null);
+    window.location.href = '/prijava';
   }, []);
 
   const value = useMemo<AuthContextValue>(

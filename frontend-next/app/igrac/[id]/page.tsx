@@ -15,7 +15,7 @@ async function getPlayer(id: string): Promise<Player | null> {
     try {
       const res = await fetch(url, { next: { revalidate: 60 } });
       if (res.ok) return (await res.json()) as Player;
-    } catch {}
+    } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   }
   return null;
 }
@@ -58,8 +58,7 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
           </Link>
           <div className="flex gap-6">
             {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo} alt="" className="h-32 w-32 rounded-2xl object-cover" />
+                  <img src={photo} alt="" className="h-32 w-32 rounded-2xl object-cover" />
             ) : (
               <div className="flex h-32 w-32 items-center justify-center rounded-2xl bg-primary/20 text-2xl text-primary-light">
                 {data.firstName[0]}

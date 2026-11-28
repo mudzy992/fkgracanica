@@ -18,7 +18,6 @@ export function NewsCompactCard({ item }: { item: NewsItem }) {
         <div className="glass-premium flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface-deep/60 md:flex-row">
           {item.coverPath ? (
             <div className="relative h-48 w-full flex-shrink-0 overflow-hidden md:h-auto md:w-48">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={mediaUrl(item.coverPath, 'medium') ?? ''}
                 alt=""
@@ -51,7 +50,6 @@ export function NewsGridCard({ item }: { item: NewsItem }) {
         <div className="glass-premium overflow-hidden rounded-2xl border border-border bg-surface-deep/60">
           {item.coverPath ? (
             <div className="relative h-44 overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={mediaUrl(item.coverPath, 'medium') ?? ''}
                 alt=""
@@ -81,8 +79,7 @@ export function NewsFeaturedCard({ item }: { item: NewsItem }) {
       <Link href={`/vijesti/${item.slug}`} className="block h-full">
         <div className="relative min-h-[400px] overflow-hidden rounded-3xl border border-border bg-surface-deep">
           {item.coverPath ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+              <img
               src={mediaUrl(item.coverPath, 'medium') ?? ''}
               alt=""
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"

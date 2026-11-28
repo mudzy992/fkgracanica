@@ -47,8 +47,7 @@ export default async function KucaSlavnihPage() {
               return (
                 <div key={e.id} className="glass-premium overflow-hidden rounded-2xl border border-border bg-surface">
                   {url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={url} alt={e.name} className="h-48 w-full object-cover" />
+                              <img src={url} alt={e.name} className="h-48 w-full object-cover" />
                   ) : (
                     <div className="flex h-48 items-center justify-center bg-surface-deep text-2xl">{e.name[0]}</div>
                   )}
