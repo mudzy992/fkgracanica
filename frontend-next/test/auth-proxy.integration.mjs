@@ -33,6 +33,11 @@ const galleryItems = [];
 const sponsorItems = [];
 const trophyItems = [];
 const timelineItems = [];
+const competitionItems = [{ id: 'competition-1', name: 'Premijer liga', slug: 'premijer-liga', isLeague: true }];
+const seasonItems = [{ id: 'season-1', name: '2026/27', yearStart: 2026, yearEnd: 2027, isActive: true, competitions: [] }];
+const editionItems = [];
+const roundItems = [];
+const matchItems = [];
 const backend = createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
@@ -43,7 +48,7 @@ const backend = createServer(async (request, response) => {
   };
   const auth = request.headers.authorization;
   if (request.url === '/api/v1/auth/login' && request.method === 'POST') {
-    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
+    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
   }
   if (request.url === '/api/v1/auth/refresh' && request.method === 'POST') {
     const token = JSON.parse(body).refreshToken;
@@ -53,7 +58,7 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/auth/me') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update'] })
+      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage'] })
       : send(401, { message: 'unauthorized' });
   }
   if (request.url === '/api/v1/dashboard/kpis') {
@@ -176,6 +181,72 @@ const backend = createServer(async (request, response) => {
         { id: 'la1', clubId: 'club-away', playerId: 'p2', isStarter: true, player: { firstName: 'Ena', lastName: 'Gostujuća', number: 9 } },
       ], events: [],
     });
+  }
+  if (request.url === '/api/v1/competitions' && request.method === 'GET') return send(200, competitionItems);
+  if (request.url === '/api/v1/competitions' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    const item = { id: 'competition-new', slug: 'kup-test', ...JSON.parse(body) };
+    competitionItems.push(item);
+    return send(201, item);
+  }
+  if (request.url === '/api/v1/competitions/competition-new' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    Object.assign(competitionItems.at(-1), JSON.parse(body));
+    return send(200, competitionItems.at(-1));
+  }
+  if (request.url === '/api/v1/seasons' && request.method === 'GET') return send(200, seasonItems);
+  if (request.url === '/api/v1/seasons/season-1' && request.method === 'GET') return send(200, seasonItems[0]);
+  if (request.url === '/api/v1/seasons/season-1/competitions' && request.method === 'GET') return send(200, editionItems);
+  if (request.url === '/api/v1/seasons' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    const item = { id: 'season-new', ...JSON.parse(body) };
+    seasonItems.push(item);
+    return send(201, item);
+  }
+  if (request.url === '/api/v1/seasons/season-1/competitions' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    const item = { id: 'edition-1', seasonId: 'season-1', participants: [], ...JSON.parse(body) };
+    editionItems.push(item);
+    return send(201, item);
+  }
+  if (request.url === '/api/v1/seasons/season-1/competitions/edition-1' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    Object.assign(editionItems[0], JSON.parse(body));
+    return send(200, editionItems[0]);
+  }
+  if (request.url?.startsWith('/api/v1/rounds?') && request.method === 'GET') {
+    const seasonId = new URL(request.url, 'http://localhost').searchParams.get('seasonId');
+    return send(200, roundItems.filter((item) => item.seasonId === seasonId));
+  }
+  if (request.url === '/api/v1/rounds' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    const item = { id: 'round-1', _count: { matches: 0 }, ...JSON.parse(body) };
+    roundItems.push(item);
+    return send(201, item);
+  }
+  if (request.url === '/api/v1/matches' || request.url?.startsWith('/api/v1/matches?')) {
+    if (request.method === 'GET') {
+      const params = new URL(request.url, 'http://localhost').searchParams;
+      return send(200, matchItems.filter((item) => item.seasonId === params.get('seasonId') && item.roundId === params.get('roundId')));
+    }
+    if (request.method === 'POST') {
+      if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+      const item = { id: 'match-1', status: 'SCHEDULED', homeScore: 0, awayScore: 0, ...JSON.parse(body) };
+      matchItems.push(item);
+      roundItems[0]._count.matches += 1;
+      return send(201, item);
+    }
+  }
+  if (request.url === '/api/v1/matches/match-1' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    Object.assign(matchItems[0], JSON.parse(body));
+    return send(200, matchItems[0]);
+  }
+  if (request.url === '/api/v1/matches/match-1' && request.method === 'DELETE') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    matchItems.splice(0, 1);
+    roundItems[0]._count.matches = 0;
+    return send(200, { id: 'match-1' });
   }
   if (request.url === '/api/v1/sponsors' && request.method === 'GET') return send(200, sponsorItems);
   if (request.url === '/api/v1/sponsors' && request.method === 'POST') {
@@ -574,6 +645,34 @@ try {
   const unauthenticatedTimelineCreate = await fetch(`${base}/api/backend/club-timeline`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Unauthenticated' }) });
   assert.equal(unauthenticatedTimelineCreate.status, 401, 'timeline mutations must require a session');
 
+  const competitionsResponse = await fetch(`${base}/api/backend/competitions`);
+  assert.equal(competitionsResponse.status, 200, 'competition catalog reads should pass through the public BFF');
+  assert.equal((await competitionsResponse.json())[0].id, 'competition-1');
+  const createCompetition = await fetch(`${base}/api/backend/competitions`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Kup test', isLeague: false }) });
+  assert.equal(createCompetition.status, 201, 'competition create should pass through authenticated BFF');
+  const updateCompetition = await fetch(`${base}/api/backend/competitions/competition-new`, { method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Kup ažuriran' }) });
+  assert.equal(updateCompetition.status, 200, 'competition update should pass through authenticated BFF');
+  const unauthorizedCompetition = await fetch(`${base}/api/backend/competitions`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Bez sesije' }) });
+  assert.equal(unauthorizedCompetition.status, 401, 'competition mutations must require a session');
+  const seasonsResponse = await fetch(`${base}/api/backend/seasons`);
+  assert.equal(seasonsResponse.status, 200, 'calendar seasons should pass through the public BFF');
+  const createSeason = await fetch(`${base}/api/backend/seasons`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Nova sezona', yearStart: 2027, yearEnd: 2028, isActive: true }) });
+  assert.equal(createSeason.status, 201, 'season create should pass through authenticated BFF');
+  const createEdition = await fetch(`${base}/api/backend/seasons/season-1/competitions`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ competitionId: 'competition-1', clubIds: ['club-1'] }) });
+  assert.equal(createEdition.status, 201, 'season competition and participant workflow should pass through authenticated BFF');
+  const createRound = await fetch(`${base}/api/backend/rounds`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ seasonId: 'edition-1', number: 1, name: '1. kolo' }) });
+  assert.equal(createRound.status, 201, 'round create should pass through authenticated BFF');
+  const roundsResponse = await fetch(`${base}/api/backend/rounds?seasonId=edition-1`);
+  assert.equal(roundsResponse.status, 200, 'round list should pass through the public BFF');
+  const createMatch = await fetch(`${base}/api/backend/matches`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ seasonId: 'edition-1', roundId: 'round-1', homeClubId: 'club-1', awayClubId: 'club-2', scheduledAt: '2026-12-01T18:00:00.000Z', status: 'SCHEDULED' }) });
+  assert.equal(createMatch.status, 201, 'match create should pass through authenticated BFF');
+  const matchesResponse = await fetch(`${base}/api/backend/matches?seasonId=edition-1&roundId=round-1`);
+  assert.equal(matchesResponse.status, 200, 'round fixtures should pass through the public BFF');
+  const updateMatch = await fetch(`${base}/api/backend/matches/match-1`, { method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ status: 'FINISHED', homeScore: 1, awayScore: 0 }) });
+  assert.equal(updateMatch.status, 200, 'match result update should pass through authenticated BFF');
+  const deleteMatch = await fetch(`${base}/api/backend/matches/match-1`, { method: 'DELETE', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
+  assert.equal(deleteMatch.status, 200, 'match delete should pass through authenticated BFF');
+
   const mediaFoldersResponse = await fetch(`${base}/api/backend/media/folders`, { headers: { cookie: cookieHeader(loginCookies) } });
   assert.equal(mediaFoldersResponse.status, 200, 'media folder tree should pass through authenticated BFF');
   assert.equal((await mediaFoldersResponse.json())[0].id, 'folder-1');
@@ -657,7 +756,7 @@ try {
   });
   assert.equal(logout.status, 200);
   assert.ok(logout.headers.getSetCookie().every((cookie) => /max-age=0/i.test(cookie)));
-  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, news create/list/submit/publish/category workflows, gallery album/photo/reorder/publish workflows, sponsor CRUD/reorder, trophy CRUD, and timeline CRUD/reorder workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
+  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
 } finally {
   next.kill('SIGTERM');
   backend.close();

@@ -14,6 +14,7 @@ export const NEXT_ADMIN_ROUTES = new Set([
   '/admin/trofeji',
   '/admin/timeline',
   '/admin/klub',
+  '/admin/takmicenja',
   '/admin/live',
   '/admin/finance',
   '/admin/scan',

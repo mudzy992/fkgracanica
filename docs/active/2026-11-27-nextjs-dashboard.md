@@ -69,6 +69,7 @@ Ovi nalazi su iz trenutnog koda naspram cilja iz 27.11; tretirati ih kao otvoren
 - [x] Migriran `/admin/timeline`: historijski događaji, year validation, opis/slika, media picker/manual path, hronološki prikaz i reorder unutar iste godine; model i authenticated BFF workflow testovi.
 - [ ] Browser E2E/permission matrix za timeline uz stvarni backend.
 - [x] Migriran `/admin/klub` i `/admin/klub/[id]`: klub lista/kreiranje/brisanje, osnovni podaci i naš klub, stadion, igrači CRUD, formacija i dodjela sastava/klupe, statistike te media picker za grb/fotografije; klub akcije su `clubs.manage`, player CRUD je `players.manage`. Model tests, nav allowlist/page checks, lint i typecheck prolaze.
+- [x] Migriran `/admin/takmicenja`, `/admin/sezone/[id]` i `/admin/sezone/[id]/takmicenja/[editionId]`: katalog i sezonski kalendar CRUD, dodavanje izdanja/učesnika, kola i kaskadno brisanje uz impact potvrdu, te osnovni fixture CRUD/status/rezultat. Model testovi 4/4, nav 2/2, authenticated BFF integration, lint/typecheck/build prolaze. Postave, live/report workflow i stvarni browser/backend role matrix ostaju otvoreni.
 - [ ] Migrirati preostale admin CRUD/edit/create/detail tokove; ne ostavljati dead nav links.
 - [ ] Sačuvati API ugovore, RBAC, form validaciju, upload/media, realtime ponašanje, SEO i mobilni/responsive UX.
 
