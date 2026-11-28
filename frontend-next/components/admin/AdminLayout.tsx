@@ -23,6 +23,7 @@ const ADMIN_ROUTE_RULES: RouteRule[] = [
   { path: '/admin/mediji', permissions: ['media.read', 'media.manage', 'media.upload'] },
   { path: '/admin/vijesti', permissions: ['news.manage', 'news.submit', 'news.approve'] },
   { path: '/admin/galerija', permissions: ['gallery.manage', 'gallery.approve'] },
+  { path: '/admin/komunikacije', permissions: ['contact.read', 'newsletter.read'] },
   { path: '/admin/sponzori', permissions: ['sponsors.manage'] },
   { path: '/admin/naslijede', permissions: ['hall-of-fame.manage', 'museum.manage'] },
   { path: '/admin/live', permissions: ['live.manage', 'live.approve'] },

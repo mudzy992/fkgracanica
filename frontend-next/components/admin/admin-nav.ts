@@ -10,6 +10,7 @@ export const NEXT_ADMIN_ROUTES = new Set([
   '/admin/mediji',
   '/admin/vijesti',
   '/admin/galerija',
+  '/admin/komunikacije',
   '/admin/sponzori',
   '/admin/trofeji',
   '/admin/timeline',

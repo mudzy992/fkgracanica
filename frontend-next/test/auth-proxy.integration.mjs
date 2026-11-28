@@ -33,6 +33,9 @@ const galleryItems = [];
 const sponsorItems = [];
 const trophyItems = [];
 const timelineItems = [];
+const contactMessages = [{ id: 'contact-1', name: 'Test Navijač', email: 'fan@example.test', subject: 'Utakmica', message: 'Pitanje za klub.', isRead: false, createdAt: '2026-11-27T12:00:00.000Z' }];
+const newsletterSubscribers = [{ id: 'subscriber-1', email: 'fan@example.test', isActive: true, createdAt: '2026-11-27T12:00:00.000Z' }];
+const newsletterCampaigns = [];
 const membershipItems = [{ id: 'membership-1', status: 'PENDING', startDate: null, endDate: null, user: { id: 'member-1', email: 'member@example.test', firstName: 'Član', lastName: 'Test' }, card: null }];
 const ticketingOrders = [{ id: 'order-1', status: 'pending', total: '25', user: { email: 'fan@example.test' }, payment: { status: 'PENDING_BOX_OFFICE', method: 'box_office' }, tickets: [{ id: 'ticket-1', category: 'Tribina', price: '25', qrCode: 'ticket-qr-1', status: 'RESERVED', match: { homeClub: { name: 'FK Gračanica' }, awayClub: { name: 'NK Test' } } }] }];
 const seasonPasses = [{ id: 'pass-1', status: 'ACTIVE', label: 'Sezonska karta', price: '80', createdAt: '2026-08-01T10:00:00.000Z', user: { email: 'fan@example.test', firstName: 'Navijač', lastName: 'Test' }, season: { name: '2026/27' } }];
@@ -52,7 +55,7 @@ const backend = createServer(async (request, response) => {
   };
   const auth = request.headers.authorization;
   if (request.url === '/api/v1/auth/login' && request.method === 'POST') {
-    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
+    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
   }
   if (request.url === '/api/v1/auth/refresh' && request.method === 'POST') {
     const token = JSON.parse(body).refreshToken;
@@ -62,7 +65,7 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/auth/me') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage'] })
+      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage'] })
       : send(401, { message: 'unauthorized' });
   }
   if (request.url === '/api/v1/dashboard/kpis') {
@@ -151,6 +154,69 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/notifications/read-all' && request.method === 'PATCH') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2' ? send(200, { ok: true }) : send(401, { message: 'unauthorized' });
+  }
+  if (request.url?.startsWith('/api/v1/contact') && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'contact.read required' });
+    const url = new URL(request.url, 'http://localhost');
+    const search = url.searchParams.get('search')?.toLowerCase();
+    const unreadOnly = url.searchParams.get('unreadOnly') === 'true';
+    const found = contactMessages.filter(item => (!search || `${item.name} ${item.email} ${item.subject} ${item.message}`.toLowerCase().includes(search)) && (!unreadOnly || !item.isRead));
+    return send(200, { data: found, meta: { total: found.length, page: Number(url.searchParams.get('page') || 1), limit: Number(url.searchParams.get('limit') || 20), totalPages: 1 } });
+  }
+  if (request.url === '/api/v1/contact/read-all' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'contact.read required' });
+    contactMessages.forEach(item => { item.isRead = true; });
+    return send(200, { count: contactMessages.length });
+  }
+  if (request.url === '/api/v1/contact/contact-1/read' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'contact.read required' });
+    contactMessages[0].isRead = true;
+    return send(200, contactMessages[0]);
+  }
+  if (request.url === '/api/v1/contact/contact-1' && request.method === 'DELETE') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'contact.read required' });
+    contactMessages.splice(0, 1);
+    return send(200, { id: 'contact-1' });
+  }
+  if (request.url?.startsWith('/api/v1/newsletter?') && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'newsletter.read required' });
+    const url = new URL(request.url, 'http://localhost');
+    const search = url.searchParams.get('search')?.toLowerCase();
+    const found = newsletterSubscribers.filter(item => !search || item.email.toLowerCase().includes(search));
+    return send(200, { data: found, meta: { total: found.length, page: Number(url.searchParams.get('page') || 1), limit: Number(url.searchParams.get('limit') || 20), totalPages: 1 } });
+  }
+  if (request.url === '/api/v1/newsletter/export/csv' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'newsletter.read required' });
+    response.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="newsletter.csv"' });
+    response.end('email,createdAt\nfan@example.test,2026-11-27T12:00:00.000Z\n');
+    return;
+  }
+  if (request.url === '/api/v1/newsletter/unsubscribe' && request.method === 'POST') {
+    const { email } = JSON.parse(body);
+    const row = newsletterSubscribers.find(item => item.email === email);
+    if (!row) return send(404, { message: 'Pretplatnik nije pronađen' });
+    row.isActive = false;
+    return send(200, { ok: true });
+  }
+  if (request.url === '/api/v1/newsletter/campaigns' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'newsletter.read required' });
+    return send(200, newsletterCampaigns);
+  }
+  if (request.url === '/api/v1/newsletter/campaigns' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'newsletter.manage required' });
+    const campaign = { id: 'campaign-1', ...JSON.parse(body), htmlBody: '<p>Test</p>', status: 'DRAFT', sentAt: null, sentCount: 0, failCount: 0, targetCount: 1, createdAt: '2026-11-27T12:00:00.000Z' };
+    newsletterCampaigns.push(campaign);
+    return send(201, campaign);
+  }
+  if (request.url === '/api/v1/newsletter/campaigns/preview' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'newsletter.manage required' });
+    return send(200, { html: '<html><body><p>Pregled</p></body></html>' });
+  }
+  if (request.url === '/api/v1/newsletter/campaigns/campaign-1/send' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'newsletter.manage required' });
+    newsletterCampaigns[0].status = 'SENT';
+    newsletterCampaigns[0].sentCount = 1;
+    return send(200, newsletterCampaigns[0]);
   }
   if (request.url === '/api/v1/newsletter/unsubscribe?token=valid-token' && request.method === 'GET') {
     return send(200, { ok: true });
@@ -391,7 +457,7 @@ const backend = createServer(async (request, response) => {
   if (request.url === '/api/v1/settings/public' && request.method === 'GET') return send(200, savedSettings.public ?? { 'club.name': 'FK Gračanica', 'modules.ticketing': 'true' });
   if (request.url === '/api/v1/settings/private' && request.method === 'GET') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, savedSettings.private ?? { 'smtp.host': 'mail.example.test', 'feature.live': 'true' })
+      ? send(200, savedSettings.private ?? { 'smtp.host': 'mail.example.test', 'feature.live': 'true', 'newsletter.blastEnabled': 'true' })
       : send(401, { message: 'settings.read required' });
   }
   if (request.url === '/api/v1/settings/module-flags' && request.method === 'GET') return send(200, { 'modules.ticketing': 'true', 'modules.competitions': 'true', 'feature.live': 'true' });
@@ -629,6 +695,36 @@ try {
     body: JSON.stringify({ qrCode: 'ticket-qr-1' }),
   });
   assert.equal(validateTicket.status, 200, 'ticket scanning/validation should pass through the authenticated BFF');
+
+  const contactMessagesResponse = await fetch(`${base}/api/backend/contact?page=1&limit=20&unreadOnly=true`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(contactMessagesResponse.status, 200, 'contact messages should pass through the authenticated BFF');
+  assert.equal((await contactMessagesResponse.json()).data[0].isRead, false);
+  const markContactRead = await fetch(`${base}/api/backend/contact/contact-1/read`, { method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
+  assert.equal(markContactRead.status, 200, 'contact read state should pass through the authenticated BFF');
+  const markAllContacts = await fetch(`${base}/api/backend/contact/read-all`, { method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
+  assert.equal(markAllContacts.status, 200, 'mark-all-read should pass through the authenticated BFF');
+  const newsletterSubscribersResponse = await fetch(`${base}/api/backend/newsletter?page=1&limit=20&search=fan`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(newsletterSubscribersResponse.status, 200, 'newsletter subscribers should pass through the authenticated BFF');
+  const csvExport = await fetch(`${base}/api/backend/newsletter/export/csv`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(csvExport.status, 200, 'subscriber CSV should pass through the authenticated BFF');
+  assert.match(await csvExport.text(), /fan@example.test/);
+  const unsubscribeSubscriber = await fetch(`${base}/api/backend/newsletter/unsubscribe`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'fan@example.test' }),
+  });
+  assert.equal(unsubscribeSubscriber.status, 200, 'newsletter unsubscribe action should pass through the BFF');
+  const campaignPreview = await fetch(`${base}/api/backend/newsletter/campaigns/preview`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ subject: 'Nova kampanja', textBody: 'Pozdrav navijačima.' }),
+  });
+  assert.equal(campaignPreview.status, 200, 'newsletter campaign preview should pass through the authenticated BFF');
+  const createCampaign = await fetch(`${base}/api/backend/newsletter/campaigns`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ subject: 'Nova kampanja', textBody: 'Pozdrav navijačima.' }),
+  });
+  assert.equal(createCampaign.status, 201, 'newsletter campaign draft should pass through the authenticated BFF');
+  const sendCampaign = await fetch(`${base}/api/backend/newsletter/campaigns/campaign-1/send`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
+  assert.equal(sendCampaign.status, 200, 'newsletter campaign send action should pass through the authenticated BFF');
 
   const publicSettings = await fetch(`${base}/api/backend/settings/public`);
   assert.equal(publicSettings.status, 200, 'public settings remain readable without a session');
@@ -916,7 +1012,7 @@ try {
   });
   assert.equal(logout.status, 200);
   assert.ok(logout.headers.getSetCookie().every((cookie) => /max-age=0/i.test(cookie)));
-  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
+  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, contact read/mark actions and newsletter subscriber/export/campaign workflows, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
 } finally {
   next.kill('SIGTERM');
   backend.close();
