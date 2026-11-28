@@ -21,6 +21,7 @@
     "test:timeline-admin": "node --experimental-strip-types --test test/timeline-admin-model.test.mjs",
     "test:club-admin": "node --experimental-strip-types --test test/club-admin-model.test.mjs",
     "test:competition-admin": "node --experimental-strip-types --test test/competition-admin-model.test.mjs",
+    "test:live-admin": "node --experimental-strip-types --test test/live-admin-model.test.mjs",
     "test:monri": "node --experimental-strip-types --test test/monri.test.mjs",
     "test:live-match": "node --experimental-strip-types --test test/live-*.test.mjs",
     "test:auth-proxy": "node test/auth-proxy.integration.mjs"

@@ -48,7 +48,7 @@ const backend = createServer(async (request, response) => {
   };
   const auth = request.headers.authorization;
   if (request.url === '/api/v1/auth/login' && request.method === 'POST') {
-    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
+    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
   }
   if (request.url === '/api/v1/auth/refresh' && request.method === 'POST') {
     const token = JSON.parse(body).refreshToken;
@@ -58,7 +58,7 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/auth/me') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage'] })
+      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve'] })
       : send(401, { message: 'unauthorized' });
   }
   if (request.url === '/api/v1/dashboard/kpis') {
@@ -403,6 +403,13 @@ const backend = createServer(async (request, response) => {
     return send(200, { id: 'media-1' });
   }
   if (request.url === '/api/v1/ticketing/config' && request.method === 'GET') return send(200, { modulesTicketing: true, salesModes: { boxOffice: true, online: false } });
+  if (request.url === '/api/v1/live/pending' && request.method === 'GET') return auth === 'Bearer access-1' || auth === 'Bearer access-2' ? send(200, [{ id: 'live-test', status: 'FINISHED', reportStatus: 'PENDING_APPROVAL', homeClub: { name: 'FK Gračanica' }, awayClub: { name: 'NK Test' }, homeScore: 1, awayScore: 0 }]) : send(401, { message: 'unauthorized' });
+  if (request.url === '/api/v1/live/matches/live-test/approve' && request.method === 'POST') return auth === 'Bearer access-1' || auth === 'Bearer access-2' ? send(200, { id: 'live-test', reportStatus: 'APPROVED' }) : send(401, { message: 'unauthorized' });
+  if (request.url === '/api/v1/live/matches/live-test/start' && request.method === 'POST') return auth === 'Bearer access-1' || auth === 'Bearer access-2' ? send(200, { id: 'live-test', status: 'LIVE' }) : send(401, { message: 'unauthorized' });
+  if (request.url === '/api/v1/live/matches/live-test/events' && request.method === 'POST') return auth === 'Bearer access-1' || auth === 'Bearer access-2' ? send(201, { id: 'live-event-1', ...JSON.parse(body) }) : send(401, { message: 'unauthorized' });
+  if (request.url === '/api/v1/live/matches/live-test/comments' && request.method === 'POST') return auth === 'Bearer access-1' || auth === 'Bearer access-2' ? send(201, { id: 'live-comment-1', ...JSON.parse(body) }) : send(401, { message: 'unauthorized' });
+  if (request.url === '/api/v1/live/matches/live-test/stream' && request.method === 'PATCH') return auth === 'Bearer access-1' || auth === 'Bearer access-2' ? send(200, { id: 'live-test', liveStreamUrl: JSON.parse(body).url }) : send(401, { message: 'unauthorized' });
+  if (request.url === '/api/v1/live/matches/live-test/stoppage' && request.method === 'POST') return auth === 'Bearer access-1' || auth === 'Bearer access-2' ? send(200, { id: 'live-test', ...JSON.parse(body) }) : send(401, { message: 'unauthorized' });
   if (request.url === '/api/v1/statistics/matches/live-test/overview' && request.method === 'GET') return send(200, { team: { home: {}, away: {} } });
   if (request.url.startsWith('/api/v1/clubs/') && request.url.endsWith('/squad') && request.method === 'GET') return send(200, { formation: { def: 4, mid: 3, fwd: 3 }, slots: [] });
   if (request.url === '/api/v1/auth/logout' && request.method === 'POST') {
@@ -673,6 +680,23 @@ try {
   const deleteMatch = await fetch(`${base}/api/backend/matches/match-1`, { method: 'DELETE', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
   assert.equal(deleteMatch.status, 200, 'match delete should pass through authenticated BFF');
 
+  const livePending = await fetch(`${base}/api/backend/live/pending`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(livePending.status, 200, 'live approval queue should pass through authenticated BFF');
+  const unauthorizedLivePending = await fetch(`${base}/api/backend/live/pending`);
+  assert.equal(unauthorizedLivePending.status, 401, 'live approval queue must require an authenticated approver');
+  const startLiveMatch = await fetch(`${base}/api/backend/live/matches/live-test/start`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
+  assert.equal(startLiveMatch.status, 200, 'live clock start should pass through authenticated BFF');
+  const addLiveEvent = await fetch(`${base}/api/backend/live/matches/live-test/events`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ type: 'GOAL', teamSide: 'home', playerId: 'p1' }) });
+  assert.equal(addLiveEvent.status, 201, 'commentator event should pass through authenticated BFF');
+  const addLiveComment = await fetch(`${base}/api/backend/live/matches/live-test/comments`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ message: 'Dobar napad' }) });
+  assert.equal(addLiveComment.status, 201, 'live comment should pass through authenticated BFF');
+  const saveLiveStream = await fetch(`${base}/api/backend/live/matches/live-test/stream`, { method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://youtube.com/watch?v=test1234567' }) });
+  assert.equal(saveLiveStream.status, 200, 'stream URL update should pass through authenticated BFF');
+  const approveLiveReport = await fetch(`${base}/api/backend/live/matches/live-test/approve`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
+  assert.equal(approveLiveReport.status, 200, 'report approval should pass through authenticated BFF');
+  const unauthenticatedLiveEvent = await fetch(`${base}/api/backend/live/matches/live-test/events`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'GOAL' }) });
+  assert.equal(unauthenticatedLiveEvent.status, 401, 'live event mutations must require a session');
+
   const mediaFoldersResponse = await fetch(`${base}/api/backend/media/folders`, { headers: { cookie: cookieHeader(loginCookies) } });
   assert.equal(mediaFoldersResponse.status, 200, 'media folder tree should pass through authenticated BFF');
   assert.equal((await mediaFoldersResponse.json())[0].id, 'folder-1');
@@ -756,7 +780,7 @@ try {
   });
   assert.equal(logout.status, 200);
   assert.ok(logout.headers.getSetCookie().every((cookie) => /max-age=0/i.test(cookie)));
-  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
+  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
 } finally {
   next.kill('SIGTERM');
   backend.close();
