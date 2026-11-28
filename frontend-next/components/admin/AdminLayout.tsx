@@ -50,6 +50,9 @@ function routeRule(pathname: string) {
   if (pathname === '/admin/galerija/novo' || /^\/admin\/galerija\/[^/]+\/uredi$/.test(pathname)) {
     return { path: '/admin/galerija/editor', permissions: ['gallery.manage'] };
   }
+  if (pathname.startsWith('/admin/cms/pages/')) {
+    return { path: '/admin/cms/pages/[id]', permissions: ['cms.manage'] };
+  }
   return undefined;
 }
 
