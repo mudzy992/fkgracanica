@@ -7,8 +7,22 @@
     "dev": "next dev --turbo",
     "build": "next build --turbo",
     "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "lint": "eslint --config ../frontend/eslint.config.mjs app components lib proxy.ts test",
+    "typecheck": "tsc --noEmit",
+    "test:role-home": "node --experimental-strip-types --test test/role-home.test.mjs",
+    "test:admin-nav": "node --experimental-strip-types --test test/admin-nav.test.mjs",
+    "test:settings": "node --experimental-strip-types --test test/settings-model.test.mjs",
+    "test:users-admin": "node --experimental-strip-types --test test/users-admin-model.test.mjs",
+    "test:media-admin": "node --experimental-strip-types --test test/media-admin-model.test.mjs",
+    "test:news-admin": "node --experimental-strip-types --test test/news-admin-model.test.mjs",
+    "test:gallery-admin": "node --experimental-strip-types --test test/gallery-admin-model.test.mjs",
+    "test:sponsor-admin": "node --experimental-strip-types --test test/sponsor-admin-model.test.mjs",
+    "test:trophy-admin": "node --experimental-strip-types --test test/trophy-admin-model.test.mjs",
+    "test:timeline-admin": "node --experimental-strip-types --test test/timeline-admin-model.test.mjs",
+    "test:club-admin": "node --experimental-strip-types --test test/club-admin-model.test.mjs",
+    "test:monri": "node --experimental-strip-types --test test/monri.test.mjs",
+    "test:live-match": "node --experimental-strip-types --test test/live-*.test.mjs",
+    "test:auth-proxy": "node test/auth-proxy.integration.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.2",
@@ -18,6 +32,7 @@
     "next": "16.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "socket.io-client": "^4.8.4",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.5"
   },
