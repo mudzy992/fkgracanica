@@ -33,6 +33,7 @@ const galleryItems = [];
 const sponsorItems = [];
 const trophyItems = [];
 const timelineItems = [];
+const membershipItems = [{ id: 'membership-1', status: 'PENDING', startDate: null, endDate: null, user: { id: 'member-1', email: 'member@example.test', firstName: 'Član', lastName: 'Test' }, card: null }];
 const competitionItems = [{ id: 'competition-1', name: 'Premijer liga', slug: 'premijer-liga', isLeague: true }];
 const seasonItems = [{ id: 'season-1', name: '2026/27', yearStart: 2026, yearEnd: 2027, isActive: true, competitions: [] }];
 const editionItems = [];
@@ -48,7 +49,7 @@ const backend = createServer(async (request, response) => {
   };
   const auth = request.headers.authorization;
   if (request.url === '/api/v1/auth/login' && request.method === 'POST') {
-    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
+    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
   }
   if (request.url === '/api/v1/auth/refresh' && request.method === 'POST') {
     const token = JSON.parse(body).refreshToken;
@@ -58,7 +59,7 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/auth/me') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve'] })
+      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage'] })
       : send(401, { message: 'unauthorized' });
   }
   if (request.url === '/api/v1/dashboard/kpis') {
@@ -314,6 +315,28 @@ const backend = createServer(async (request, response) => {
     timelineItems.splice(0, 1);
     return send(200, { id: 'timeline-1' });
   }
+  if (request.url === '/api/v1/membership' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'membership.manage required' });
+    return send(200, membershipItems);
+  }
+  if (request.url === '/api/v1/membership/admin' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'membership.manage required' });
+    const payload = JSON.parse(body);
+    const item = { id: 'membership-new', status: payload.activate ? 'ACTIVE' : 'PENDING', user: { id: 'member-new', email: payload.email, firstName: 'Novi', lastName: 'Član' }, card: payload.activate ? { cardNumber: 'FK-NEWMEMBER', qrCode: 'member-membership-new_qr' } : null };
+    membershipItems.push(item);
+    return send(201, item);
+  }
+  if (request.url === '/api/v1/membership/membership-1' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'membership.manage required' });
+    return send(200, membershipItems[0]);
+  }
+  if (request.url?.match(/^\/api\/v1\/membership\/membership-1\/(activate|renew|suspend|cancel)$/) && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'membership.manage required' });
+    const action = request.url.split('/').at(-1);
+    membershipItems[0].status = ({ activate: 'ACTIVE', renew: 'ACTIVE', suspend: 'SUSPENDED', cancel: 'CANCELLED' })[action];
+    if (action === 'activate' && !membershipItems[0].card) membershipItems[0].card = { cardNumber: 'FK-MEMBER1', qrCode: 'member-membership-1_qr' };
+    return send(200, membershipItems[0]);
+  }
   if (request.url === '/api/v1/settings/public' && request.method === 'GET') return send(200, savedSettings.public ?? { 'club.name': 'FK Gračanica', 'modules.ticketing': 'true' });
   if (request.url === '/api/v1/settings/private' && request.method === 'GET') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
@@ -508,6 +531,25 @@ try {
 
   const session = await fetch(`${base}/api/backend/auth/me`, { headers: { cookie: cookieHeader(loginCookies) } });
   if (session.status !== 200) assert.fail(`BFF session failed: ${session.status} ${await session.text()}`);
+
+  const membershipDenied = await fetch(`${base}/api/backend/membership`);
+  assert.equal(membershipDenied.status, 401, 'membership administration must remain protected without a session');
+  const memberships = await fetch(`${base}/api/backend/membership`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(memberships.status, 200, 'membership list should pass through the authenticated BFF');
+  assert.equal((await memberships.json())[0].status, 'PENDING');
+  const membershipDetail = await fetch(`${base}/api/backend/membership/membership-1`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(membershipDetail.status, 200, 'membership details should pass through the authenticated BFF');
+  const createMembership = await fetch(`${base}/api/backend/membership/admin`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'member-new@example.test', activate: true }),
+  });
+  assert.equal(createMembership.status, 201, 'admin membership creation should pass through the authenticated BFF');
+  assert.equal((await createMembership.json()).card.cardNumber, 'FK-NEWMEMBER');
+  const suspendMembership = await fetch(`${base}/api/backend/membership/membership-1/suspend`, {
+    method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies) },
+  });
+  assert.equal(suspendMembership.status, 200, 'membership lifecycle updates should pass through the authenticated BFF');
+  assert.equal((await suspendMembership.json()).status, 'SUSPENDED');
 
   const publicSettings = await fetch(`${base}/api/backend/settings/public`);
   assert.equal(publicSettings.status, 200, 'public settings remain readable without a session');
@@ -795,7 +837,7 @@ try {
   });
   assert.equal(logout.status, 200);
   assert.ok(logout.headers.getSetCookie().every((cookie) => /max-age=0/i.test(cookie)));
-  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
+  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
 } finally {
   next.kill('SIGTERM');
   backend.close();

@@ -21,6 +21,7 @@
     "test:timeline-admin": "node --experimental-strip-types --test test/timeline-admin-model.test.mjs",
     "test:club-admin": "node --experimental-strip-types --test test/club-admin-model.test.mjs",
     "test:heritage-admin": "node --experimental-strip-types --test test/heritage-admin-model.test.mjs",
+    "test:membership-admin": "node --experimental-strip-types --test test/membership-admin-model.test.mjs",
     "test:competition-admin": "node --experimental-strip-types --test test/competition-admin-model.test.mjs",
     "test:live-admin": "node --experimental-strip-types --test test/live-admin-model.test.mjs",
     "test:monri": "node --experimental-strip-types --test test/monri.test.mjs",
@@ -33,6 +34,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.556.0",
     "next": "16.4.6",
+    "qrcode": "^1.5.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "socket.io-client": "^4.8.4",
@@ -42,6 +44,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.13.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "typescript": "~6.0.2"

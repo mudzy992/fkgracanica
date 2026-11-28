@@ -27,6 +27,7 @@ const ADMIN_ROUTE_RULES: RouteRule[] = [
   { path: '/admin/naslijede', permissions: ['hall-of-fame.manage', 'museum.manage'] },
   { path: '/admin/live', permissions: ['live.manage', 'live.approve'] },
   { path: '/admin/finance', permissions: ['finance.read'] },
+  { path: '/admin/clanstvo-admin', permissions: ['membership.manage'] },
   { path: '/admin/scan', permissions: ['admissions.scan', 'ticketing.manage'] },
   { path: '/admin/audit', permissions: ['audit.read'] },
   { path: '/admin/notifications', permissions: ['dashboard.read'] },

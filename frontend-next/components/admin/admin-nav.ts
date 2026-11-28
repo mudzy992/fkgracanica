@@ -18,6 +18,7 @@ export const NEXT_ADMIN_ROUTES = new Set([
   '/admin/takmicenja',
   '/admin/live',
   '/admin/finance',
+  '/admin/clanstvo-admin',
   '/admin/scan',
   '/admin/audit',
   '/admin/notifications',
