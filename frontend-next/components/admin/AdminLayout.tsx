@@ -34,6 +34,7 @@ const ADMIN_ROUTE_RULES: RouteRule[] = [
   { path: '/admin/scan', permissions: ['admissions.scan', 'ticketing.manage'] },
   { path: '/admin/audit', permissions: ['audit.read'] },
   { path: '/admin/notifications', permissions: ['dashboard.read'] },
+  { path: '/admin/app-releases', permissions: ['app-releases.manage'] },
   { path: '/admin/postavke', permissions: ['settings.read'] },
   { path: '/admin/korisnici', permissions: ['users.read', 'rbac.read'] },
   { path: '/admin/shop', permissions: ['shop.manage'] },

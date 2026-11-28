@@ -25,6 +25,7 @@
     "test:ticketing-admin": "node --experimental-strip-types --test test/ticketing-admin-model.test.mjs",
     "test:communications-admin": "node --experimental-strip-types --test test/communications-admin-model.test.mjs",
     "test:cms-admin": "node --experimental-strip-types --test test/cms-admin-model.test.mjs",
+    "test:app-releases-admin": "node --experimental-strip-types --test test/app-releases-admin-model.test.mjs",
     "test:competition-admin": "node --experimental-strip-types --test test/competition-admin-model.test.mjs",
     "test:live-admin": "node --experimental-strip-types --test test/live-admin-model.test.mjs",
     "test:monri": "node --experimental-strip-types --test test/monri.test.mjs",

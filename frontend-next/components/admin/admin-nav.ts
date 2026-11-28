@@ -25,6 +25,7 @@ export const NEXT_ADMIN_ROUTES = new Set([
   '/admin/scan',
   '/admin/audit',
   '/admin/notifications',
+  '/admin/app-releases',
   '/admin/postavke',
   '/admin/korisnici',
   '/admin/shop',
@@ -87,6 +88,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { to: '/admin/postavke', label: 'Postavke', perms: ['settings.read'] },
       { to: '/admin/korisnici', label: 'Korisnici i role', perms: ['users.read', 'rbac.read'] },
+      { to: '/admin/app-releases', label: 'Android izdanja', perms: ['app-releases.manage'] },
       { to: '/admin/audit', label: 'Audit', perms: ['audit.read'] },
       { to: '/admin/notifications', label: 'Obavještenja', perms: ['dashboard.read'] },
     ],

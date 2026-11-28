@@ -39,6 +39,7 @@ const newsletterCampaigns = [];
 const cmsPages = [{ id: 'cms-home', slug: 'home', title: 'Početna', status: 'PUBLISHED', isSystem: true, seoTitle: 'FK', seoDesc: 'Dom', sections: [{ id: 'sec-home', pageId: 'cms-home', widgetType: 'hero', sortOrder: 0, config: { title: 'FK Gračanica' }, enabled: true }] }];
 const cmsWidgets = [{ type: 'hero', label: 'Hero', category: 'layout' }, { type: 'news-grid', label: 'Vijesti', category: 'module' }];
 const cmsMenu = { id: 'menu-main', key: 'main', items: [{ id: 'menu-home', label: 'Početna', sortOrder: 0, pageId: 'cms-home', path: '/', externalUrl: null, isSystem: true, enabled: true, children: [], page: { slug: 'home' } }] };
+const appReleases = [{ id: 'release-1', version: '1.0.0', versionCode: 1, minSupportedVersionCode: 1, forceUpdate: false, status: 'PUBLISHED', publishedAt: '2026-11-20T12:00:00.000Z', apkSizeBytes: 1024 }];
 const membershipItems = [{ id: 'membership-1', status: 'PENDING', startDate: null, endDate: null, user: { id: 'member-1', email: 'member@example.test', firstName: 'Član', lastName: 'Test' }, card: null }];
 const ticketingOrders = [{ id: 'order-1', status: 'pending', total: '25', user: { email: 'fan@example.test' }, payment: { status: 'PENDING_BOX_OFFICE', method: 'box_office' }, tickets: [{ id: 'ticket-1', category: 'Tribina', price: '25', qrCode: 'ticket-qr-1', status: 'RESERVED', match: { homeClub: { name: 'FK Gračanica' }, awayClub: { name: 'NK Test' } } }] }];
 const seasonPasses = [{ id: 'pass-1', status: 'ACTIVE', label: 'Sezonska karta', price: '80', createdAt: '2026-08-01T10:00:00.000Z', user: { email: 'fan@example.test', firstName: 'Navijač', lastName: 'Test' }, season: { name: '2026/27' } }];
@@ -58,7 +59,7 @@ const backend = createServer(async (request, response) => {
   };
   const auth = request.headers.authorization;
   if (request.url === '/api/v1/auth/login' && request.method === 'POST') {
-    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
+    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage', 'app-releases.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
   }
   if (request.url === '/api/v1/auth/refresh' && request.method === 'POST') {
     const token = JSON.parse(body).refreshToken;
@@ -68,7 +69,7 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/auth/me') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage'] })
+      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage', 'app-releases.manage'] })
       : send(401, { message: 'unauthorized' });
   }
   if (request.url === '/api/v1/dashboard/kpis') {
@@ -220,6 +221,27 @@ const backend = createServer(async (request, response) => {
     newsletterCampaigns[0].status = 'SENT';
     newsletterCampaigns[0].sentCount = 1;
     return send(200, newsletterCampaigns[0]);
+  }
+  if (request.url === '/api/v1/app-releases' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'app-releases.manage required' });
+    return send(200, appReleases);
+  }
+  if (request.url === '/api/v1/app-releases/upload' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'app-releases.manage required' });
+    if (!request.headers['content-type']?.startsWith('multipart/form-data; boundary=')) return send(400, { message: 'multipart/form-data required' });
+    return send(201, { apkPath: 'app-releases/2026/11/app-test.apk', apkSha256: 'a'.repeat(64), apkSizeBytes: Buffer.byteLength(body) });
+  }
+  if (request.url === '/api/v1/app-releases' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'app-releases.manage required' });
+    const release = { id: 'release-new', status: 'DRAFT', publishedAt: null, ...JSON.parse(body) };
+    appReleases.unshift(release);
+    return send(201, release);
+  }
+  if (request.url === '/api/v1/app-releases/release-new' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'app-releases.manage required' });
+    Object.assign(appReleases[0], JSON.parse(body));
+    if (appReleases[0].status === 'PUBLISHED') appReleases[0].publishedAt = '2026-11-27T12:00:00.000Z';
+    return send(200, appReleases[0]);
   }
   if (request.url === '/api/v1/cms/widgets' && request.method === 'GET') return send(200, cmsWidgets);
   if (request.url === '/api/v1/cms/pages?admin=1' && request.method === 'GET') {
@@ -774,6 +796,24 @@ try {
     body: JSON.stringify({ email: 'fan@example.test' }),
   });
   assert.equal(unsubscribeSubscriber.status, 200, 'newsletter unsubscribe action should pass through the BFF');
+  const releasesResponse = await fetch(`${base}/api/backend/app-releases`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(releasesResponse.status, 200, 'app releases should pass through the authenticated BFF');
+  const apkForm = new FormData();
+  apkForm.append('file', new Blob(['APK fixture'], { type: 'application/vnd.android.package-archive' }), 'test.apk');
+  const apkUpload = await fetch(`${base}/api/backend/app-releases/upload`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies) }, body: apkForm });
+  assert.equal(apkUpload.status, 201, 'multipart APK upload should preserve the browser-generated boundary through the BFF');
+  const uploadedApk = await apkUpload.json();
+  const createdRelease = await fetch(`${base}/api/backend/app-releases`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ version: '1.1.0', versionCode: 2, minSupportedVersionCode: 1, forceUpdate: true, ...uploadedApk, releaseNotes: 'Test izdanje' }),
+  });
+  assert.equal(createdRelease.status, 201, 'release creation should pass through the authenticated BFF');
+  const publishedRelease = await fetch(`${base}/api/backend/app-releases/release-new`, {
+    method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'PUBLISHED' }),
+  });
+  assert.equal(publishedRelease.status, 200, 'release publishing should pass through the authenticated BFF');
+
   const cmsPagesResponse = await fetch(`${base}/api/backend/cms/pages?admin=1`, { headers: { cookie: cookieHeader(loginCookies) } });
   assert.equal(cmsPagesResponse.status, 200, 'CMS page list should pass through the authenticated BFF');
   const cmsWidgetsResponse = await fetch(`${base}/api/backend/cms/widgets`);
@@ -1110,7 +1150,7 @@ try {
   });
   assert.equal(logout.status, 200);
   assert.ok(logout.headers.getSetCookie().every((cookie) => /max-age=0/i.test(cookie)));
-  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, contact read/mark actions and newsletter subscriber/export/campaign workflows, CMS page/widget/menu CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
+  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, contact read/mark actions and newsletter subscriber/export/campaign workflows, app release list/multipart APK upload/create/publish, CMS page/widget/menu CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
 } finally {
   next.kill('SIGTERM');
   backend.close();
