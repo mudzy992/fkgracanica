@@ -27,6 +27,7 @@ const ADMIN_ROUTE_RULES: RouteRule[] = [
   { path: '/admin/komunikacije', permissions: ['contact.read', 'newsletter.read'] },
   { path: '/admin/sponzori', permissions: ['sponsors.manage'] },
   { path: '/admin/naslijede', permissions: ['hall-of-fame.manage', 'museum.manage'] },
+  { path: '/admin/trofeji', permissions: ['trophies.manage'] },
   { path: '/admin/live', permissions: ['live.manage', 'live.approve'] },
   { path: '/admin/finance', permissions: ['finance.read'] },
   { path: '/admin/clanstvo-admin', permissions: ['membership.manage'] },

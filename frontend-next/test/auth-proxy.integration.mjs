@@ -59,7 +59,7 @@ const backend = createServer(async (request, response) => {
   };
   const auth = request.headers.authorization;
   if (request.url === '/api/v1/auth/login' && request.method === 'POST') {
-    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage', 'app-releases.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
+    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage', 'app-releases.manage', 'trophies.manage', 'media.read'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
   }
   if (request.url === '/api/v1/auth/refresh' && request.method === 'POST') {
     const token = JSON.parse(body).refreshToken;
@@ -69,7 +69,7 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/auth/me') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage', 'app-releases.manage'] })
+      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage', 'contact.read', 'newsletter.read', 'newsletter.manage', 'cms.manage', 'app-releases.manage', 'trophies.manage', 'media.read'] })
       : send(401, { message: 'unauthorized' });
   }
   if (request.url === '/api/v1/dashboard/kpis') {
