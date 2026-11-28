@@ -31,7 +31,7 @@ export default function TimelineAdminPage() {
   const [assetSearch, setAssetSearch] = useState('');
   const [yearFilter, setYearFilter] = useState('');
   const [error, setError] = useState('');
-  const timeline = useQuery({ queryKey: KEY, queryFn: () => api<TimelineRecord[]>('/club-timeline') });
+  const timeline = useQuery({ queryKey: KEY, enabled: canManage, queryFn: () => api<TimelineRecord[]>('/club-timeline') });
   const assets = useQuery({ queryKey: ['timeline-image-assets', assetSearch], enabled: pickerOpen && canReadMedia, queryFn: async () => {
     const query = new URLSearchParams({ page: '1', limit: '48' });
     if (assetSearch.trim()) query.set('search', assetSearch.trim());
