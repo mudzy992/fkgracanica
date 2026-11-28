@@ -34,6 +34,9 @@ const sponsorItems = [];
 const trophyItems = [];
 const timelineItems = [];
 const membershipItems = [{ id: 'membership-1', status: 'PENDING', startDate: null, endDate: null, user: { id: 'member-1', email: 'member@example.test', firstName: 'Član', lastName: 'Test' }, card: null }];
+const ticketingOrders = [{ id: 'order-1', status: 'pending', total: '25', user: { email: 'fan@example.test' }, payment: { status: 'PENDING_BOX_OFFICE', method: 'box_office' }, tickets: [{ id: 'ticket-1', category: 'Tribina', price: '25', qrCode: 'ticket-qr-1', status: 'RESERVED', match: { homeClub: { name: 'FK Gračanica' }, awayClub: { name: 'NK Test' } } }] }];
+const seasonPasses = [{ id: 'pass-1', status: 'ACTIVE', label: 'Sezonska karta', price: '80', createdAt: '2026-08-01T10:00:00.000Z', user: { email: 'fan@example.test', firstName: 'Navijač', lastName: 'Test' }, season: { name: '2026/27' } }];
+const ticketingConfig = { settings: { 'ticketing.stadiumCapacity': '5000', 'ticketing.memberDiscountPercent': '10', 'ticketing.maxBoxOfficeTicketsPerUser': '4', 'ticketing.categories': JSON.stringify([{ id: 'cat-1', label: 'Tribina', price: 25, isActive: true }]), 'ticketing.seasonPassPrice': '80', 'ticketing.seasonPassLabel': 'Sezonska karta', 'ticketing.boxOfficeEnabled': 'true', 'ticketing.onlineEnabled': 'false', 'membership.onlineEnabled': 'false', 'membership.annualPrice': '50', 'payments.defaultProvider': 'stripe' }, categories: [{ id: 'cat-1', label: 'Tribina', price: 25, isActive: true }], onlineReady: false, providerStatus: { stripe: { keysOk: false, checkoutReady: false }, paypal: { keysOk: false, checkoutReady: false }, monri: { keysOk: false, checkoutReady: false }, defaultProvider: 'stripe' } };
 const competitionItems = [{ id: 'competition-1', name: 'Premijer liga', slug: 'premijer-liga', isLeague: true }];
 const seasonItems = [{ id: 'season-1', name: '2026/27', yearStart: 2026, yearEnd: 2027, isActive: true, competitions: [] }];
 const editionItems = [];
@@ -49,7 +52,7 @@ const backend = createServer(async (request, response) => {
   };
   const auth = request.headers.authorization;
   if (request.url === '/api/v1/auth/login' && request.method === 'POST') {
-    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
+    return send(200, { user: { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage'] }, accessToken: 'access-1', refreshToken: 'refresh-1' });
   }
   if (request.url === '/api/v1/auth/refresh' && request.method === 'POST') {
     const token = JSON.parse(body).refreshToken;
@@ -59,7 +62,7 @@ const backend = createServer(async (request, response) => {
   }
   if (request.url === '/api/v1/auth/me') {
     return auth === 'Bearer access-1' || auth === 'Bearer access-2'
-      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage'] })
+      ? send(200, { id: 'u1', email: 'test@example.com', permissions: ['dashboard.read', 'settings.read', 'settings.update', 'competitions.manage', 'matches.manage', 'live.manage', 'live.approve', 'membership.manage', 'ticketing.manage'] })
       : send(401, { message: 'unauthorized' });
   }
   if (request.url === '/api/v1/dashboard/kpis') {
@@ -315,6 +318,54 @@ const backend = createServer(async (request, response) => {
     timelineItems.splice(0, 1);
     return send(200, { id: 'timeline-1' });
   }
+  if (request.url === '/api/v1/ticketing/admin/config' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    return send(200, ticketingConfig);
+  }
+  if (request.url === '/api/v1/ticketing/admin/config' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    const updates = JSON.parse(body);
+    ticketingConfig.settings = { ...ticketingConfig.settings, ...updates };
+    if (updates['ticketing.categories']) ticketingConfig.categories = JSON.parse(updates['ticketing.categories']);
+    return send(200, ticketingConfig);
+  }
+  if (request.url === '/api/v1/ticketing/admin/orders' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    return send(200, ticketingOrders);
+  }
+  if (request.url === '/api/v1/ticketing/orders/order-1' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    return send(200, ticketingOrders[0]);
+  }
+  if (request.url === '/api/v1/ticketing/orders/order-1/confirm-payment' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    ticketingOrders[0].status = 'paid';
+    ticketingOrders[0].payment.status = 'PAID';
+    return send(200, ticketingOrders[0]);
+  }
+  if (request.url === '/api/v1/ticketing/orders/order-1/confirm-refund' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    ticketingOrders[0].status = 'refunded';
+    return send(200, ticketingOrders[0]);
+  }
+  if (request.url === '/api/v1/ticketing/admin/orders/order-1/cancel' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    ticketingOrders[0].status = 'cancelled';
+    return send(200, ticketingOrders[0]);
+  }
+  if (request.url === '/api/v1/ticketing/season-pass/admin' && request.method === 'GET') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    return send(200, seasonPasses);
+  }
+  if (request.url === '/api/v1/ticketing/season-pass/admin/issue' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'ticketing.manage required' });
+    seasonPasses.push({ ...seasonPasses[0], id: 'pass-new', user: { ...seasonPasses[0].user, email: JSON.parse(body).email } });
+    return send(201, seasonPasses.at(-1));
+  }
+  if (request.url === '/api/v1/ticketing/validate' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'admissions.scan required' });
+    return send(200, { id: 'ticket-1', status: 'PAID_AT_BOX_OFFICE', category: 'Tribina' });
+  }
   if (request.url === '/api/v1/membership' && request.method === 'GET') {
     if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'membership.manage required' });
     return send(200, membershipItems);
@@ -550,6 +601,34 @@ try {
   });
   assert.equal(suspendMembership.status, 200, 'membership lifecycle updates should pass through the authenticated BFF');
   assert.equal((await suspendMembership.json()).status, 'SUSPENDED');
+
+  const ticketingConfigResponse = await fetch(`${base}/api/backend/ticketing/admin/config`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(ticketingConfigResponse.status, 200, 'ticketing admin configuration should pass through the authenticated BFF');
+  const savedTicketingConfig = await fetch(`${base}/api/backend/ticketing/admin/config`, {
+    method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ 'ticketing.boxOfficeEnabled': 'false', 'ticketing.categories': JSON.stringify([{ id: 'cat-2', label: 'VIP', price: 50, isActive: true }]) }),
+  });
+  assert.equal(savedTicketingConfig.status, 200, 'ticketing configuration changes should pass through the authenticated BFF');
+  assert.equal((await savedTicketingConfig.json()).categories[0].label, 'VIP');
+  const ticketOrders = await fetch(`${base}/api/backend/ticketing/admin/orders`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(ticketOrders.status, 200, 'ticketing orders should pass through the authenticated BFF');
+  const ticketOrder = await fetch(`${base}/api/backend/ticketing/orders/order-1`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(ticketOrder.status, 200, 'ticket order detail should pass through the authenticated BFF');
+  const confirmedTicketPayment = await fetch(`${base}/api/backend/ticketing/orders/order-1/confirm-payment`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
+  assert.equal(confirmedTicketPayment.status, 200, 'ticket payment confirmation should pass through the authenticated BFF');
+  assert.equal((await confirmedTicketPayment.json()).status, 'paid');
+  const passes = await fetch(`${base}/api/backend/ticketing/season-pass/admin`, { headers: { cookie: cookieHeader(loginCookies) } });
+  assert.equal(passes.status, 200, 'season passes should pass through the authenticated BFF');
+  const issuePass = await fetch(`${base}/api/backend/ticketing/season-pass/admin/issue`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'fan-new@example.test' }),
+  });
+  assert.equal(issuePass.status, 201, 'box-office season pass issue should pass through the authenticated BFF');
+  const validateTicket = await fetch(`${base}/api/backend/ticketing/validate`, {
+    method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' },
+    body: JSON.stringify({ qrCode: 'ticket-qr-1' }),
+  });
+  assert.equal(validateTicket.status, 200, 'ticket scanning/validation should pass through the authenticated BFF');
 
   const publicSettings = await fetch(`${base}/api/backend/settings/public`);
   assert.equal(publicSettings.status, 200, 'public settings remain readable without a session');
@@ -837,7 +916,7 @@ try {
   });
   assert.equal(logout.status, 200);
   assert.ok(logout.headers.getSetCookie().every((cookie) => /max-age=0/i.test(cookie)));
-  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
+  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
 } finally {
   next.kill('SIGTERM');
   backend.close();

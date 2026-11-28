@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { filterOrders, providerReady, ticketOrderLabel, validCategory, validTicketingSettings } from '../lib/ticketing-admin-model.ts';
+
+const orders=[{id:'pending',status:'pending'},{id:'box',status:'pending',payment:{status:'PENDING_BOX_OFFICE'}},{id:'paid',status:'paid'},{id:'refund',status:'refund_requested'},{id:'closed',status:'cancelled'}];
+test('ticketing order filters include offline-payment and closed states',()=>{assert.deepEqual(filterOrders(orders,'pending').map(row=>row.id),['pending','box']);assert.deepEqual(filterOrders(orders,'paid').map(row=>row.id),['paid']);assert.deepEqual(filterOrders(orders,'refund').map(row=>row.id),['refund']);assert.deepEqual(filterOrders(orders,'closed').map(row=>row.id),['closed']);assert.equal(ticketOrderLabel('refund_requested'),'Povrat zatražen');});
+test('ticket categories, sales-provider readiness and configuration bounds are validated',()=>{assert.equal(validCategory({id:'a',label:'Tribina',price:10,isActive:true}),true);assert.equal(validCategory({id:'b',label:'  ',price:-1,isActive:true}),false);assert.equal(providerReady({keysOk:true,checkoutReady:true}),true);assert.equal(providerReady({keysOk:true,checkoutReady:false}),false);assert.equal(validTicketingSettings({capacity:'5000',discount:'10',maxPerUser:'4',seasonPrice:'0',seasonLabel:'Sezonska',membershipPrice:'50'}),true);assert.equal(validTicketingSettings({capacity:'0',discount:'110',maxPerUser:'4',seasonPrice:'0',seasonLabel:'Sezonska',membershipPrice:'-1'}),false);});

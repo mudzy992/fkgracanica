@@ -22,6 +22,7 @@
     "test:club-admin": "node --experimental-strip-types --test test/club-admin-model.test.mjs",
     "test:heritage-admin": "node --experimental-strip-types --test test/heritage-admin-model.test.mjs",
     "test:membership-admin": "node --experimental-strip-types --test test/membership-admin-model.test.mjs",
+    "test:ticketing-admin": "node --experimental-strip-types --test test/ticketing-admin-model.test.mjs",
     "test:competition-admin": "node --experimental-strip-types --test test/competition-admin-model.test.mjs",
     "test:live-admin": "node --experimental-strip-types --test test/live-admin-model.test.mjs",
     "test:monri": "node --experimental-strip-types --test test/monri.test.mjs",
