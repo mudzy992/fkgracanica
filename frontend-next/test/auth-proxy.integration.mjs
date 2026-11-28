@@ -684,6 +684,20 @@ function cookieHeader(setCookies) {
 
 try {
   await waitForNext();
+  const routeAliases = [
+    ['/admin/analytics', '/admin/analitika'],
+    ['/admin/newsletter', '/admin/komunikacije?tab=newsletter'],
+    ['/admin/hall-of-fame', '/admin/naslijede?tab=hall-of-fame'],
+    ['/admin/seasons/season-1/competitions/edition-1', '/admin/sezone/season-1/takmicenja/edition-1'],
+    ['/hall-of-fame', '/o-klubu'],
+  ];
+  for (const [legacyPath, nextPath] of routeAliases) {
+    const response = await fetch(`${base}${legacyPath}`, { redirect: 'manual' });
+    assert.equal(response.status, 307, `${legacyPath} should redirect temporarily during the migration`);
+    const location = new URL(response.headers.get('location'), base);
+    assert.equal(location.pathname + location.search, nextPath);
+  }
+
   const showcasePage = await fetch(`${base}/platforma`);
   assert.equal(showcasePage.status, 200, 'showcase page should load from the public showcase API');
   const showcaseHtml = await showcasePage.text();
@@ -1150,7 +1164,7 @@ try {
   });
   assert.equal(logout.status, 200);
   assert.ok(logout.headers.getSetCookie().every((cookie) => /max-age=0/i.test(cookie)));
-  console.log('Next web integration: SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, contact read/mark actions and newsletter subscriber/export/campaign workflows, app release list/multipart APK upload/create/publish, CMS page/widget/menu CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
+  console.log('Next web integration: legacy route redirects, SSR showcase/live routes, public showcase/contact/newsletter/live APIs, settings public/private reads and writes, user/RBAC CRUD, membership creation/detail/lifecycle, ticketing config/orders/refunds/season passes/validation, contact read/mark actions and newsletter subscriber/export/campaign workflows, app release list/multipart APK upload/create/publish, CMS page/widget/menu CRUD, news/gallery/sponsor/trophy/timeline workflows, competition/season/edition/round/match workflows, live clock/event/comment/stream/approval, match lineup, and report event/comment/submit workflows, media folder/upload/manage flows over the authenticated BFF, login/session, notifications, authenticated Monri bridge, refresh, CSRF rejection, logout — OK');
 } finally {
   next.kill('SIGTERM');
   backend.close();

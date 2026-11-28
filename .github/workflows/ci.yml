@@ -150,6 +150,8 @@ jobs:
           exit $code
       - name: frontend build (tsc -b + vite)
         run: npm run build -w frontend
+      - name: Next.js legacy route parity
+        run: npm run test:route-parity -w frontend-next
       # CI-04/B-CI04-03: monorepo ima dvije kopije Reacta (mobile/Expo pinuje
       # 19.2.3, frontend 19.3.1) — bez `resolve.dedupe` bundle sadrži obje i
       # stranica padne sa "Cannot read properties of null (reading 'useEffect')".

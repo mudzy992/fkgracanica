@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test:role-home": "node --experimental-strip-types --test test/role-home.test.mjs",
     "test:admin-nav": "node --experimental-strip-types --test test/admin-nav.test.mjs",
+    "test:route-parity": "node --experimental-strip-types --test test/route-parity.test.mjs",
     "test:settings": "node --experimental-strip-types --test test/settings-model.test.mjs",
     "test:users-admin": "node --experimental-strip-types --test test/users-admin-model.test.mjs",
     "test:media-admin": "node --experimental-strip-types --test test/media-admin-model.test.mjs",
