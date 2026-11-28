@@ -15,7 +15,7 @@ async function getClub(slug: string): Promise<Club | null> {
     try {
       const res = await fetch(url, { next: { revalidate: 60 } });
       if (res.ok) return (await res.json()) as Club;
-    } catch {}
+    } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   }
   return null;
 }
@@ -50,7 +50,6 @@ export default async function KlubPage({ params }: { params: Promise<{ slug: str
     <main className="min-h-screen bg-background pb-16 text-text">
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         {club.logoPath ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={mediaUrl(club.logoPath, 'medium') ?? ''} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />

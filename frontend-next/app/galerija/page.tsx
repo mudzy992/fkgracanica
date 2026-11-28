@@ -83,8 +83,7 @@ export default async function GalerijaPage() {
                 className={`group relative block overflow-hidden rounded-2xl border border-border bg-surface-deep ${span}`}
               >
                 {src ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                          <img
                     src={src}
                     alt=""
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"

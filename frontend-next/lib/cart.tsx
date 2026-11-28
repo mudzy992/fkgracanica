@@ -24,13 +24,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) setItems(JSON.parse(raw));
-    } catch {}
+    } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   }, []);
 
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(items));
-    } catch {}
+    } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   }, [items]);
 
   const add = useCallback((p: { id: string; name: string; priceKm: number }) => {

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const PUBLIC_ADMIN_PATHS = ['/prijava', '/admin/login'];
 const ADMIN_PREFIX = '/admin';
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAdmin = pathname.startsWith(ADMIN_PREFIX);
   const isPublicAdmin = PUBLIC_ADMIN_PATHS.some((p) => pathname.startsWith(p));

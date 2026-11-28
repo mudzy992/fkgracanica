@@ -1,0 +1,192 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { canShowMatchTicketCta, formatKickoffCountdown, resolvePrematchLineup, type LiveMatchData, type LiveMatchLineup, type LiveSquadSlot } from '../../../lib/live-match';
+import { mediaUrl } from '../../../lib/media';
+import { LivePrematchAudio } from './LivePrematchAudio';
+
+type Sponsor = { id: string; name: string; logoPath?: string | null; url?: string | null };
+type PublicSettings = Record<string, string>;
+type TicketingPublicConfig = { modulesTicketing?: boolean; salesModes?: { boxOffice?: boolean; online?: boolean } };
+const EMPTY_LINEUP: LiveMatchLineup[] = [];
+
+function safeSponsorUrl(value?: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
+
+function playerName(player?: LiveMatchLineup['player'] | null) {
+  return [player?.firstName, player?.lastName].filter(Boolean).join(' ') || 'Igrač';
+}
+
+function pitchCoordinates(row: LiveMatchLineup) {
+  const x = row.positionX;
+  const y = row.positionY;
+  if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) return null;
+  const squadLayout = row.id.startsWith('squad-') && !row.id.startsWith('squad-default-');
+  return squadLayout ? { left: x, top: y } : { left: 100 - y, top: x };
+}
+
+function TeamLineup({ name, rows, loading }: { name: string; rows: LiveMatchLineup[]; loading: boolean }) {
+  const starters = rows.filter((row) => row.isStarter && row.player);
+  const onPitch = starters.flatMap((row, index) => {
+    const point = pitchCoordinates(row);
+    return point ? [{ row, point, index }] : [];
+  });
+  return (
+    <section className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
+      <h3 className="text-center font-display text-lg font-semibold">{name}</h3>
+      {loading ? <div className="mt-4 aspect-[3/4] animate-pulse rounded-xl bg-white/5" aria-label={`Učitavanje postave: ${name}`} /> : starters.length ? (
+        <>
+          {onPitch.length >= 7 && <div aria-label={`Formacija ekipe ${name}`} className="relative mx-auto mt-4 aspect-[3/4] w-full max-w-xs overflow-hidden rounded-xl border-2 border-white/35 bg-gradient-to-b from-emerald-800 to-emerald-950">
+            <div aria-hidden="true" className="absolute inset-[5%] border border-white/30" />
+            <div aria-hidden="true" className="absolute inset-x-[5%] top-1/2 border-t border-white/30" />
+            <div aria-hidden="true" className="absolute left-1/2 top-1/2 h-[22%] aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30" />
+            <div aria-hidden="true" className="absolute left-[25%] top-[5%] h-[12%] w-1/2 border-x border-b border-white/30" />
+            <div aria-hidden="true" className="absolute bottom-[5%] left-[25%] h-[12%] w-1/2 border-x border-t border-white/30" />
+            {onPitch.map(({ row, point, index }) => <div key={row.id} className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${point.left}%`, top: `${point.top}%` }}>
+              <span className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-slate-950/90 text-[10px] font-bold text-amber-200 shadow">{row.player?.number ?? index + 1}</span>
+              <span className="mt-0.5 max-w-[5rem] truncate rounded bg-black/65 px-1 text-[8px] leading-3 text-white">{row.player?.lastName ?? playerName(row.player)}</span>
+            </div>)}
+          </div>}
+          <ol className="mt-4 grid gap-2 sm:grid-cols-2">
+            {starters.map((row, index) => <li key={row.id} className="flex items-center gap-3 rounded-xl bg-black/15 px-3 py-2 text-sm">
+              <span className="w-6 shrink-0 text-right font-mono text-xs text-amber-300">{row.player?.number ?? index + 1}</span>
+              <span className="min-w-0 flex-1 truncate">{playerName(row.player)}</span>
+              {row.player?.position && <span className="shrink-0 text-[10px] uppercase text-white/45">{row.player.position}</span>}
+            </li>)}
+          </ol>
+        </>
+      ) : <p className="mt-4 text-center text-sm text-white/50">Postava još nije objavljena.</p>}
+    </section>
+  );
+}
+
+export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
+  const [now, setNow] = useState(0);
+  const [homeSquad, setHomeSquad] = useState<LiveSquadSlot[]>([]);
+  const [awaySquad, setAwaySquad] = useState<LiveSquadSlot[]>([]);
+  const [sponsors, setSponsors] = useState<Sponsor[]>([]);
+  const [settings, setSettings] = useState<PublicSettings>({});
+  const [ticketing, setTicketing] = useState<TicketingPublicConfig | null>(null);
+  const [showAway, setShowAway] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const kickoff = new Date(match.scheduledAt).getTime();
+  const savedLineups = match.lineup ?? match.lineups ?? EMPTY_LINEUP;
+
+  useEffect(() => {
+    setNow(Date.now());
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    const loadSquad = async (clubId?: string) => {
+      if (!clubId) return [] as LiveSquadSlot[];
+      try {
+        const response = await fetch(`/api/backend/clubs/${encodeURIComponent(clubId)}/squad`, { cache: 'no-store' });
+        if (!response.ok) return [];
+        const data = await response.json() as { slots?: unknown } | unknown[];
+        if (Array.isArray(data)) return data as LiveSquadSlot[];
+        const slots = (data as { slots?: unknown } | null)?.slots;
+        return Array.isArray(slots) ? slots as LiveSquadSlot[] : [];
+      } catch { return []; }
+    };
+    const loadPublicJson = async <T,>(path: string, fallback: T): Promise<T> => {
+      try {
+        const response = await fetch(`/api/backend${path}`, { cache: 'no-store' });
+        return response.ok ? await response.json() as T : fallback;
+      } catch { return fallback; }
+    };
+    const needsSquads = !match.lineupConfigured && savedLineups.filter((row) => row.isStarter && row.player).length === 0;
+    Promise.all([
+      needsSquads ? loadSquad(match.homeClubId) : Promise.resolve([]),
+      needsSquads ? loadSquad(match.awayClubId) : Promise.resolve([]),
+      loadPublicJson<Sponsor[]>('/sponsors', []),
+      loadPublicJson<PublicSettings>('/settings/public', {}),
+      loadPublicJson<TicketingPublicConfig | null>('/ticketing/config', null),
+    ]).then(([home, away, sponsorRows, publicSettings, ticketingConfig]) => {
+      if (!active) return;
+      setHomeSquad(home);
+      setAwaySquad(away);
+      setSponsors(Array.isArray(sponsorRows) ? sponsorRows : []);
+      setSettings(publicSettings ?? {});
+      setTicketing(ticketingConfig);
+      setLoading(false);
+    }).catch(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [match.awayClubId, match.homeClubId, match.lineupConfigured, match.id, savedLineups]);
+
+  const lineup = useMemo(() => resolvePrematchLineup(match, homeSquad, awaySquad), [awaySquad, homeSquad, match]);
+  const homeRows = lineup.filter((row) => row.clubId === match.homeClubId);
+  const awayRows = lineup.filter((row) => row.clubId === match.awayClubId);
+  const homeLoading = loading && !homeRows.length && !match.lineupConfigured;
+  const awayLoading = loading && !awayRows.length && !match.lineupConfigured;
+  const showTicketCta = canShowMatchTicketCta({
+    status: match.status,
+    ownHomeClub: match.homeClub?.isOwnClub,
+    moduleSetting: settings['modules.ticketing'],
+    modulesTicketing: ticketing?.modulesTicketing,
+    boxOffice: ticketing?.salesModes?.boxOffice,
+    online: ticketing?.salesModes?.online,
+  });
+  const displayAway = awayRows.some((row) => row.isStarter) && (!homeRows.some((row) => row.isStarter) || showAway);
+
+  useEffect(() => {
+    if (!homeRows.some((row) => row.isStarter) || !awayRows.some((row) => row.isStarter)) return;
+    const timer = window.setInterval(() => setShowAway((value) => !value), 12_000);
+    return () => window.clearInterval(timer);
+  }, [homeRows.length, awayRows.length]);
+
+  return (
+    <section aria-labelledby="prematch-heading" className="mt-8 space-y-8">
+      <header className="rounded-3xl border border-amber-300/15 bg-gradient-to-br from-amber-400/10 to-white/[0.03] px-5 py-7 text-center sm:py-9">
+        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/75">Uskoro uživo</p>
+        <h2 id="prematch-heading" className="mt-2 font-display text-xl font-semibold">Početak utakmice</h2>
+        <p className="mt-3 font-mono text-4xl font-bold tabular-nums text-amber-200 sm:text-5xl" aria-live="off">{formatKickoffCountdown(now ? kickoff - now : Number.NaN)}</p>
+        <p className="mt-3 text-sm text-white/55">{Number.isNaN(kickoff) ? 'Termin nije dostupan' : new Intl.DateTimeFormat('bs-BA', { dateStyle: 'full', timeStyle: 'short' }).format(kickoff)}</p>
+        <LivePrematchAudio url={settings['live.prematchAudioUrl']} />
+      </header>
+
+      <div>
+        <div className="mb-4 flex items-center justify-center gap-3">
+          <h3 className="text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/55">Najavljene postave</h3>
+          {homeRows.some((row) => row.isStarter) && awayRows.some((row) => row.isStarter) && <button type="button" onClick={() => setShowAway((value) => !value)} className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/70 hover:bg-white/10">Prikaži {displayAway ? match.homeClub?.name ?? 'domaćina' : match.awayClub?.name ?? 'gosta'}</button>}
+        </div>
+        <div className="mx-auto max-w-xl">
+          <TeamLineup name={displayAway ? match.awayClub?.name ?? 'Gost' : match.homeClub?.name ?? 'Domaćin'} rows={displayAway ? awayRows : homeRows} loading={displayAway ? awayLoading : homeLoading} />
+        </div>
+      </div>
+
+      <div>
+        <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-amber-200/70">Naši partneri</h3>
+        {loading ? <div className="h-16 animate-pulse rounded-2xl bg-white/5" /> : sponsors.length ? <ul className="flex flex-wrap items-center justify-center gap-3">
+          {sponsors.map((sponsor) => {
+            const logo = mediaUrl(sponsor.logoPath, 'medium');
+            const href = safeSponsorUrl(sponsor.url);
+            return <li key={sponsor.id} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+              {href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={sponsor.name} className="flex min-h-8 items-center justify-center">{logo ? <img src={logo} alt={sponsor.name} className="max-h-10 max-w-36 object-contain" /> : sponsor.name}</a> : <span className="flex min-h-8 items-center justify-center">{logo ? <img src={logo} alt={sponsor.name} className="max-h-10 max-w-36 object-contain" /> : sponsor.name}</span>}
+            </li>;
+          })}
+        </ul> : <p className="text-center text-sm text-white/40">Nema sponzora.</p>}
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-3">
+        {showTicketCta && <LinkButton href={`/ulaznice?matchId=${encodeURIComponent(match.id)}`} primary>Kupi ulaznice</LinkButton>}
+        <LinkButton href={`/utakmice/${encodeURIComponent(match.id)}`}>Detalji utakmice</LinkButton>
+        <LinkButton href="/liga">Liga</LinkButton>
+      </div>
+    </section>
+  );
+}
+
+function LinkButton({ href, children, primary }: { href: string; children: ReactNode; primary?: boolean }) {
+  return <Link href={href} className={`rounded-full px-5 py-2.5 text-sm transition ${primary ? 'bg-primary font-semibold text-white hover:bg-primary/90' : 'bg-white/10 text-white hover:bg-white/20'}`}>{children}</Link>;
+}

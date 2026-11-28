@@ -10,7 +10,7 @@ async function getPage(slug: string): Promise<CmsPage | null> {
   try {
     const res = await fetch(`${getApiUrl()}/cms/pages/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
     if (res.ok) return (await res.json()) as CmsPage;
-  } catch {}
+  } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   return null;
 }
 

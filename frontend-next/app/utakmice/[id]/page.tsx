@@ -21,11 +21,11 @@ async function getMatch(id: string): Promise<Match | null> {
   try {
     const res = await fetch(`${getApiUrl()}/matches/${encodeURIComponent(id)}`, { next: { revalidate: 60 } });
     if (res.ok) return (await res.json()) as Match;
-  } catch {}
+  } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   try {
     const res = await fetch(`${getApiUrl()}/matches/slug/${encodeURIComponent(id)}`, { next: { revalidate: 60 } });
     if (res.ok) return (await res.json()) as Match;
-  } catch {}
+  } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   return null;
 }
 

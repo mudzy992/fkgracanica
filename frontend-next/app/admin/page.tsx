@@ -1,7 +1,12 @@
 'use client';
 
+import Link from 'next/link';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getApiUrl } from '../../lib/media';
+import { hasAnyPermission } from '../../lib/permissions';
+import { roleLanding } from '../../lib/role-home';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Skeleton } from '../../components/ui/skeleton';
 import { Button } from '../../components/ui/button';
@@ -9,42 +14,64 @@ import { useAuth } from '../../lib/auth';
 
 type Kpis = Record<string, number>;
 
-async function fetchKpis(token?: string): Promise<Kpis | null> {
-  try {
-    const headers: Record<string, string> = {};
-    if (typeof document !== 'undefined') {
-      const m = document.cookie.match(/(?:^|; )fk_access_token=([^;]*)/);
-      if (m) headers.Authorization = `Bearer ${decodeURIComponent(m[1])}`;
-    } else if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${getApiUrl()}/dashboard/kpis`, { headers, cache: 'no-store' });
-    if (!res.ok) return null;
-    return (await res.json()) as Kpis;
-  } catch {
-    return null;
-  }
+const KPI_LABELS: Record<string, string> = {
+  users: 'Korisnici',
+  members: 'Članovi',
+  activeMemberships: 'Aktivna članstva',
+  publishedNews: 'Objavljene vijesti',
+  matches: 'Utakmice',
+  goals: 'Postignuti golovi',
+  ticketsSold: 'Prodate ulaznice',
+  pendingNews: 'Vijesti na pregledu',
+  pendingGalleries: 'Galerije na pregledu',
+  pendingLive: 'Live izvještaji na pregledu',
+  pendingMemberships: 'Članstva na pregledu',
+  unreadInbox: 'Nepročitane poruke',
+  uniqueVisitorsWeb: 'Web posjete (30 dana)',
+  uniqueVisitorsMobile: 'Mobile posjete (30 dana)',
+  uniqueVisitorsTotal30d: 'Ukupne posjete (30 dana)',
+};
+
+async function fetchKpis(): Promise<Kpis> {
+  const res = await fetch(`${getApiUrl()}/dashboard/kpis`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Ne mogu učitati pregled (${res.status}).`);
+  return (await res.json()) as Kpis;
+}
+
+function RoleLanding({ destination }: { destination: string }) {
+  const router = useRouter();
+  useEffect(() => router.replace(destination), [destination, router]);
+  return <div aria-busy="true" className="space-y-4"><Skeleton className="h-10 w-56" /><Skeleton className="h-64 w-full" /></div>;
 }
 
 export default function DashboardPage() {
   const { user, isLoading: authLoading } = useAuth();
-  const { data, isLoading, isError, refetch, isFetching, dataUpdatedAt } = useQuery({
+  const permissions = user?.permissions ?? [];
+  const isAdmin = permissions.includes('dashboard.read');
+  const { data, isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = useQuery({
     queryKey: ['admin', 'dashboard', 'kpis'],
-    queryFn: () => fetchKpis(),
-    enabled: !!user,
+    queryFn: fetchKpis,
+    enabled: !!user && isAdmin,
   });
 
-  const lastUpdated = dataUpdatedAt
-    ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : null;
+  if (authLoading || !user) return <Skeleton className="h-64 w-full" />;
+  if (!isAdmin) return <RoleLanding destination={roleLanding(permissions)} />;
 
-  if (authLoading) return <Skeleton className="h-64 w-full" />;
+  const lastUpdated = dataUpdatedAt
+    ? new Date(dataUpdatedAt).toLocaleTimeString('bs-BA', { hour: '2-digit', minute: '2-digit' })
+    : null;
+  const quickLinks = [
+    { label: 'Pregled vijesti', href: '/admin/vijesti', perms: ['news.manage', 'news.submit', 'news.approve'] },
+    { label: 'Pregled galerija', href: '/admin/galerija', perms: ['gallery.manage', 'gallery.approve'] },
+    { label: 'Live desk', href: '/admin/live', perms: ['live.manage', 'live.approve'] },
+    { label: 'Finansije', href: '/admin/finance', perms: ['finance.read'] },
+  ].filter((item) => hasAnyPermission(permissions, item.perms));
 
   return (
     <div className="space-y-6">
-      <div>
+      <header>
         <h1 className="font-display text-2xl font-bold">Kontrolna tabla</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          Premium • Administrator {user ? `· ${user.email}` : ''} · 40 dozvola
-        </p>
+        <p className="mt-1 text-sm text-text-muted">Administrator · {user.email}</p>
         {lastUpdated ? (
           <div className="mt-3 flex items-center gap-3 text-xs text-text-muted">
             <span>Ažurirano u {lastUpdated}</span>
@@ -53,60 +80,47 @@ export default function DashboardPage() {
             </Button>
           </div>
         ) : null}
-      </div>
+      </header>
 
       {isError ? (
         <div role="alert" className="rounded-2xl border border-danger/30 bg-danger/10 p-6 text-center">
-          <p className="text-sm text-text">Greška pri učitavanju KPI — provjerite `GET /dashboard/kpis` (dashboard.read)</p>
+          <p className="text-sm text-text">{error instanceof Error ? error.message : 'Greška pri učitavanju kontrolne table.'}</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()} disabled={isFetching}>
             Pokušaj ponovo
           </Button>
         </div>
       ) : isLoading || !data ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Card key={i} className="h-[118px]">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-4 w-4" />
-              </CardHeader>
-              <CardContent>
-                <Skeleton className="h-8 w-16" />
-                <Skeleton className="mt-3 h-3 w-20" />
-              </CardContent>
-            </Card>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-label="Učitavanje KPI podataka">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <Card key={index} className="h-[118px]"><CardHeader><Skeleton className="h-4 w-24" /></CardHeader><CardContent><Skeleton className="h-8 w-16" /></CardContent></Card>
           ))}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Object.entries(data).slice(0, 8).map(([k, v]) => (
-            <Card key={k} className="transition-colors hover:border-primary/25">
+          {Object.entries(data).map(([key, value]) => (
+            <Card key={key} className="transition-colors hover:border-primary/25">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-text-muted">{k}</CardTitle>
-                <span className="text-xs text-text-muted">KPI</span>
+                <CardTitle className="text-sm font-medium text-text-muted">{KPI_LABELS[key] ?? key}</CardTitle>
+                <span className="text-xs text-text-muted" aria-hidden="true">30d</span>
               </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-bold tabular-nums text-primary-light">{String(v)}</p>
-              </CardContent>
+              <CardContent><p className="text-3xl font-bold tabular-nums text-primary-light">{value.toLocaleString('bs-BA')}</p></CardContent>
             </Card>
           ))}
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Brze akcije</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            Osvježi KPI
-          </Button>
-          <Button variant="premium" size="sm">
-            + Nova vijest
-          </Button>
-          <span className="text-xs text-text-muted self-center">P-DASH-01 · S-relaxed · premium</span>
-        </CardContent>
-      </Card>
+      {quickLinks.length > 0 ? (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Brze prečice</CardTitle></CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {quickLinks.map((item) => (
+              <Link key={item.href} href={item.href} className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-semibold transition-colors hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                {item.label}
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

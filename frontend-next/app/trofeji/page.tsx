@@ -71,8 +71,7 @@ export default async function TrofejiPage() {
           <div className="glass-premium mb-10 overflow-hidden rounded-3xl border border-border bg-surface">
             <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-8">
               {featured.imagePath ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={mediaUrl(featured.imagePath, 'medium') ?? ''} alt="" className="h-64 w-full rounded-2xl object-contain bg-surface-deep p-4" />
+                      <img src={mediaUrl(featured.imagePath, 'medium') ?? ''} alt="" className="h-64 w-full rounded-2xl object-contain bg-surface-deep p-4" />
               ) : (
                 <div className="flex h-64 items-center justify-center rounded-2xl bg-primary/10 font-display text-5xl font-bold text-primary-light">
                   {featured.year}
@@ -97,8 +96,7 @@ export default async function TrofejiPage() {
               <div key={t.id} className="glass-premium rounded-2xl border border-border bg-surface p-5">
                 <div className="flex gap-4">
                   {t.imagePath ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={mediaUrl(t.imagePath, 'thumb') ?? ''} alt="" className="h-16 w-16 object-contain" />
+                              <img src={mediaUrl(t.imagePath, 'thumb') ?? ''} alt="" className="h-16 w-16 object-contain" />
                   ) : (
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/20 text-primary-light">
                       {t.year}
