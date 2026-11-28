@@ -24,6 +24,7 @@ const ADMIN_ROUTE_RULES: RouteRule[] = [
   { path: '/admin/vijesti', permissions: ['news.manage', 'news.submit', 'news.approve'] },
   { path: '/admin/galerija', permissions: ['gallery.manage', 'gallery.approve'] },
   { path: '/admin/sponzori', permissions: ['sponsors.manage'] },
+  { path: '/admin/naslijede', permissions: ['hall-of-fame.manage', 'museum.manage'] },
   { path: '/admin/live', permissions: ['live.manage', 'live.approve'] },
   { path: '/admin/finance', permissions: ['finance.read'] },
   { path: '/admin/scan', permissions: ['admissions.scan', 'ticketing.manage'] },

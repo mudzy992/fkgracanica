@@ -20,6 +20,7 @@
     "test:trophy-admin": "node --experimental-strip-types --test test/trophy-admin-model.test.mjs",
     "test:timeline-admin": "node --experimental-strip-types --test test/timeline-admin-model.test.mjs",
     "test:club-admin": "node --experimental-strip-types --test test/club-admin-model.test.mjs",
+    "test:heritage-admin": "node --experimental-strip-types --test test/heritage-admin-model.test.mjs",
     "test:competition-admin": "node --experimental-strip-types --test test/competition-admin-model.test.mjs",
     "test:live-admin": "node --experimental-strip-types --test test/live-admin-model.test.mjs",
     "test:monri": "node --experimental-strip-types --test test/monri.test.mjs",
