@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { splitFeaturedTrophy } from '../../lib/trophy-utils';
+import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
@@ -43,12 +44,11 @@ export default async function TrofejiPage() {
       <main className="min-h-screen bg-background text-text">
         <div className="border-b border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10">
-            <p className="text-xs font-mono text-text-muted">P-NEXT-02c · ISR 60s</p>
-            <h1 className="font-display text-display font-bold">Trofeji</h1>
+            <h1 className="font-display text-display font-bold"><PublicText bs="Trofeji" en="Trophies" /></h1>
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-4 py-12 text-center text-text-muted">
-          Nema trofeja — fallback (GET /api/v1/trophies).
+          <PublicText bs="Klupski trofeji i uspjesi uskoro će biti dostupni." en="Club trophies and achievements will be available soon." />
         </div>
       </main>
     );
@@ -59,10 +59,10 @@ export default async function TrofejiPage() {
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <p className="text-xs font-mono text-text-muted">
-            P-NEXT-02c · ISR 60s · {trophies.length} trofeja
+            <PublicText bs={`${trophies.length} trofeja`} en={`${trophies.length} trophies`} />
           </p>
-          <h1 className="font-display text-display font-bold tracking-tight">Trofeji</h1>
-          <p className="mt-2 text-text-muted">Ponos kluba kroz godine.</p>
+          <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Trofeji" en="Trophies" /></h1>
+          <p className="mt-2 text-text-muted"><PublicText bs="Ponos kluba kroz godine." en="The club’s pride through the years." /></p>
         </div>
       </div>
 
@@ -79,7 +79,7 @@ export default async function TrofejiPage() {
               )}
               <div>
                 <p className="text-sm font-semibold uppercase tracking-wider text-primary-light">
-                  {featured.year} · {featured.competition ?? 'Trofej'}
+                  {featured.year} · {featured.competition ?? <PublicText bs="Trofej" en="Trophy" />}
                 </p>
                 <h2 className="font-display mt-2 text-h1 font-bold">{featured.name}</h2>
                 {featured.description ? (
@@ -114,7 +114,7 @@ export default async function TrofejiPage() {
         ) : null}
 
         <p className="mt-10 text-center text-xs font-mono text-text-muted">
-          P-NEXT-02c · <code>/api/v1/trophies</code> · {trophies.length} trofeja
+          <PublicText bs={`${trophies.length} trofeja`} en={`${trophies.length} trophies`} />
         </p>
       </div>
     </main>

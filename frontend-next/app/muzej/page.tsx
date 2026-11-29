@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getApiUrl, mediaUrl } from '../../lib/media';
+import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
@@ -29,15 +30,14 @@ export default async function MuzejPage() {
     <main className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <p className="text-xs font-mono text-text-muted">P-NEXT-02d · ISR 60s · {items.length} eksponata</p>
-          <h1 className="font-display text-display font-bold">Muzej</h1>
-          <p className="mt-2 text-text-muted">Historijski eksponati kluba.</p>
+          <h1 className="font-display text-display font-bold"><PublicText bs="Muzej" en="Museum" /></h1>
+          <p className="mt-2 text-text-muted"><PublicText bs="Historijski eksponati kluba." en="Historical artefacts from the club." /></p>
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {!items.length ? (
           <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">
-            Nema eksponata — fallback (GET /api/v1/museum).
+            <PublicText bs="Trenutno nema dostupnih eksponata." en="There are no artefacts available right now." />
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -62,9 +62,6 @@ export default async function MuzejPage() {
             })}
           </div>
         )}
-        <p className="mt-10 text-center text-xs font-mono text-text-muted">
-          P-NEXT-02d · <code>/api/v1/museum</code>
-        </p>
       </div>
     </main>
   );

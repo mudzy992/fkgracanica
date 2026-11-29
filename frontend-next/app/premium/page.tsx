@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
   title: 'FK Gračanica — Premium Fan Zona',
-  description: 'Premium loyalty, shop i donacije — P-PREMIUM-02',
+  description: 'Premium zona navijača FK Gračanica.',
 };
 
 export default function PremiumPage() {
@@ -14,10 +15,9 @@ export default function PremiumPage() {
     <main className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-[var(--border-subtle)] bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <p className="text-xs font-mono text-text-muted">P-PREMIUM-01 · ISR 60s · premium</p>
-          <h1 className="font-display text-display font-bold">Premium Fan Zona</h1>
+          <h1 className="font-display text-display font-bold"><PublicText bs="Premium Fan Zona" en="Premium Fan Zone" /></h1>
           <p className="mt-2 max-w-2xl text-text-muted">
-            Loyalty program, shop i donacije — novi moduli (ne migriraju postojeće). S-relaxed preview.
+            <PublicText bs="Otkrij pogodnosti za navijače, klupski shop i načine da podržiš klub." en="Discover fan rewards, the club shop, and ways to support the club." />
           </p>
         </div>
       </div>
@@ -25,31 +25,25 @@ export default function PremiumPage() {
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="grid gap-6 md:grid-cols-3">
           <Link href="/premium/loyalty" className="rounded-2xl border border-[var(--border-subtle)] bg-surface p-6 shadow-[var(--shadow-premium)] hover:border-primary/40">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary-light">Loyalty</p>
-            <h3 className="mt-2 font-display text-lg font-bold">Moj FK bodovi</h3>
-            <p className="mt-2 text-sm text-text-muted">Skupljaj bodove za svaku posjetu i kupovinu.</p>
-            <span className="mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white">Otvori →</span>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary-light"><PublicText bs="Program vjernosti" en="Rewards" /></p>
+            <h3 className="mt-2 font-display text-lg font-bold"><PublicText bs="Moji FK bodovi" en="My FK points" /></h3>
+            <p className="mt-2 text-sm text-text-muted"><PublicText bs="Skupljaj bodove za posjete i kupovine." en="Earn points for visits and purchases." /></p>
+            <span className="mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white"><PublicText bs="Otvori →" en="Explore →" /></span>
           </Link>
           <Link href="/premium/shop" className="rounded-2xl border border-[var(--border-subtle)] bg-surface p-6 shadow-[var(--shadow-premium)] hover:border-primary/40">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary-light">Shop</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary-light"><PublicText bs="Prodavnica" en="Shop" /></p>
             <h3 className="mt-2 font-display text-lg font-bold">FK Shop</h3>
-            <p className="mt-2 text-sm text-text-muted">Dresovi, šalovi i suveniri. Online narudžba.</p>
-            <span className="mt-4 inline-flex h-11 items-center rounded-xl bg-surface-deep px-4 text-sm font-semibold text-text">Otvori →</span>
+            <p className="mt-2 text-sm text-text-muted"><PublicText bs="Dresovi, šalovi i suveniri. Naruči online." en="Jerseys, scarves, and souvenirs. Order online." /></p>
+            <span className="mt-4 inline-flex h-11 items-center rounded-xl bg-surface-deep px-4 text-sm font-semibold text-text"><PublicText bs="Otvori →" en="Explore →" /></span>
           </Link>
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-surface p-6 shadow-[var(--shadow-premium)]">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary-light">Donacije</p>
-            <h3 className="mt-2 font-display text-lg font-bold">Podrži klub</h3>
-            <p className="mt-2 text-sm text-text-muted">Doniraj za omladinski pogon i stadion.</p>
-            <span className="mt-4 inline-flex rounded-xl bg-surface-deep px-4 py-2 text-sm font-semibold text-text">Uskoro</span>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary-light"><PublicText bs="Donacije" en="Donations" /></p>
+            <h3 className="mt-2 font-display text-lg font-bold"><PublicText bs="Podrži klub" en="Support the club" /></h3>
+            <p className="mt-2 text-sm text-text-muted"><PublicText bs="Podrži omladinski pogon i razvoj stadiona." en="Support youth football and stadium improvements." /></p>
+            <span className="mt-4 inline-flex rounded-xl bg-surface-deep px-4 py-2 text-sm font-semibold text-text"><PublicText bs="Uskoro" en="Coming soon" /></span>
           </div>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-[var(--border-subtle)] bg-surface-deep p-6">
-          <p className="text-xs font-mono text-text-muted">P-PREMIUM-02 · S · 62 LOC · premium 44px touch · loyalty + shop</p>
-          <p className="mt-2 text-sm text-text-muted">
-            Paralelno sa <code>P-SEC-04</code> (dom fix) — `frontend-next:62` fajlova, `build 32 rute`.
-          </p>
-        </div>
       </div>
     </main>
   );

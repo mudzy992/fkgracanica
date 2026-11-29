@@ -2,16 +2,19 @@
 
 import Link from 'next/link';
 import { useCart } from '@/lib/cart';
+import { usePublicLanguage } from '@/components/public/PublicLanguageProvider';
 
 export default function CartClient() {
   const { items, remove, clear, total } = useCart();
+  const { language } = usePublicLanguage();
+  const isEnglish = language === 'en';
 
   if (items.length === 0) {
     return (
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-surface p-6 text-center">
-        <p className="text-sm text-text-muted">Korpa je prazna.</p>
+        <p className="text-sm text-text-muted">{isEnglish ? 'Your cart is empty.' : 'Korpa je prazna.'}</p>
         <Link href="/premium/shop" className="mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-white">
-          Nazad u shop
+          {isEnglish ? 'Back to shop' : 'Nazad u prodavnicu'}
         </Link>
       </div>
     );
@@ -28,19 +31,19 @@ export default function CartClient() {
             </p>
           </div>
           <button type="button" onClick={() => remove(it.id)} className="h-11 rounded-xl bg-surface-deep px-4 text-sm font-semibold">
-            Ukloni
+            {isEnglish ? 'Remove' : 'Ukloni'}
           </button>
         </div>
       ))}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-surface-deep p-6">
-        <p className="text-sm text-text-muted">Ukupno</p>
+        <p className="text-sm text-text-muted">{isEnglish ? 'Total' : 'Ukupno'}</p>
         <p className="font-display text-2xl font-bold">{total} KM</p>
         <div className="mt-4 flex gap-3">
           <Link href="/premium/shop/checkout" className="inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-white">
-            Na checkout
+            {isEnglish ? 'Proceed to checkout' : 'Nastavi na plaćanje'}
           </Link>
           <button type="button" onClick={clear} className="inline-flex h-11 items-center rounded-xl bg-surface px-6 text-sm font-semibold">
-            Isprazni
+            {isEnglish ? 'Clear cart' : 'Isprazni korpu'}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CmsPageSections } from '@/components/public/CmsPageSections';
 import { getApiUrl } from '@/lib/media';
+import { PublicText } from '@/components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-dynamic';
@@ -45,14 +46,14 @@ export default async function HomePage() {
   if (!page) {
     return <main className="mx-auto min-h-[60vh] max-w-5xl px-4 py-20 text-center text-text sm:px-6">
       <h1 className="font-display text-3xl font-bold">FK Gračanica</h1>
-      <p className="mt-4 text-text-muted">Početni sadržaj trenutno nije dostupan. Pokušajte ponovo kasnije.</p>
+      <p className="mt-4 text-text-muted"><PublicText bs="Početni sadržaj trenutno nije dostupan. Pokušajte ponovo kasnije." en="The home page is temporarily unavailable. Please try again later." /></p>
     </main>;
   }
 
   if (!sections.length) {
     return <main className="mx-auto min-h-[60vh] max-w-5xl px-4 py-20 text-center text-text sm:px-6">
       <h1 className="font-display text-3xl font-bold">{page.title || 'FK Gračanica'}</h1>
-      <p className="mt-4 text-text-muted">Početni sadržaj se priprema.</p>
+      <p className="mt-4 text-text-muted"><PublicText bs="Početni sadržaj se priprema." en="Home page content is being prepared." /></p>
     </main>;
   }
 

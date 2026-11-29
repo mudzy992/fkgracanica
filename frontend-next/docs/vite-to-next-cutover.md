@@ -27,7 +27,8 @@ Lista izvora i odredišta je u `lib/legacy-route-redirects.mjs`; Next ih instali
 - [x] Popisati statičke javne i admin route pattern-e.
 - [x] Dodati redirecte za engleske legacy admin putanje i root `/hall-of-fame`.
 - [x] Automatski provjeriti da svaki popisani pattern ima Next page ili postojeći cilj redirecta.
-- [ ] Provjeriti redirecte i query/tab state kroz stvarni Next HTTP server, ne samo konfiguracijski unit test.
+- [x] HTTP smoke nad standalone Next runtimeom potvrđuje privremeni 307 i destinaciju za svih 34 compatibility redirecta, uključujući generisane tab-query destinacije; provjera aplikacijskog otvaranja konkretnog taba ostaje u query-state gateu ispod.
+- [ ] Provjeriti da redirect query/tab state otvara očekivani tab, uključujući očuvanje relevantnih ulaznih query parametara.
 - [ ] Pretražiti `frontend/src` za runtime `navigate`, `Link`, CMS/DB putanje i deep-linkove koji nisu u route deklaracijama.
 - [ ] Revidirati 404, trailing slash, URL encoding, query string, hash i browser back/forward ponašanje.
 
@@ -37,7 +38,7 @@ Lista izvora i odredišta je u `lib/legacy-route-redirects.mjs`; Next ih instali
 - [x] Public visit tracking sa legacy visitor/session ključeva.
 - [x] Javni sign-in CTA i signed-in korisnički meni sa računom, staff/admin ulazom i logoutom kroz httpOnly BFF sesiju.
 - [x] Prenijeti BS/EN izbor uz legacy `fk_lang` preference; izbor ažurira `<html lang>` i sinhronizira promjene iz drugih tabova.
-- [ ] Dovršiti lokalizaciju javnih stranica, SEO metadata i CMS-supplied menu/footer/widget teksta na EN; fallback nav/shell te glavni/fallback copy za `/o-klubu`, `/kontakt`, `/vijesti`, `/galerija`, `/o-klubu/kuca-slavnih`, `/tim`, `/klub/[slug]`, `/igrac/[id]`, `/liga`, `/utakmice/[id]` i `/live/[id]` su lokalizovani u vidljivom UI/fallback kopiju (uključujući countdown, status/event labels, postave i semafor).
+- [ ] Dovršiti lokalizaciju javnih stranica, SEO metadata i CMS-supplied menu/footer/widget teksta na EN; fiksni UI/fallback copy je lokalizovan na `/`, `/o-klubu`, `/kontakt`, `/vijesti`, `/galerija`, `/o-klubu/kuca-slavnih`, `/tim`, `/klub/[slug]`, `/igrac/[id]`, `/liga`, `/utakmice/[id]`, `/live/[id]`, `/aplikacija`, `/clanstvo`, `/muzej`, `/sponzori`, `/trofeji`, `/ulaznice`, `/pretraga`, `/prijava`, `not-found`, `/placanje/monri` i premium shop/korpa/plaćanje. Live prijevod obuhvata countdown, status/event labels, postave i semafor. SEO metadata i CMS-dostavljeni sadržaj ostaju izvan klijentskog `fk_lang` izbora i zahtijevaju zasebno rješenje; zasebna showcase ruta `/platforma` još nema BS/EN prebacivanje.
 - [ ] Izvršiti desktop/mobile Playwright smoke za perzistenciju, promjenu `<html lang>` i hydration ponašanje (spec je dodan u `frontend-next/e2e/language.spec.ts`; čeka Chromium/CI izvršavanje).
 - [ ] Uskladiti theme/settings ponašanje, query defaults, globalne poruke/greške, toast i unsaved-navigation zaštitu.
 - [ ] Provjeriti skip links, focus management, mobilni meni, reduced motion, keyboard i responsive parity kroz browser testove.

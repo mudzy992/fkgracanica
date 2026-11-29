@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import CheckoutClient from './CheckoutClient';
+import { PublicText } from '../../../../components/public/PublicText';
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'FK Gračanica — Checkout',
-  description: 'Checkout — Stripe/Monri/PayPal (P-PREMIUM-05)',
+  description: 'Nastavi na sigurno plaćanje narudžbe.',
 };
 
 export default function CheckoutPage() {
@@ -15,11 +16,10 @@ export default function CheckoutPage() {
       <div className="border-b border-[var(--border-subtle)] bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <Link href="/premium/shop/cart" className="text-xs text-text-muted hover:text-white">
-            ← Korpa
+            ← <PublicText bs="Korpa" en="Cart" />
           </Link>
-          <p className="mt-3 text-xs font-mono text-text-muted">P-PREMIUM-05 · checkout</p>
-          <h1 className="font-display text-display font-bold">Checkout</h1>
-          <p className="mt-2 text-sm text-text-muted">Stripe · Monri · PayPal — mock URL, DB order ako si prijavljen.</p>
+          <h1 className="font-display text-display font-bold"><PublicText bs="Plaćanje" en="Checkout" /></h1>
+          <p className="mt-2 text-sm text-text-muted"><PublicText bs="Dostupni načini plaćanja: Stripe, Monri i PayPal." en="Available payment methods: Stripe, Monri, and PayPal." /></p>
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">

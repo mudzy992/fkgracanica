@@ -45,6 +45,35 @@ test('language choice updates html lang, translates shell labels, and persists a
   await expect(page.getByRole('heading', { name: 'Match not found' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to league' })).toBeVisible();
 
+  await page.goto('/aplikacija');
+  await expect(page.getByRole('heading', { name: 'App' })).toBeVisible();
+  await page.goto('/clanstvo');
+  await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible();
+  await page.goto('/muzej');
+  await expect(page.getByRole('heading', { name: 'Museum' })).toBeVisible();
+  await page.goto('/sponzori');
+  await expect(page.getByRole('heading', { name: 'Sponsors' })).toBeVisible();
+  await page.goto('/trofeji');
+  await expect(page.getByRole('heading', { name: 'Trophies' })).toBeVisible();
+  await page.goto('/ulaznice');
+  await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
+  await page.goto('/pretraga');
+  await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Search term' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Search' })).toBeVisible();
+  await page.goto('/premium');
+  await expect(page.getByRole('heading', { name: 'Premium Fan Zone' })).toBeVisible();
+  await page.goto('/premium/shop');
+  await expect(page.getByRole('button', { name: 'Add to cart' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Add to cart' }).first().click();
+  await page.goto('/premium/shop/cart');
+  await expect(page.getByRole('button', { name: 'Remove' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Proceed to checkout' })).toBeVisible();
+  await page.goto('/premium/shop/checkout');
+  await expect(page.getByRole('button', { name: /Pay — stripe/i })).toBeVisible();
+  await page.goto('/newsletter/unsubscribe');
+  await expect(page.getByRole('heading', { name: 'We could not confirm your unsubscribe request' })).toBeVisible();
+
   await page.goto('/kontakt');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'Contact' })).toBeVisible();

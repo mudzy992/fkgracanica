@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { groupSponsorsByTier, SPONSOR_TIER_META } from '../../lib/sponsor-tiers';
+import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
@@ -35,19 +36,17 @@ async function getSponsors(): Promise<Sponsor[]> {
 export default async function SponzoriPage() {
   const sponsors = await getSponsors();
   const groups = groupSponsorsByTier(sponsors);
-  const total = sponsors.length;
 
   if (!groups.length) {
     return (
       <main className="min-h-screen bg-background text-text">
         <div className="border-b border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10">
-            <p className="text-xs font-mono text-text-muted">P-NEXT-02c · ISR 60s</p>
-            <h1 className="font-display text-display font-bold">Sponzori</h1>
+            <h1 className="font-display text-display font-bold"><PublicText bs="Sponzori" en="Sponsors" /></h1>
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-4 py-12 text-center text-text-muted">
-          Nema sponzora — fallback (GET /api/v1/sponsors).
+          <PublicText bs="Informacije o sponzorima trenutno nisu dostupne." en="Sponsor information is not available right now." />
         </div>
       </main>
     );
@@ -57,9 +56,8 @@ export default async function SponzoriPage() {
     <main className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <p className="text-xs font-mono text-text-muted">P-NEXT-02c · ISR 60s · {total} sponzora</p>
-          <h1 className="font-display text-display font-bold tracking-tight">Sponzori</h1>
-          <p className="mt-2 text-text-muted">Zahvaljujemo se svim sponzorima i partnerima.</p>
+          <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Sponzori" en="Sponsors" /></h1>
+          <p className="mt-2 text-text-muted"><PublicText bs="Zahvaljujemo se svim sponzorima i partnerima." en="We are grateful to all our sponsors and partners." /></p>
         </div>
       </div>
 
@@ -68,8 +66,8 @@ export default async function SponzoriPage() {
           const meta = SPONSOR_TIER_META[tier as keyof typeof SPONSOR_TIER_META];
           return (
             <section key={tier} className="mx-auto max-w-6xl px-4 sm:px-6">
-              <h2 className="font-display text-h2 font-bold uppercase">{meta.label}</h2>
-              <p className="mb-6 text-sm text-text-muted">{meta.subtitle}</p>
+              <h2 className="font-display text-h2 font-bold uppercase"><PublicText bs={meta.label} en={{ GENERAL: 'Main sponsor', GOLD: 'Gold sponsors', SILVER: 'Silver sponsors', BRONZE: 'Bronze sponsors', PARTNER: 'Partners' }[tier] ?? 'Partners'} /></h2>
+              <p className="mb-6 text-sm text-text-muted"><PublicText bs={meta.subtitle} en={{ GENERAL: 'Strategic club partner', GOLD: 'Premium partners', SILVER: 'Trusted support', BRONZE: 'A community growing with us', PARTNER: 'Thank you for your trust' }[tier] ?? 'Thank you for your support'} /></p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {tierSponsors.map((s) => {
                   const logo = s.logoPath ? mediaUrl(s.logoPath, 'medium') : undefined;
@@ -100,9 +98,6 @@ export default async function SponzoriPage() {
         })}
       </div>
 
-      <p className="mt-10 text-center text-xs font-mono text-text-muted">
-        P-NEXT-02c · <code>/api/v1/sponsors</code> · {total} sponzora
-      </p>
     </main>
   );
 }

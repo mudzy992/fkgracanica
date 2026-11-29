@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getApiUrl } from '../../lib/media';
+import { PublicText } from '../../components/public/PublicText';
+import { PublicSearchInput } from '../../components/public/PublicSearchInput';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
@@ -36,18 +38,16 @@ export default async function PretragaPage({
     <main className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-          <p className="text-xs font-mono text-text-muted">P-NEXT-02d · ISR 60s</p>
-          <h1 className="font-display text-display font-bold">Pretraga</h1>
-          <p className="mt-2 text-text-muted">Pretraži vijesti, igrače i utakmice.</p>
+          <h1 className="font-display text-display font-bold"><PublicText bs="Pretraga" en="Search" /></h1>
+          <p className="mt-2 text-text-muted"><PublicText bs="Pretraži vijesti, igrače i utakmice." en="Search news, players, and matches." /></p>
           <form action="/pretraga" method="GET" className="mt-6 flex gap-2">
-            <input
+            <PublicSearchInput
               name="q"
               defaultValue={query}
-              placeholder="Unesi pojam..."
               className="flex-1 rounded-lg border border-border bg-surface-deep px-4 py-3 text-sm"
             />
             <button type="submit" className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white">
-              Traži
+              <PublicText bs="Traži" en="Search" />
             </button>
           </form>
         </div>
@@ -55,18 +55,18 @@ export default async function PretragaPage({
 
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         {!query ? (
-          <p className="py-12 text-center text-text-muted">Unesi pojam za pretragu (min 2 znaka).</p>
+          <p className="py-12 text-center text-text-muted"><PublicText bs="Unesi pojam za pretragu (najmanje 2 znaka)." en="Enter a search term (at least 2 characters)." /></p>
         ) : !query || query.length < 2 ? (
-          <p className="py-12 text-center text-text-muted">Unesi barem 2 znaka.</p>
+          <p className="py-12 text-center text-text-muted"><PublicText bs="Unesi najmanje 2 znaka." en="Enter at least 2 characters." /></p>
         ) : !data ? (
-          <p className="py-12 text-center text-text-muted">Pretraga nije dostupna — fallback (GET /api/v1/search?q=).</p>
+          <p className="py-12 text-center text-text-muted"><PublicText bs="Pretraga trenutno nije dostupna. Pokušaj ponovo kasnije." en="Search is temporarily unavailable. Please try again later." /></p>
         ) : !hasResults ? (
-          <p className="py-12 text-center text-text-muted">Nema rezultata za &quot;{query}&quot;.</p>
+          <p className="py-12 text-center text-text-muted"><PublicText bs={`Nema rezultata za "${query}".`} en={`No results for "${query}".`} /></p>
         ) : (
           <div className="space-y-8">
             {data.news.length ? (
               <section>
-                <h3 className="font-display mb-3 font-bold">Vijesti ({data.news.length})</h3>
+                <h3 className="font-display mb-3 font-bold"><PublicText bs={`Vijesti (${data.news.length})`} en={`News (${data.news.length})`} /></h3>
                 <div className="space-y-2">
                   {data.news.map((n) => (
                     <Link key={n.id} href={`/vijesti/${n.slug}`} className="block rounded-xl border border-border bg-surface p-4 hover:border-primary/30">
@@ -78,7 +78,7 @@ export default async function PretragaPage({
             ) : null}
             {data.players.length ? (
               <section>
-                <h3 className="font-display mb-3 font-bold">Igrači ({data.players.length})</h3>
+                <h3 className="font-display mb-3 font-bold"><PublicText bs={`Igrači (${data.players.length})`} en={`Players (${data.players.length})`} /></h3>
                 <div className="space-y-2">
                   {data.players.map((p) => (
                     <Link key={p.id} href={`/igrac/${p.id}`} className="block rounded-xl border border-border bg-surface p-4 hover:border-primary/30">
@@ -90,9 +90,6 @@ export default async function PretragaPage({
             ) : null}
           </div>
         )}
-        <p className="mt-10 text-center text-xs font-mono text-text-muted">
-          P-NEXT-02d · <code>/api/v1/search?q={query ?? '...'}</code>
-        </p>
       </div>
     </main>
   );

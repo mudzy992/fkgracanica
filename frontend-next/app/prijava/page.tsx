@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AuthProvider, useAuth } from '../../lib/auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
+import { PublicText } from '../../components/public/PublicText';
 
 function PrijavaInner() {
   const { login } = useAuth();
@@ -38,12 +39,12 @@ function PrijavaInner() {
       <Card className="w-full max-w-md glass-premium">
         <CardHeader>
           <CardTitle className="font-display text-h1">Prijava</CardTitle>
-          <CardDescription>FK Gračanica — admin pristup (httpOnly cookie via middleware)</CardDescription>
+          <CardDescription><PublicText bs="FK Gračanica — prijava na račun" en="FK Gračanica — sign in to your account" /></CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
-              <label className="text-sm text-text-muted">Email</label>
+              <label className="text-sm text-text-muted"><PublicText bs="Email" en="Email" /></label>
               <input
                 className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 py-2.5 text-sm text-text outline-none focus:ring-2 focus:ring-accent"
                 type="email"
@@ -54,7 +55,7 @@ function PrijavaInner() {
               />
             </div>
             <div>
-              <label className="text-sm text-text-muted">Lozinka</label>
+              <label className="text-sm text-text-muted"><PublicText bs="Lozinka" en="Password" /></label>
               <input
                 className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 py-2.5 text-sm text-text outline-none focus:ring-2 focus:ring-accent"
                 type="password"
@@ -70,12 +71,9 @@ function PrijavaInner() {
               </p>
             ) : null}
             <Button type="submit" variant="premium" size="default" className="w-full" disabled={loading}>
-              {loading ? 'Prijava…' : 'Prijavi se'}
+              {loading ? <PublicText bs="Prijava…" en="Signing in…" /> : <PublicText bs="Prijavi se" en="Sign in" />}
             </Button>
           </form>
-          <p className="mt-4 text-xs text-text-muted">
-            P-DASH-01 · httpOnly `fk_access_token` + middleware `/admin/*`
-          </p>
         </CardContent>
       </Card>
     </main>

@@ -4,6 +4,7 @@ import { cp, mkdir } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { legacyRouteRedirects } from '../lib/legacy-route-redirects.mjs';
 
 const projectDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const standaloneDir = path.join(projectDir, '.next/standalone/frontend-next');
@@ -57,7 +58,19 @@ try {
   }
   const worker = await (await fetch(`${baseUrl}/sw.js`)).text();
   assert.match(worker, /fk-gracanica-next-v1/);
-  console.log('Next standalone PWA HTTP smoke: manifest, worker, icons and offline shell — OK');
+
+  const routeParams = { id: 'smoke-id', seasonId: 'smoke-season', editionId: 'smoke-edition' };
+  for (const rule of legacyRouteRedirects) {
+    const resolvePattern = (pattern) => pattern.replace(/:([A-Za-z0-9_]+)/g, (_, key) => routeParams[key]);
+    const source = resolvePattern(rule.source);
+    const destination = new URL(resolvePattern(rule.destination), baseUrl);
+    const response = await fetch(`${baseUrl}${source}`, { redirect: 'manual' });
+    assert.equal(response.status, 307, `${source} should return a temporary compatibility redirect`);
+    const location = new URL(response.headers.get('location'), baseUrl);
+    assert.equal(location.pathname, destination.pathname, `${source} should redirect to ${destination.pathname}`);
+    assert.equal(location.search, destination.search, `${source} should preserve the configured destination query`);
+  }
+  console.log(`Next standalone HTTP smoke: PWA assets plus ${legacyRouteRedirects.length} temporary route redirects — OK`);
 } finally {
   server.kill('SIGTERM');
   await new Promise((resolve) => {
