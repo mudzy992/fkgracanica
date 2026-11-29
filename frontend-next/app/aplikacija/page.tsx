@@ -1,14 +1,14 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { getApiUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Aplikacija',
-  description: 'Preuzmi mobilnu aplikaciju FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Aplikacija', en: 'FK Gračanica — App' }, { bs: 'Preuzmi mobilnu aplikaciju FK Gračanica', en: 'Download the FK Gračanica mobile app' });
+}
 
 type LatestRelease = { version: string; apkSizeBytes: number; releaseNotes?: string | null };
 
@@ -21,7 +21,8 @@ async function getLatest(): Promise<LatestRelease | null> {
 }
 
 export default async function AplikacijaPage() {
-  const latest = await getLatest();
+  const [latestData, language] = await Promise.all([getLatest(), getRequestPublicLanguage()]);
+  const latest = latestData ? localizeCmsValue(latestData, language) as LatestRelease : null;
   const downloadUrl = `${getApiUrl()}/public/app-releases/android/latest/download`;
 
   return (

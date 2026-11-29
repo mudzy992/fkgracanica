@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { CmsPageSections } from '@/components/public/CmsPageSections';
 import { getApiUrl } from '@/lib/media';
 import { PublicText } from '@/components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
 export const dynamic = 'force-dynamic';
@@ -26,7 +28,8 @@ async function getHomePage(): Promise<CmsPage | null> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getHomePage();
+  const language = await getRequestPublicLanguage();
+  const page = localizeCmsValue(await getHomePage(), language) as CmsPage | null;
   return {
     title: page?.seoTitle || page?.title || 'FK Gračanica — Zvanična stranica kluba',
     description: page?.seoDesc || 'Novosti, prvi tim, takmičenja i dešavanja FK Gračanica.',
@@ -40,7 +43,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const page = await getHomePage();
+  const language = await getRequestPublicLanguage();
+  const page = localizeCmsValue(await getHomePage(), language) as CmsPage | null;
   const sections = (page?.sections ?? []).filter((section) => section.enabled).sort((a, b) => a.sortOrder - b.sortOrder);
 
   if (!page) {
@@ -57,5 +61,5 @@ export default async function HomePage() {
     </main>;
   }
 
-  return <main className="min-h-screen bg-background text-text"><CmsPageSections sections={sections} /></main>;
+  return <main className="min-h-screen bg-background text-text"><CmsPageSections sections={sections} language={language} /></main>;
 }

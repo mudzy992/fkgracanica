@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { getApiUrl } from '../../../lib/media';
 import { formatDate } from '../../../lib/utils';
 import { PublicText } from '../../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../../lib/public-language-server';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -21,11 +23,11 @@ type Match = {
 async function getMatch(id: string): Promise<Match | null> {
   try {
     const res = await fetch(`${getApiUrl()}/matches/${encodeURIComponent(id)}`, { next: { revalidate: 60 } });
-    if (res.ok) return (await res.json()) as Match;
+    if (res.ok) return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as Match;
   } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   try {
     const res = await fetch(`${getApiUrl()}/matches/slug/${encodeURIComponent(id)}`, { next: { revalidate: 60 } });
-    if (res.ok) return (await res.json()) as Match;
+    if (res.ok) return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as Match;
   } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   return null;
 }
@@ -33,14 +35,16 @@ async function getMatch(id: string): Promise<Match | null> {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const m = await getMatch(id);
-  if (!m) return { title: 'Utakmica — FK Gračanica' };
-  const title = `${m.homeClub?.name ?? 'Domaćin'} ${m.homeScore}:${m.awayScore} ${m.awayClub?.name ?? 'Gost'}`;
-  return { title, description: `${m.status} · ${formatDate(m.scheduledAt)}` };
+  const language = await getRequestPublicLanguage();
+  if (!m) return { title: language === 'en' ? 'Match — FK Gračanica' : 'Utakmica — FK Gračanica' };
+  const title = `${m.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaćin')} ${m.homeScore}:${m.awayScore} ${m.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gost')}`;
+  const status = language === 'en' ? ({ SCHEDULED: 'Scheduled', LIVE: 'Live', HALFTIME: 'Half-time', FINISHED: 'Full-time' }[m.status] ?? m.status) : m.status;
+  return { title, description: `${status} · ${formatDate(m.scheduledAt, language)}` };
 }
 
 export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getMatch(id);
+  const [data, language] = await Promise.all([getMatch(id), getRequestPublicLanguage()]);
 
   if (!data) {
     return (
@@ -66,7 +70,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             <span>{data.awayClub?.name ?? <PublicText bs="Gost" en="Away" />}</span>
           </div>
           <p className="mt-3 text-sm text-text-muted">
-            {formatDate(data.scheduledAt)} {data.venue ? `· ${data.venue}` : ''}
+            {formatDate(data.scheduledAt, language)} {data.venue ? `· ${data.venue}` : ''}
           </p>
         </div>
       </div>

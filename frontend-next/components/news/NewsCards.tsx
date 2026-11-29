@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { formatDate, stripHtml } from '../../lib/utils';
 import { mediaUrl } from '../../lib/media';
 import { PublicText } from '../public/PublicText';
+import type { PublicLanguage } from '../../lib/public-language';
 
 export type NewsItem = {
   id: string;
@@ -12,7 +13,7 @@ export type NewsItem = {
   publishedAt?: string | null;
 };
 
-export function NewsCompactCard({ item }: { item: NewsItem }) {
+export function NewsCompactCard({ item, language = 'bs' }: { item: NewsItem; language?: PublicLanguage }) {
   return (
     <article className="group">
       <Link href={`/vijesti/${item.slug}`}>
@@ -29,7 +30,7 @@ export function NewsCompactCard({ item }: { item: NewsItem }) {
           <div className="flex flex-col justify-center p-6">
             <div className="mb-3 flex items-center gap-2 text-xs text-text-muted">
               <span>🕒</span>
-              {item.publishedAt ? formatDate(item.publishedAt) : ''}
+              {item.publishedAt ? formatDate(item.publishedAt, language) : ''}
             </div>
             <h3 className="font-display mb-3 text-lg font-bold uppercase leading-snug text-white group-hover:text-primary-light">
               {item.title}
@@ -44,7 +45,7 @@ export function NewsCompactCard({ item }: { item: NewsItem }) {
   );
 }
 
-export function NewsGridCard({ item }: { item: NewsItem }) {
+export function NewsGridCard({ item, language = 'bs' }: { item: NewsItem; language?: PublicLanguage }) {
   return (
     <article className="group">
       <Link href={`/vijesti/${item.slug}`}>
@@ -62,7 +63,7 @@ export function NewsGridCard({ item }: { item: NewsItem }) {
           <div className="p-5">
             <div className="mb-3 flex items-center gap-2 text-xs text-text-muted">
               <span>🕒</span>
-              {item.publishedAt ? formatDate(item.publishedAt) : ''}
+              {item.publishedAt ? formatDate(item.publishedAt, language) : ''}
             </div>
             <h3 className="font-display text-base font-bold uppercase leading-snug text-white group-hover:text-primary-light">
               {item.title}
@@ -74,7 +75,7 @@ export function NewsGridCard({ item }: { item: NewsItem }) {
   );
 }
 
-export function NewsFeaturedCard({ item }: { item: NewsItem }) {
+export function NewsFeaturedCard({ item, language = 'bs' }: { item: NewsItem; language?: PublicLanguage }) {
   return (
     <article className="group lg:row-span-2">
       <Link href={`/vijesti/${item.slug}`} className="block h-full">
@@ -90,7 +91,7 @@ export function NewsFeaturedCard({ item }: { item: NewsItem }) {
           <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
             <div className="mb-4 flex items-center gap-2 text-sm text-white/60">
               <span>🕒</span>
-              {item.publishedAt ? formatDate(item.publishedAt) : ''}
+              {item.publishedAt ? formatDate(item.publishedAt, language) : ''}
             </div>
             <h3 className="font-display mb-4 text-2xl font-bold uppercase leading-tight text-white group-hover:text-primary-light md:text-3xl">
               {item.title}

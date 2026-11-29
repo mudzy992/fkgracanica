@@ -10,6 +10,15 @@ async function switchLanguage(page: import('@playwright/test').Page, current: 'b
   await button.click();
 }
 
+test('cookie preference selects English for the initial server render', async ({ page }) => {
+  await page.goto('/o-klubu');
+  await page.context().addCookies([{ name: 'fk_lang', value: 'en', url: page.url() }]);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { name: 'About the club' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
+});
+
 test('language choice updates html lang, translates shell labels, and persists after reload', async ({ page }) => {
   await page.goto('/o-klubu');
   await expect(page.locator('html')).toHaveAttribute('lang', 'bs');
@@ -19,6 +28,7 @@ test('language choice updates html lang, translates shell labels, and persists a
   await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'About the club' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('fk_lang'))).toBe('en');
+  await expect.poll(() => page.evaluate(() => document.cookie.split('; ').find((cookie) => cookie.startsWith('fk_lang=')))).toBe('fk_lang=en');
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');

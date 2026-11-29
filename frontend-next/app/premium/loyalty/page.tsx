@@ -1,14 +1,12 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { PublicText } from '../../../components/public/PublicText';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Loyalty',
-  description: 'Sakupljaj nagradne bodove uz FK Gračanica.',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Loyalty', en: 'FK Gračanica — Loyalty' }, { bs: 'Sakupljaj nagradne bodove uz FK Gračanica.', en: 'Earn reward points with FK Gračanica.' });
+}
 
 const TIERS = [
   { name: 'Bronza', min: 0, color: 'bg-amber-700', perks: '5% popusta' },

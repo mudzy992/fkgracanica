@@ -1,24 +1,14 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { AddToCart } from './ShopClient';
+import { SHOP_PRODUCTS } from '@/lib/shop-products';
 import { PublicText } from '../../../components/public/PublicText';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Shop',
-  description: 'Klupski dresovi, šalovi i suveniri.',
-};
-
-const PRODUCTS = [
-  { id: 'dres-domaci', name: 'Dres domaći 24/25', price: '79 KM', priceKm: 79, tag: 'Hit' },
-  { id: 'dres-gostujuci', name: 'Dres gostujući', price: '79 KM', priceKm: 79, tag: 'Novo' },
-  { id: 'sal', name: 'Šal FK Gračanica', price: '25 KM', priceKm: 25, tag: 'Top' },
-  { id: 'kapa', name: 'Kapa crno-crvena', price: '22 KM', priceKm: 22, tag: '' },
-  { id: 'salica', name: 'Šalica 330ml', price: '15 KM', priceKm: 15, tag: '' },
-  { id: 'privjesak', name: 'Privjesak grb', price: '8 KM', priceKm: 8, tag: '' },
-] as const;
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Shop', en: 'FK Gračanica — Shop' }, { bs: 'Klupski dresovi, šalovi i suveniri.', en: 'Official club shirts, scarves, and souvenirs.' });
+}
 
 export default function ShopPage() {
   return (
@@ -43,16 +33,16 @@ export default function ShopPage() {
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {PRODUCTS.map((p) => (
+          {SHOP_PRODUCTS.map((p) => (
             <div key={p.id} className="rounded-2xl border border-[var(--border-subtle)] bg-surface p-5 shadow-[var(--shadow-premium)]">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono text-text-muted">{p.id}</span>
                 {p.tag ? <span className="rounded-full bg-primary px-2 py-1 text-xs font-semibold text-white"><PublicText bs={p.tag} en={p.tag === 'Hit' ? 'Best seller' : p.tag === 'Novo' ? 'New' : 'Popular'} /></span> : null}
               </div>
               <div className="mt-3 h-28 rounded-xl bg-surface-deep" aria-hidden />
-              <h3 className="mt-3 font-display font-bold">{p.name}</h3>
+              <h3 className="mt-3 font-display font-bold"><PublicText bs={p.nameBs} en={p.nameEn} /></h3>
               <p className="text-sm font-semibold text-primary-light">{p.price}</p>
-              <AddToCart id={p.id} name={p.name} priceKm={p.priceKm} />
+              <AddToCart id={p.id} nameBs={p.nameBs} nameEn={p.nameEn} priceKm={p.priceKm} />
             </div>
           ))}
         </div>

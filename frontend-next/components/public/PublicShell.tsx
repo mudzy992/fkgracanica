@@ -10,10 +10,11 @@ import { buildPublicNav, isPublicModuleEnabled, shouldUsePublicShell, type CmsMe
 import { PublicAccountMenu } from './PublicAccountMenu';
 import { PwaInstallBanner } from './PwaInstallBanner';
 import { usePublicLanguage } from './PublicLanguageProvider';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 type PublicSettings = Record<string, string>;
 type CmsMenu = { items?: CmsMenuItem[] };
-type CmsSitePage = { sections?: Array<{ widgetType: string; config?: { text?: string } }> };
+type CmsSitePage = { sections?: Array<{ widgetType: string; config?: Record<string, unknown> }> };
 
 const FOOTER_LINKS = [
   { href: '/o-klubu', label: 'O klubu' },
@@ -107,7 +108,8 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
   const crestUrl = settings?.['club.crestUrl'];
   const clubName = settings?.['club.name'] || 'FK Gračanica';
   const tagline = settings?.['club.tagline'];
-  const footerAbout = sitePage?.sections?.find((section) => section.widgetType === 'footer-about')?.config?.text;
+  const footerConfig = localizeCmsValue(sitePage?.sections?.find((section) => section.widgetType === 'footer-about')?.config, language) as Record<string, unknown> | undefined;
+  const footerAbout = typeof footerConfig?.text === 'string' ? footerConfig.text : undefined;
 
   useEffect(() => {
     if (!crestUrl) return;

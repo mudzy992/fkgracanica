@@ -23,10 +23,10 @@ const backendPort = await freePort();
 const nextPort = await freePort();
 
 const page = {
-  id: 'cms-home', slug: 'home', title: 'Pocetna iz CMS-a', seoTitle: 'CMS naslov za SEO', seoDesc: 'CMS SEO opis',
+  id: 'cms-home', slug: 'home', title: 'Pocetna iz CMS-a', title_en: 'CMS home page', seoTitle: 'CMS naslov za SEO', seoTitle_en: 'CMS SEO title in English', seoDesc: 'CMS SEO opis', seoDesc_en: 'CMS SEO description in English',
   sections: [
-    { id: 'hero-1', widgetType: 'hero', sortOrder: 1, enabled: true, config: { title: 'Dobro došli u Gračanicu', subtitle: 'Stvarni CMS hero', buttons: [{ label: 'Vijesti', url: '/vijesti' }] } },
-    { id: 'html-1', widgetType: 'rich-text', sortOrder: 2, enabled: true, config: { html: '<h2>Siguran CMS tekst</h2><p>Tekst <strong>ostaje formatiran</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">opasan link</a>' } },
+    { id: 'hero-1', widgetType: 'hero', sortOrder: 1, enabled: true, config: { title: { bs: 'Dobro došli u Gračanicu', en: 'Welcome to Gračanica' }, subtitle: 'Stvarni CMS hero', subtitle_en: 'A real CMS hero', buttons: [{ label: 'Vijesti', label_en: 'News', url: '/vijesti' }] } },
+    { id: 'html-1', widgetType: 'rich-text', sortOrder: 2, enabled: true, config: { html: { bs: '<h2>Siguran CMS tekst</h2><p>Tekst <strong>ostaje formatiran</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">opasan link</a>', en: '<h2>Safe CMS text</h2><p>English text <strong>keeps formatting</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">unsafe link</a>' } } },
     { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3 } },
     { id: 'gallery-1', widgetType: 'gallery', sortOrder: 4, enabled: true, config: { title: 'Odabrani album', mode: 'single', galleryId: 'album-1', limit: 1 } },
     { id: 'sponsors-1', widgetType: 'sponsors', sortOrder: 5, enabled: true, config: { title: 'Skriveni partneri' } },
@@ -39,8 +39,11 @@ const backend = http.createServer((request, response) => {
   response.setHeader('content-type', 'application/json');
   const pathname = new URL(request.url, `http://127.0.0.1:${backendPort}`).pathname;
   if (pathname === '/api/v1/cms/pages/home') return response.end(JSON.stringify(page));
+  if (pathname === '/api/v1/cms/pages/engleska') return response.end(JSON.stringify({ ...page, slug: 'engleska' }));
   if (pathname === '/api/v1/settings/module-flags') return response.end(JSON.stringify({ 'modules.gallery': 'true', 'modules.sponsors': 'false', 'modules.news': 'true' }));
-  if (pathname === '/api/v1/news/published') return response.end(JSON.stringify([{ id: 'news-1', slug: 'testna-vijest', title: 'Naslov stvarne vijesti', excerpt: 'Sažetak', publishedAt: '2026-01-01T12:00:00Z' }]));
+  if (pathname === '/api/v1/news-categories') return response.end(JSON.stringify([{ id: 'category-1', slug: 'klub', name: 'Klub', name_en: 'Club news' }]));
+  if (pathname === '/api/v1/news/published') return response.end(JSON.stringify([{ id: 'news-1', slug: 'testna-vijest', title: 'Naslov stvarne vijesti', title_en: 'English listing headline', excerpt: 'Sažetak', excerpt_en: 'English listing summary', publishedAt: '2026-01-01T12:00:00Z' }]));
+  if (pathname === '/api/v1/news/slug/testna-vijest') return response.end(JSON.stringify({ id: 'news-1', slug: 'testna-vijest', title: 'Naslov vijesti', title_en: 'English headline', excerpt: 'Bosanski sažetak', excerpt_en: 'English article summary', content: '<p>Tekst vijesti.</p>', content_en: '<p>English story body.</p>', seoTitle: 'SEO naslov vijesti', seoTitle_en: 'English article SEO', seoDesc: 'SEO opis vijesti', seoDesc_en: 'English article SEO description', publishedAt: '2026-01-01T12:00:00Z' }));
   if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }]));
   if (pathname === '/api/v1/gallery/slug/hero-album') return response.end(JSON.stringify({ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [{ id: 'photo-1', path: 'originals/kapiten.webp', caption: 'Kapiten' }] }));
   response.statusCode = 404;
@@ -79,7 +82,48 @@ try {
   assert.match(html, /name="description" content="CMS SEO opis"/);
   assert.doesNotMatch(html, /cmsInjected|javascript:alert/);
   assert.doesNotMatch(html, /Skriveni partneri|Isključena sekcija|Ne smije prikazati config/);
-  console.log('Next CMS SSR smoke: widgets, module flags, SEO content and sanitized rich text — OK');
+
+  const englishResponse = await fetch(`${base}/`, { headers: { cookie: 'fk_lang=en' } });
+  assert.match(englishResponse.headers.get('cache-control') ?? '', /private/);
+  assert.match(englishResponse.headers.get('cache-control') ?? '', /no-store/);
+  const englishHtml = await englishResponse.text();
+  assert.match(englishHtml, /<html lang="en"/);
+  assert.match(englishHtml, /CMS SEO title in English/);
+  assert.match(englishHtml, /name="description" content="CMS SEO description in English"/);
+  assert.match(englishHtml, /Welcome to Gračanica/);
+  assert.match(englishHtml, /A real CMS hero/);
+  assert.match(englishHtml, />News</);
+  assert.match(englishHtml, /Safe CMS text/);
+  assert.match(englishHtml, /English text/);
+  assert.match(englishHtml, /keeps formatting/);
+  assert.doesNotMatch(englishHtml, /window\.cmsInjected|javascript:alert/);
+
+  const englishCmsResponse = await fetch(`${base}/p/engleska`, { headers: { cookie: 'fk_lang=en' } });
+  const englishCmsHtml = await englishCmsResponse.text();
+  assert.equal(englishCmsResponse.status, 200);
+  assert.match(englishCmsHtml, /<title>[^<]*CMS SEO title in English[^<]*<\/title>/);
+  assert.match(englishCmsHtml, /name="description" content="CMS SEO description in English"/);
+  assert.match(englishCmsHtml, /Welcome to Gračanica/);
+  assert.match(englishCmsHtml, /Safe CMS text/);
+
+  const englishNewsResponse = await fetch(`${base}/vijesti`, { headers: { cookie: 'fk_lang=en' } });
+  const englishNewsHtml = await englishNewsResponse.text();
+  assert.equal(englishNewsResponse.status, 200);
+  assert.match(englishNewsHtml, /<html lang="en"/);
+  assert.match(englishNewsHtml, /<title>[^<]*FK Gračanica — News/);
+  assert.match(englishNewsHtml, /name="description" content="The latest FK Gračanica news, reports, and announcements"/);
+  assert.match(englishNewsHtml, /English listing headline/);
+  assert.match(englishNewsHtml, /English listing summary/);
+  assert.match(englishNewsHtml, /Club news/);
+
+  const englishArticleResponse = await fetch(`${base}/vijesti/testna-vijest`, { headers: { cookie: 'fk_lang=en' } });
+  const englishArticleHtml = await englishArticleResponse.text();
+  assert.equal(englishArticleResponse.status, 200);
+  assert.match(englishArticleHtml, /<title>[^<]*English article SEO/);
+  assert.match(englishArticleHtml, /name="description" content="English article SEO description"/);
+  assert.match(englishArticleHtml, /English headline/);
+  assert.match(englishArticleHtml, /English story body/);
+  console.log('Next SSR smoke: bilingual CMS/home/news and localized route SEO, widgets, module flags and safe rich text — OK');
 } finally {
   server.kill('SIGTERM');
   backend.close();

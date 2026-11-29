@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../../lib/public-language-server';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -15,7 +17,7 @@ async function getPlayer(id: string): Promise<Player | null> {
   ]) {
     try {
       const res = await fetch(url, { next: { revalidate: 60 } });
-      if (res.ok) return (await res.json()) as Player;
+      if (res.ok) return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as Player;
     } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   }
   return null;
@@ -24,7 +26,7 @@ async function getPlayer(id: string): Promise<Player | null> {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const p = await getPlayer(id);
-  if (!p) return { title: 'Igrač — FK Gračanica' };
+  if (!p) return { title: (await getRequestPublicLanguage()) === 'en' ? 'Player — FK Gračanica' : 'Igrač — FK Gračanica' };
   return { title: `${p.firstName} ${p.lastName} — FK Gračanica`, description: p.bio ?? undefined };
 }
 

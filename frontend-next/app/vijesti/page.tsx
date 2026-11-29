@@ -1,15 +1,15 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { VijestiClient } from './VijestiClient';
 import { getApiUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../lib/public-language-server';
+import { localizeCmsValue } from '../../lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Vijesti',
-  description: 'Najnovije vijesti, izvještaji i obavještenja FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Vijesti', en: 'FK Gračanica — News' }, { bs: 'Najnovije vijesti, izvještaji i obavještenja FK Gračanica', en: 'The latest FK Gračanica news, reports, and announcements' });
+}
 
 type NewsCategory = { id: string; name: string; slug: string };
 type NewsItem = {
@@ -63,7 +63,9 @@ async function getPublishedNews(): Promise<NewsItem[]> {
 }
 
 export default async function VijestiPage() {
-  const [categories, news] = await Promise.all([getCategories(), getPublishedNews()]);
+  const [categoriesData, newsData, language] = await Promise.all([getCategories(), getPublishedNews(), getRequestPublicLanguage()]);
+  const categories = localizeCmsValue(categoriesData, language) as NewsCategory[];
+  const news = localizeCmsValue(newsData, language) as NewsItem[];
 
   // Fallback kad API nije dostupan (build bez backend-a)
   if (categories.length === 0 && news.length === 0) {

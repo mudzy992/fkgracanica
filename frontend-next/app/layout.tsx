@@ -3,6 +3,7 @@ import './globals.css';
 import { CartProvider } from '@/lib/cart';
 import { PublicShell } from '@/components/public/PublicShell';
 import { PublicLanguageProvider } from '@/components/public/PublicLanguageProvider';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
 
 export const metadata: Metadata = {
   title: {
@@ -12,11 +13,12 @@ export const metadata: Metadata = {
   description: 'Novosti, prvi tim, takmičenja i dešavanja FK Gračanica.',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const language = await getRequestPublicLanguage();
   return (
-    <html lang="bs" className="dark">
+    <html lang={language} className="dark">
       <body className="bg-background text-text antialiased">
-        <PublicLanguageProvider>
+        <PublicLanguageProvider initialLanguage={language}>
           <CartProvider>
             <PublicShell>{children}</PublicShell>
           </CartProvider>

@@ -1,14 +1,14 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Kuća slavnih',
-  description: 'Legende FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Kuća slavnih', en: 'FK Gračanica — Hall of Fame' }, { bs: 'Legende FK Gračanica', en: 'FK Gračanica legends' });
+}
 
 type HofEntry = { id: string; name: string; years?: string | null; bio?: string | null; photoPath?: string | null; imagePath?: string | null };
 
@@ -24,7 +24,8 @@ async function getHof(): Promise<HofEntry[]> {
 }
 
 export default async function KucaSlavnihPage() {
-  const entries = await getHof();
+  const [entriesData, language] = await Promise.all([getHof(), getRequestPublicLanguage()]);
+  const entries = localizeCmsValue(entriesData, language) as HofEntry[];
 
   return (
     <main className="min-h-screen bg-background pb-16 text-text">

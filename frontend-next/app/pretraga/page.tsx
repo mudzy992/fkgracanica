@@ -1,16 +1,16 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { getApiUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
 import { PublicSearchInput } from '../../components/public/PublicSearchInput';
+import { getRequestPublicLanguage } from '../../lib/public-language-server';
+import { localizeCmsValue } from '../../lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Pretraga',
-  description: 'Pretraži vijesti, igrače i utakmice',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Pretraga', en: 'FK Gračanica — Search' }, { bs: 'Pretraži vijesti, igrače i utakmice', en: 'Search news, players, and matches' });
+}
 
 type SearchResults = { news: { id: string; slug: string; title: string }[]; players: { id: string; firstName: string; lastName: string }[]; matches: { id: string }[] };
 
@@ -19,7 +19,8 @@ async function search(q: string): Promise<SearchResults | null> {
   try {
     const res = await fetch(`${getApiUrl()}/search?q=${encodeURIComponent(q)}`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
-    return (await res.json()) as SearchResults;
+    const [payload, language] = await Promise.all([res.json(), getRequestPublicLanguage()]);
+    return localizeCmsValue(payload, language) as SearchResults;
   } catch { return null; }
 }
 

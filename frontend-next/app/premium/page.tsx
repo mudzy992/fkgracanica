@@ -1,14 +1,12 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Premium Fan Zona',
-  description: 'Premium zona navijača FK Gračanica.',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Premium Fan Zona', en: 'FK Gračanica — Premium Fan Zone' }, { bs: 'Premium zona navijača FK Gračanica.', en: 'The FK Gračanica premium fan zone.' });
+}
 
 export default function PremiumPage() {
   return (

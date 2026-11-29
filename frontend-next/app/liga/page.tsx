@@ -1,15 +1,15 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { getApiUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../lib/public-language-server';
+import { localizeCmsValue } from '../../lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Liga',
-  description: 'Tabela i rezultati lige',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Liga', en: 'FK Gračanica — League' }, { bs: 'Tabela i rezultati lige', en: 'League standings and results' });
+}
 
 type StandingRow = { clubId: string; clubName: string; points: number; played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number };
 type Season = { id: string; name: string };
@@ -38,9 +38,10 @@ async function getStandings(seasonId: string): Promise<StandingRow[]> {
 }
 
 export default async function LigaPage() {
-  const seasons = await getSeasons();
+  const [seasonsData, language] = await Promise.all([getSeasons(), getRequestPublicLanguage()]);
+  const seasons = localizeCmsValue(seasonsData, language) as Season[];
   const season = seasons[0];
-  const standings = season ? await getStandings(season.id) : [];
+  const standings = season ? localizeCmsValue(await getStandings(season.id), language) as StandingRow[] : [];
 
   return (
     <main className="min-h-screen bg-background pb-16 text-text">

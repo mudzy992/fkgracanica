@@ -1,14 +1,14 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Muzej',
-  description: 'Muzej i eksponati FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Muzej', en: 'FK Gračanica — Museum' }, { bs: 'Muzej i eksponati FK Gračanica', en: 'The FK Gračanica museum and its exhibits' });
+}
 
 type MuseumItem = { id: string; title: string; description?: string | null; year?: number | null; imagePath?: string | null; category?: string };
 
@@ -24,7 +24,8 @@ async function getMuseum(): Promise<MuseumItem[]> {
 }
 
 export default async function MuzejPage() {
-  const items = await getMuseum();
+  const [itemsData, language] = await Promise.all([getMuseum(), getRequestPublicLanguage()]);
+  const items = localizeCmsValue(itemsData, language) as MuseumItem[];
 
   return (
     <main className="min-h-screen bg-background pb-16 text-text">

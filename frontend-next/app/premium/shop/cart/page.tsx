@@ -1,14 +1,13 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import CartClient from './CartClient';
 import { PublicText } from '../../../../components/public/PublicText';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Korpa',
-  description: 'Pregled proizvoda u korpi.',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Korpa', en: 'FK Gračanica — Cart' }, { bs: 'Pregled proizvoda u korpi.', en: 'Review the items in your cart.' });
+}
 
 export default function CartPage() {
   return (

@@ -1,14 +1,13 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import CheckoutClient from './CheckoutClient';
 import { PublicText } from '../../../../components/public/PublicText';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Checkout',
-  description: 'Nastavi na sigurno plaćanje narudžbe.',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Checkout', en: 'FK Gračanica — Checkout' }, { bs: 'Nastavi na sigurno plaćanje narudžbe.', en: 'Continue to secure checkout for your order.' });
+}
 
 export default function CheckoutPage() {
   return (

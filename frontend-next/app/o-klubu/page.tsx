@@ -1,14 +1,14 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { getApiUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — O klubu',
-  description: 'Historija i priča FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — O klubu', en: 'FK Gračanica — About the Club' }, { bs: 'Historija i priča FK Gračanica', en: 'The history and story of FK Gračanica' });
+}
 
 type TimelineEvent = { id: string; year: number; title: string; description?: string | null; imagePath?: string | null };
 
@@ -24,7 +24,8 @@ async function getTimeline(): Promise<TimelineEvent[]> {
 }
 
 export default async function OKlubuPage() {
-  const chapters = await getTimeline();
+  const [chaptersData, language] = await Promise.all([getTimeline(), getRequestPublicLanguage()]);
+  const chapters = localizeCmsValue(chaptersData, language) as TimelineEvent[];
 
   if (!chapters.length) {
     return (

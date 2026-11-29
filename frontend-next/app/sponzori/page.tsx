@@ -1,15 +1,15 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { groupSponsorsByTier, SPONSOR_TIER_META } from '../../lib/sponsor-tiers';
 import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Sponzori',
-  description: 'Sponzori i partneri FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Sponzori', en: 'FK Gračanica — Sponsors' }, { bs: 'Sponzori i partneri FK Gračanica', en: 'FK Gračanica sponsors and partners' });
+}
 
 type Sponsor = {
   id: string;
@@ -34,7 +34,8 @@ async function getSponsors(): Promise<Sponsor[]> {
 }
 
 export default async function SponzoriPage() {
-  const sponsors = await getSponsors();
+  const [sponsorsData, language] = await Promise.all([getSponsors(), getRequestPublicLanguage()]);
+  const sponsors = localizeCmsValue(sponsorsData, language) as Sponsor[];
   const groups = groupSponsorsByTier(sponsors);
 
   if (!groups.length) {

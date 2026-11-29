@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../../lib/public-language-server';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -15,7 +17,7 @@ async function getClub(slug: string): Promise<Club | null> {
   ]) {
     try {
       const res = await fetch(url, { next: { revalidate: 60 } });
-      if (res.ok) return (await res.json()) as Club;
+      if (res.ok) return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as Club;
     } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   }
   return null;
@@ -24,7 +26,7 @@ async function getClub(slug: string): Promise<Club | null> {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const c = await getClub(slug);
-  if (!c) return { title: 'Klub — FK Gračanica' };
+  if (!c) return { title: (await getRequestPublicLanguage()) === 'en' ? 'Club — FK Gračanica' : 'Klub — FK Gračanica' };
   return { title: `${c.name} — FK Gračanica`, description: c.description ?? undefined };
 }
 

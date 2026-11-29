@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   normalizePublicLanguage,
   persistPublicLanguage,
+  persistPublicLanguageCookie,
   PUBLIC_LANGUAGE_KEY,
   readPublicLanguage,
   togglePublicLanguage,
@@ -20,15 +21,19 @@ const PublicLanguageContext = createContext<PublicLanguageContextValue>({
   toggleLanguage: () => undefined,
 });
 
-export function PublicLanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguage] = useState<PublicLanguage>('bs');
+export function PublicLanguageProvider({ children, initialLanguage = 'bs' }: { children: React.ReactNode; initialLanguage?: PublicLanguage }) {
+  const [language, setLanguage] = useState<PublicLanguage>(initialLanguage);
 
   useEffect(() => {
-    setLanguage(readPublicLanguage());
+    const savedLanguage = readPublicLanguage();
+    setLanguage(savedLanguage);
+    persistPublicLanguageCookie(savedLanguage);
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === PUBLIC_LANGUAGE_KEY) {
-        setLanguage(normalizePublicLanguage(event.newValue));
+        const nextLanguage = normalizePublicLanguage(event.newValue);
+        setLanguage(nextLanguage);
+        persistPublicLanguageCookie(nextLanguage);
       }
     };
     window.addEventListener('storage', onStorage);
@@ -42,6 +47,7 @@ export function PublicLanguageProvider({ children }: { children: React.ReactNode
   const toggleLanguage = useCallback(() => {
     const nextLanguage = togglePublicLanguage(language);
     persistPublicLanguage(nextLanguage);
+    persistPublicLanguageCookie(nextLanguage);
     setLanguage(nextLanguage);
   }, [language]);
 

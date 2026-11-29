@@ -1,14 +1,14 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../lib/public-language-server';
+import { localizeCmsValue } from '../../lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Prvi tim',
-  description: 'Sastav prvog tima FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Prvi tim', en: 'FK Gračanica — First Team' }, { bs: 'Sastav prvog tima FK Gračanica', en: 'FK Gračanica first-team squad' });
+}
 
 type SquadSlot = { player?: { id: string; firstName: string; lastName: string; number?: number | null; photoPath?: string | null } | null; isBench?: boolean };
 
@@ -16,7 +16,7 @@ async function getOwnClub(): Promise<{ id: string; name: string; stadium?: strin
   try {
     const res = await fetch(`${getApiUrl()}/clubs/own`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
-    return (await res.json()) as { id: string; name: string };
+    return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as { id: string; name: string; stadium?: string | null };
   } catch { return null; }
 }
 
@@ -25,7 +25,7 @@ async function getSquad(clubId: string): Promise<{ slots: SquadSlot[] } | null> 
   try {
     const res = await fetch(`${getApiUrl()}/clubs/${clubId}/squad`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
-    return (await res.json()) as { slots: SquadSlot[] };
+    return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as { slots: SquadSlot[] };
   } catch { return null; }
 }
 

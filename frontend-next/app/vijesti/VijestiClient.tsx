@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { NewsCategoryFilter } from '../../components/news/NewsCategoryFilter';
 import { PublicText } from '../../components/public/PublicText';
+import { usePublicLanguage } from '../../components/public/PublicLanguageProvider';
 import {
   NewsCompactCard,
   NewsFeaturedCard,
@@ -20,6 +21,7 @@ export function VijestiClient({
   categories: Category[];
 }) {
   const [activeId, setActiveId] = useState<string | undefined>(undefined);
+  const { language } = usePublicLanguage();
 
   const items = activeId
     ? initialNews.filter((n) => n.categoryId === activeId)
@@ -52,23 +54,23 @@ export function VijestiClient({
       {filtered ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <NewsGridCard key={item.id} item={item} />
+            <NewsGridCard key={item.id} item={item} language={language} />
           ))}
         </div>
       ) : (
         <>
           <div className="mb-8 grid gap-6 lg:grid-cols-2">
-            {items[0] ? <NewsFeaturedCard item={items[0]} /> : null}
+            {items[0] ? <NewsFeaturedCard item={items[0]} language={language} /> : null}
             <div className="grid gap-6">
               {items.slice(1, 3).map((item) => (
-                <NewsCompactCard key={item.id} item={item} />
+                <NewsCompactCard key={item.id} item={item} language={language} />
               ))}
             </div>
           </div>
           {items.length > 3 ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {items.slice(3).map((item) => (
-                <NewsGridCard key={item.id} item={item} />
+                <NewsGridCard key={item.id} item={item} language={language} />
               ))}
             </div>
           ) : null}

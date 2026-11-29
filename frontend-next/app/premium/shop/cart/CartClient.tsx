@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCart } from '@/lib/cart';
 import { usePublicLanguage } from '@/components/public/PublicLanguageProvider';
+import { getShopProductName } from '@/lib/shop-products';
 
 export default function CartClient() {
   const { items, remove, clear, total } = useCart();
@@ -25,7 +26,7 @@ export default function CartClient() {
       {items.map((it) => (
         <div key={it.id} className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-surface p-4">
           <div>
-            <p className="font-display font-bold">{it.name}</p>
+            <p className="font-display font-bold">{getShopProductName(it.id, language, it.name)}</p>
             <p className="text-xs text-text-muted">
               {it.priceKm} KM × {it.qty}
             </p>

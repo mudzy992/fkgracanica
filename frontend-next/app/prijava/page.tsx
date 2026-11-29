@@ -6,8 +6,10 @@ import { AuthProvider, useAuth } from '../../lib/auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { PublicText } from '../../components/public/PublicText';
+import { usePublicLanguage } from '../../components/public/PublicLanguageProvider';
 
 function PrijavaInner() {
+  const { language } = usePublicLanguage();
   const { login } = useAuth();
   const router = useRouter();
   const [next, setNext] = useState('/admin');
@@ -28,7 +30,7 @@ function PrijavaInner() {
       await login(email, password);
       router.push(next);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Greška');
+      setErr(e instanceof Error ? e.message : language === 'en' ? 'Something went wrong.' : 'Došlo je do greške.');
     } finally {
       setLoading(false);
     }
@@ -38,7 +40,7 @@ function PrijavaInner() {
     <main className="min-h-screen bg-background grid place-items-center p-4">
       <Card className="w-full max-w-md glass-premium">
         <CardHeader>
-          <CardTitle className="font-display text-h1">Prijava</CardTitle>
+          <CardTitle className="font-display text-h1"><PublicText bs="Prijava" en="Sign in" /></CardTitle>
           <CardDescription><PublicText bs="FK Gračanica — prijava na račun" en="FK Gračanica — sign in to your account" /></CardDescription>
         </CardHeader>
         <CardContent>

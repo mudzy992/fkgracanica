@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { getApiUrl } from './media';
+import { usePublicLanguage } from '../components/public/PublicLanguageProvider';
 
 export type User = {
   id: string;
@@ -41,6 +42,7 @@ async function fetchMe(): Promise<User | null> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { language } = usePublicLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -61,23 +63,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ email, password }),
     });
     if (!res.ok) {
-      const e = (await res.json().catch(() => ({}))) as { message?: string };
-      throw new Error(e.message || 'Prijava nije uspjela');
+      await res.json().catch(() => ({}));
+      throw new Error(language === 'en' ? 'Sign-in failed. Check your details and try again.' : 'Prijava nije uspjela. Provjerite podatke i pokušajte ponovo.');
     }
     const data = (await res.json()) as { user: User };
     setUser(data.user);
     return data.user;
-  }, []);
+  }, [language]);
 
   const logout = useCallback(async () => {
     const res = await fetch('/api/auth/logout', { method: 'POST' });
     if (!res.ok) {
-      const data = (await res.json().catch(() => ({}))) as { message?: string };
-      throw new Error(data.message || 'Odjava nije uspjela. Pokušajte ponovo.');
+      await res.json().catch(() => ({}));
+      throw new Error(language === 'en' ? 'Sign-out failed. Please try again.' : 'Odjava nije uspjela. Pokušajte ponovo.');
     }
     setUser(null);
     window.location.href = '/prijava';
-  }, []);
+  }, [language]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ user, isLoading, isAuthenticated: !!user, login, logout }),

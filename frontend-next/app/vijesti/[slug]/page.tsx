@@ -5,9 +5,16 @@ import { formatDate } from '../../../lib/utils';
 import { getNewsBySlug } from '../../../lib/news';
 import { SafeCmsHtml } from '../../../lib/safe-cms-html';
 import { PublicText } from '../../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../../lib/public-language-server';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const revalidate = 60;
 export const dynamicParams = true;
+
+async function getLocalizedNews(slug: string) {
+  const [item, language] = await Promise.all([getNewsBySlug(slug), getRequestPublicLanguage()]);
+  return item ? localizeCmsValue(item, language) as NonNullable<typeof item> : null;
+}
 
 export async function generateMetadata({
   params,
@@ -15,8 +22,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const item = await getNewsBySlug(slug);
-  if (!item) return { title: 'Vijest nije pronađena — FK Gračanica' };
+  const item = await getLocalizedNews(slug);
+  if (!item) {
+    const language = await getRequestPublicLanguage();
+    return { title: language === 'en' ? 'News story not found — FK Gračanica' : 'Vijest nije pronađena — FK Gračanica' };
+  }
   return {
     title: item.seoTitle ?? item.title,
     description: item.seoDesc ?? item.excerpt ?? undefined,
@@ -34,7 +44,7 @@ export default async function NewsDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = await getNewsBySlug(slug);
+  const [data, language] = await Promise.all([getLocalizedNews(slug), getRequestPublicLanguage()]);
 
   if (!data) {
     return (
@@ -74,7 +84,7 @@ export default async function NewsDetailPage({
           </h1>
           {data.publishedAt ? (
             <p className="mt-4 flex items-center gap-2 text-sm text-white/60">
-              <span>🕒</span> {formatDate(data.publishedAt)}
+              <span>🕒</span> {formatDate(data.publishedAt, language)}
             </p>
           ) : null}
         </div>

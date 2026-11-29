@@ -1,14 +1,13 @@
+import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
-import type { Metadata } from 'next';
 import { getApiUrl } from '@/lib/media';
 import { Card } from '@/components/ui/card';
 import { PublicText } from '@/components/public/PublicText';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  title: 'Odjava s newslettera',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'Odjava s newslettera', en: 'Unsubscribe from newsletter' }, null, { robots: { index: false, follow: false } });
+}
 
 async function unsubscribe(token: string) {
   if (!token || token.length > 2048) return false;

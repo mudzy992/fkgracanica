@@ -4,6 +4,8 @@ import { LiveMatchClient } from './LiveMatchClient';
 import type { LiveMatchData } from '../../../lib/live-match';
 import { getApiUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../../lib/public-language-server';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +13,7 @@ async function getMatch(id: string): Promise<LiveMatchData | null> {
   try {
     const response = await fetch(`${getApiUrl()}/matches/${encodeURIComponent(id)}`, { cache: 'no-store' });
     if (!response.ok) return null;
-    return (await response.json()) as LiveMatchData;
+    return localizeCmsValue(await response.json(), await getRequestPublicLanguage()) as LiveMatchData;
   } catch {
     return null;
   }
@@ -20,16 +22,19 @@ async function getMatch(id: string): Promise<LiveMatchData | null> {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const match = await getMatch(id);
-  if (!match) return { title: 'Live centar — FK Gračanica', robots: { index: false, follow: true } };
-  const home = match.homeClub?.name ?? 'Domaćin';
-  const away = match.awayClub?.name ?? 'Gost';
+  const language = await getRequestPublicLanguage();
+  if (!match) return { title: language === 'en' ? 'Live centre — FK Gračanica' : 'Live centar — FK Gračanica', robots: { index: false, follow: true } };
+  const home = match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaćin');
+  const away = match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gost');
   const live = match.status === 'LIVE' || match.status === 'HALFTIME';
   const scheduled = match.status === 'SCHEDULED';
   const score = live || match.status === 'FINISHED' ? ` ${match.homeScore}:${match.awayScore}` : '';
-  const title = `${home} – ${away}${score}${live ? ' — LIVE' : scheduled ? ' — Uskoro' : ''}`;
+  const title = `${home} – ${away}${score}${live ? ' — LIVE' : scheduled ? (language === 'en' ? ' — Upcoming' : ' — Uskoro') : ''}`;
   const date = new Date(match.scheduledAt);
-  const kickoff = Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('bs-BA', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-  const description = `${live ? 'Pratite utakmicu uživo' : match.status === 'FINISHED' ? 'Rezultat utakmice' : 'Utakmica'}: ${home} – ${away}${kickoff ? `, ${kickoff}` : ''}${match.venue ? `, ${match.venue}` : ''}.`;
+  const kickoff = Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'bs-BA', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  const description = language === 'en'
+    ? `${live ? 'Follow the match live' : match.status === 'FINISHED' ? 'Match result' : 'Match'}: ${home} – ${away}${kickoff ? `, ${kickoff}` : ''}${match.venue ? `, ${match.venue}` : ''}.`
+    : `${live ? 'Pratite utakmicu uživo' : match.status === 'FINISHED' ? 'Rezultat utakmice' : 'Utakmica'}: ${home} – ${away}${kickoff ? `, ${kickoff}` : ''}${match.venue ? `, ${match.venue}` : ''}.`;
   return {
     title,
     description,

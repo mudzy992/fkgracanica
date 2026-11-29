@@ -1,13 +1,11 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Ulaznice',
-  description: 'Kupovina ulaznica za utakmice FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Ulaznice', en: 'FK Gračanica — Tickets' }, { bs: 'Kupovina ulaznica za utakmice FK Gračanica', en: 'Buy tickets for FK Gračanica matches' });
+}
 
 export default function UlaznicePage() {
   return (

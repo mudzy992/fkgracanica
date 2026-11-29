@@ -6,7 +6,11 @@ export type PublicNavItem = {
 
 export type CmsMenuItem = {
   id?: string;
-  label: string;
+  label: string | { bs?: string; en?: string };
+  label_bs?: string;
+  label_en?: string;
+  labelBs?: string;
+  labelEn?: string;
   enabled?: boolean;
   path?: string | null;
   externalUrl?: string | null;
@@ -111,11 +115,21 @@ export function buildPublicNav(
   language: 'bs' | 'en' = 'bs',
 ): PublicNavItem[] {
   const source = menu?.length
-    ? menu.filter((item) => item.enabled !== false).map((item) => ({
-      href: cmsMenuHref(item),
-      label: item.label,
-      external: Boolean(item.externalUrl),
-    }))
+    ? menu.filter((item) => item.enabled !== false).map((item) => {
+      const translation = language === 'en'
+        ? item.label_en ?? item.labelEn
+        : item.label_bs ?? item.labelBs;
+      const label = typeof translation === 'string'
+        ? translation
+        : typeof item.label === 'string'
+          ? item.label
+          : item.label[language] ?? item.label[language === 'en' ? 'bs' : 'en'] ?? item.id ?? 'Menu';
+      return {
+        href: cmsMenuHref(item),
+        label,
+        external: Boolean(item.externalUrl),
+      };
+    })
     : FALLBACK_NAV[language];
   return source.filter((item) => item.external || isPublicModuleEnabled(flags, item.href));
 }

@@ -24,7 +24,7 @@ export default defineConfig({
     { name: 'mobile', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
   webServer: {
-    command: `npm run start -w frontend-next -- --hostname 127.0.0.1 --port ${port}`,
+    command: `PORT=${port} HOSTNAME=127.0.0.1 node .next/standalone/frontend-next/server.js`,
     url: `http://127.0.0.1:${port}/o-klubu`,
     timeout: 60_000,
     reuseExistingServer: !process.env.CI,

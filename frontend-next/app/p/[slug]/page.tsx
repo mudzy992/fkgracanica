@@ -3,8 +3,11 @@ import { notFound } from 'next/navigation';
 import { CmsPageSections } from '@/components/public/CmsPageSections';
 import { getApiUrl } from '@/lib/media';
 import { PublicText } from '@/components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 
 type CmsPage = {
@@ -28,8 +31,9 @@ async function getPage(slug: string): Promise<CmsPage | null> {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const page = await getPage(slug);
-  if (!page) return { title: 'Stranica nije pronađena — FK Gračanica', robots: { index: false, follow: true } };
+  const language = await getRequestPublicLanguage();
+  const page = localizeCmsValue(await getPage(slug), language) as CmsPage | null;
+  if (!page) return { title: language === 'en' ? 'Page not found — FK Gračanica' : 'Stranica nije pronađena — FK Gračanica', robots: { index: false, follow: true } };
   const title = page.seoTitle || page.title;
   return {
     title,
@@ -41,11 +45,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CmsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const page = await getPage(slug);
+  const language = await getRequestPublicLanguage();
+  const page = localizeCmsValue(await getPage(slug), language) as CmsPage | null;
   if (!page) notFound();
 
   const sections = (page.sections ?? []).filter((section) => section.enabled).sort((a, b) => a.sortOrder - b.sortOrder);
   return <main className="min-h-screen bg-background pb-16 text-text">
-    {sections.length ? <CmsPageSections sections={sections} /> : <div className="mx-auto max-w-5xl px-4 py-20 text-center"><h1 className="font-display text-2xl font-bold">{page.title}</h1><p className="mt-3 text-text-muted"><PublicText bs="Ova stranica trenutno nema objavljen sadržaj." en="This page does not have any published content yet." /></p></div>}
+    {sections.length ? <CmsPageSections sections={sections} language={language} /> : <div className="mx-auto max-w-5xl px-4 py-20 text-center"><h1 className="font-display text-2xl font-bold">{page.title}</h1><p className="mt-3 text-text-muted"><PublicText bs="Ova stranica trenutno nema objavljen sadržaj." en="This page does not have any published content yet." /></p></div>}
   </main>;
 }

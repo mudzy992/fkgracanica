@@ -1,15 +1,15 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { splitFeaturedTrophy } from '../../lib/trophy-utils';
 import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
+import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Trofeji',
-  description: 'Trofeji i uspjesi FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Trofeji', en: 'FK Gračanica — Trophies' }, { bs: 'Trofeji i uspjesi FK Gračanica', en: 'FK Gračanica trophies and achievements' });
+}
 
 type Trophy = {
   id: string;
@@ -36,7 +36,8 @@ async function getTrophies(): Promise<Trophy[]> {
 }
 
 export default async function TrofejiPage() {
-  const trophies = await getTrophies();
+  const [trophiesData, language] = await Promise.all([getTrophies(), getRequestPublicLanguage()]);
+  const trophies = localizeCmsValue(trophiesData, language) as Trophy[];
   const { featured, rest } = splitFeaturedTrophy(trophies);
 
   if (!trophies.length) {

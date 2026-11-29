@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
 import { SafeCmsHtml } from '../../../lib/safe-cms-html';
 import { PublicText } from '../../../components/public/PublicText';
+import { getRequestPublicLanguage } from '../../../lib/public-language-server';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -20,7 +22,7 @@ async function getGallery(slug: string): Promise<GalleryItem | null> {
     const res = await fetch(`${getApiUrl()}/gallery/slug/${encodeURIComponent(slug)}`, {
       next: { revalidate: 60 },
     });
-    if (res.ok) return (await res.json()) as GalleryItem;
+    if (res.ok) return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as GalleryItem;
   } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   return null;
 }
@@ -32,7 +34,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const g = await getGallery(slug);
-  if (!g) return { title: 'Galerija — FK Gračanica' };
+  if (!g) return { title: (await getRequestPublicLanguage()) === 'en' ? 'Gallery — FK Gračanica' : 'Galerija — FK Gračanica' };
   return { title: g.title, description: g.description ?? undefined };
 }
 

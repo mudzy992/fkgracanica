@@ -1,14 +1,12 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/public-metadata';
 import KontaktClient from './KontaktClient';
 import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
-export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'FK Gračanica — Kontakt',
-  description: 'Kontaktiraj FK Gračanica',
-};
+export async function generateMetadata() {
+  return publicMetadata({ bs: 'FK Gračanica — Kontakt', en: 'FK Gračanica — Contact' }, { bs: 'Kontaktiraj FK Gračanica', en: 'Contact FK Gračanica' });
+}
 
 export default function KontaktPage() {
   return (
