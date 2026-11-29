@@ -59,3 +59,21 @@ test('Next config installs every audited compatibility redirect as a temporary 3
     assert.ok(routeExists(redirect.destination), `${redirect.source} points to missing Next page ${redirect.destination}`);
   }
 });
+
+test('legacy tab aliases point to Next components that consume the matching tab query', () => {
+  const redirects = new Map(legacyRouteRedirects.map(({ source, destination }) => [source, destination]));
+  const usersPage = readFileSync(resolve(appDir, 'admin/korisnici/page.tsx'), 'utf8');
+  const communications = readFileSync(resolve(root, 'frontend-next/components/admin/communications/CommunicationsAdmin.tsx'), 'utf8');
+  const heritage = readFileSync(resolve(root, 'frontend-next/components/admin/heritage/HeritageAdmin.tsx'), 'utf8');
+
+  assert.equal(redirects.get('/admin/roles'), '/admin/korisnici?tab=roles');
+  assert.match(usersPage, /userAdminTabFor\(permissions, new URLSearchParams\(window\.location\.search\)\.get\('tab'\)\)/);
+  assert.equal(redirects.get('/admin/contact'), '/admin/komunikacije?tab=contact');
+  assert.equal(redirects.get('/admin/newsletter'), '/admin/komunikacije?tab=newsletter');
+  assert.match(communications, /get\('tab'\);if\(requested==='newsletter'/);
+  assert.match(communications, /else if\(requested==='contact'/);
+  assert.equal(redirects.get('/admin/hall-of-fame'), '/admin/naslijede?tab=hall-of-fame');
+  assert.equal(redirects.get('/admin/museum'), '/admin/naslijede?tab=museum');
+  assert.match(heritage, /get\('tab'\);if\(requested==='hall-of-fame'/);
+  assert.match(heritage, /else if\(requested==='museum'/);
+});
