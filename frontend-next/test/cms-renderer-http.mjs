@@ -29,7 +29,9 @@ const page = {
     { id: 'html-1', widgetType: 'rich-text', sortOrder: 2, enabled: true, config: { html: { bs: '<h2>Siguran CMS tekst</h2><p>Tekst <strong>ostaje formatiran</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">opasan link</a>', en: '<h2>Safe CMS text</h2><p>English text <strong>keeps formatting</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">unsafe link</a>' } } },
     { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3 } },
     { id: 'gallery-1', widgetType: 'gallery', sortOrder: 4, enabled: true, config: { title: 'Odabrani album', mode: 'single', galleryId: 'album-1', limit: 1 } },
-    { id: 'sponsors-1', widgetType: 'sponsors', sortOrder: 5, enabled: true, config: { title: 'Skriveni partneri' } },
+    { id: 'sponsors-1', widgetType: 'sponsors', sortOrder: 5, enabled: true, config: { title: 'Skriveni partneri', title_en: 'Hidden partners' } },
+    { id: 'tickets-cta-1', widgetType: 'tickets-cta', sortOrder: 5.5, enabled: true, config: { title: 'Kupite ulaznice', title_en: 'Get your tickets', text: 'Vidimo se na stadionu.', text_en: 'See you at the stadium.', buttonLabel: 'Ulaznice', buttonLabel_en: 'Tickets', buttonUrl: '/ulaznice' } },
+    { id: 'membership-cta-1', widgetType: 'membership-cta', sortOrder: 5.6, enabled: true, config: { title: 'Postani član', title_en: 'Become a member', text: 'Podrži naš klub.', text_en: 'Support our club.', buttonLabel: 'Učlani se', buttonLabel_en: 'Join now', buttonUrl: '/clanstvo' } },
     { id: 'disabled-1', widgetType: 'custom-html', sortOrder: 6, enabled: false, config: { html: '<p>Isključena sekcija</p>' } },
     { id: 'unsupported-1', widgetType: 'unregistered-widget', sortOrder: 7, enabled: true, config: { title: 'Ne smije prikazati config' } },
   ],
@@ -82,6 +84,11 @@ try {
   assert.match(html, /<title>CMS naslov za SEO<\/title>/);
   assert.match(html, /name="description" content="CMS SEO opis"/);
   assert.doesNotMatch(html, /cmsInjected|javascript:alert/);
+  assert.match(html, /Kupite ulaznice/);
+  assert.match(html, /Vidimo se na stadionu\./);
+  assert.match(html, />Ulaznice</);
+  assert.match(html, /Postani član/);
+  assert.match(html, /Podrži naš klub\./);
   assert.doesNotMatch(html, /Skriveni partneri|Isključena sekcija|Ne smije prikazati config/);
 
   const englishResponse = await fetch(`${base}/`, { headers: { cookie: 'fk_lang=en' } });
@@ -97,6 +104,13 @@ try {
   assert.match(englishHtml, /Safe CMS text/);
   assert.match(englishHtml, /English text/);
   assert.match(englishHtml, /keeps formatting/);
+  assert.match(englishHtml, /Get your tickets/);
+  assert.match(englishHtml, /See you at the stadium\./);
+  assert.match(englishHtml, />Tickets</);
+  assert.match(englishHtml, /Become a member/);
+  assert.match(englishHtml, /Support our club\./);
+  assert.match(englishHtml, />Join now</);
+  assert.doesNotMatch(englishHtml, /Kupite ulaznice|Postani član|Podrži naš klub\./);
   assert.doesNotMatch(englishHtml, /window\.cmsInjected|javascript:alert/);
 
   const englishCmsResponse = await fetch(`${base}/p/engleska`, { headers: { cookie: 'fk_lang=en' } });
