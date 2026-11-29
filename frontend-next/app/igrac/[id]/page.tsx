@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
+import { PublicText } from '../../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -15,7 +16,7 @@ async function getPlayer(id: string): Promise<Player | null> {
     try {
       const res = await fetch(url, { next: { revalidate: 60 } });
       if (res.ok) return (await res.json()) as Player;
-    } catch {}
+    } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   }
   return null;
 }
@@ -34,13 +35,10 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
   if (!data) {
     return (
       <main className="min-h-screen bg-background p-12 text-center text-text">
-        <p className="text-sm text-text-muted">P-NEXT-02d</p>
-        <h1 className="font-display text-h1 font-bold">Igrač nije pronađen</h1>
-        <p className="mt-4 text-text-muted">
-          <code className="bg-surface-deep px-2 py-1 rounded">{id}</code> — fallback.
-        </p>
+        <h1 className="font-display text-h1 font-bold"><PublicText bs="Igrač nije pronađen" en="Player not found" /></h1>
+        <p className="mt-4 text-text-muted"><PublicText bs="Traženi igrač nije dostupan." en="The requested player is not available." /></p>
         <Link href="/tim" className="mt-6 inline-block text-primary-light">
-          ← Nazad na tim
+          ← <PublicText bs="Nazad na tim" en="Back to team" />
         </Link>
       </main>
     );
@@ -54,12 +52,11 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
         <div className="relative mx-auto max-w-3xl px-4 py-12 sm:px-6">
           <Link href="/tim" className="mb-4 inline-block text-xs text-white/60">
-            ← Tim
+            ← <PublicText bs="Tim" en="Team" />
           </Link>
           <div className="flex gap-6">
             {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo} alt="" className="h-32 w-32 rounded-2xl object-cover" />
+                  <img src={photo} alt="" className="h-32 w-32 rounded-2xl object-cover" />
             ) : (
               <div className="flex h-32 w-32 items-center justify-center rounded-2xl bg-primary/20 text-2xl text-primary-light">
                 {data.firstName[0]}
@@ -76,9 +73,6 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
       </div>
-      <p className="mt-10 text-center text-xs font-mono text-text-muted">
-        P-NEXT-02d · <code>/api/v1/players/{data.id}</code>
-      </p>
     </main>
   );
 }

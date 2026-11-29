@@ -76,8 +76,7 @@ export default async function SponzoriPage() {
                   const content = (
                     <div className="glass-premium flex h-full flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-6 text-center">
                       {logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={logo} alt={s.name} className="h-16 object-contain" />
+                                      <img src={logo} alt={s.name} className="h-16 object-contain" />
                       ) : (
                         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/20 text-primary-light">
                           {s.name[0]}

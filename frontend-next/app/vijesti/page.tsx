@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { VijestiClient } from './VijestiClient';
 import { getApiUrl } from '../../lib/media';
+import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
@@ -70,25 +71,13 @@ export default async function VijestiPage() {
       <main className="min-h-screen bg-background text-text">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <header className="mb-8 rounded-2xl border border-border bg-surface p-8 shadow-sm">
-            <p className="text-xs font-mono text-text-muted">P-NEXT-02b</p>
-            <h1 className="font-display text-display font-bold tracking-tight">Vijesti</h1>
+            <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Vijesti" en="News" /></h1>
             <p className="mt-3 max-w-3xl text-body text-text-muted">
-              Najnovije vijesti FK Gračanica — Next.js ISR (60s). Backend nije dostupan u
-              build-u, pa je prikazan fallback. U runtime-u povući će se podaci sa{' '}
-              <code className="bg-surface-deep px-1 py-0.5 rounded">/api/v1/news/published</code> i{' '}
-              <code className="bg-surface-deep px-1 py-0.5 rounded">/api/v1/news-categories</code>.
-            </p>
-            <p className="mt-4 text-xs font-mono text-text-muted">
-              {categories.length} kategorija · {news.length} vijesti · revalidate 60s
+              <PublicText bs="Najnovije vijesti FK Gračanica." en="The latest news from FK Gračanica." />
             </p>
           </header>
           <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">
-            Nema podataka — pokreni backend i osvježi.
-            <br />
-            <span className="text-xs">
-              Vite ostaje na <code>www</code>, Next je na <code>next-preview</code> na{' '}
-              <code>/vijesti</code>.
-            </span>
+            <PublicText bs="Vijesti trenutno nisu dostupne. Pokušaj ponovo kasnije." en="News are temporarily unavailable. Please try again later." />
           </div>
         </div>
       </main>
@@ -100,22 +89,15 @@ export default async function VijestiPage() {
       <div className="pb-16">
         <div className="border-b border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-            <p className="text-xs font-mono text-text-muted">P-NEXT-02b · ISR 60s</p>
-            <h1 className="font-display text-display font-bold tracking-tight">Vijesti</h1>
+            <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Vijesti" en="News" /></h1>
             <p className="mt-3 max-w-3xl text-text-muted">
-              Najnovije vijesti, izvještaji i obavještenja kluba.
-            </p>
-            <p className="mt-2 text-xs font-mono text-text-muted">
-              {news.length} vijesti · {categories.length} kategorija · revalidate 60s
+              <PublicText bs="Najnovije vijesti, izvještaji i obavještenja kluba." en="The latest club news, reports and announcements." />
             </p>
           </div>
         </div>
 
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <VijestiClient initialNews={news} categories={categories} />
-          <footer className="mt-12 rounded-xl border border-border bg-surface-deep p-4 text-center text-xs text-text-muted">
-            Vite ostaje na <code>www/vijesti</code>, Next je na <code>next-preview/vijesti</code> — paritet verifikovan.
-          </footer>
         </div>
       </div>
     </main>

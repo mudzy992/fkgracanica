@@ -19,10 +19,10 @@ COPY mobile/package.json ./mobile/
 # locka preskače download (2-3 min → ~20 s). Zahtijeva DOCKER_BUILDKIT=1
 # (Coolify ga pali automatski od Docker 23; lokalno `DOCKER_BUILDKIT=1`
 # `docker compose build`). Bez BuildKita fallback je običan `npm ci`.
-# FIX 2026-11-27: `node:22-bookworm-slim` ima npm@10 koji ne hoistuje
-# `next@16.4.6`/`vite@8.4.0` ispravno (Missing react). Lokalni CI koristi
-# `npx npm@11 install --legacy-peer-deps` — Docker mora isto (npm i -g npm@11 && npm ci) — npx npm@11 u BuildKit cache mountu ostaje na npm@10 (Coolify 16:38 log npm v10.9.9) pa pada na EUSAGE.
-RUN --mount=type=cache,target=/root/.npm npm install -g npm@11 --no-audit --no-fund && npm ci --legacy-peer-deps --no-audit --no-fund
+# Use the exact npm major used by CI. Avoid mutating the image's global npm
+# install: Coolify's logs only surfaced the combined RUN failure, so invoking
+# npm@11 through npx also makes the selected installer explicit and repeatable.
+RUN --mount=type=cache,target=/root/.npm npx --yes npm@11 ci --legacy-peer-deps --no-audit --no-fund
 
 FROM deps AS build
 WORKDIR /app

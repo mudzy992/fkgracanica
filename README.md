@@ -18,8 +18,8 @@ mobile/    Expo (React Native)
 
 > Projekat je migriran sa MySQL na PostgreSQL. MySQL konfiguracija je
 > sačuvana kao backup u `backend/prisma-mysql-backup/` (nije aktivna).
-> Detalji: [`docs/_retired/docs/mysql-to-postgres-migration.md`](docs/_retired/docs/mysql-to-postgres-migration.md)
-> (pensionisano — historijski zapis migracije).
+> Detalji: [`docs/archive/legacy/docs/mysql-to-postgres-migration.md`](docs/archive/legacy/docs/mysql-to-postgres-migration.md)
+> (penzionisano — historijski zapis migracije).
 
 ## Setup
 
@@ -57,10 +57,10 @@ npm run dev:mobile    # Expo
 
 ## Dokumentacija
 
-Jedini izvor istine — `docs/` (nova dokumentacija) i `AUDIT/` (auditni dnevnik):
+Centralni katalog dokumentacije nalazi se u [`docs/README.md`](docs/README.md). Jedini aktivni posao je naveden u [`ACTIVE_WORK.md`](ACTIVE_WORK.md); auditi i planovi su razvrstani u `docs/` po direktorijima.
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — arhitektura sistema
-- [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md) — infrastruktura i deploy
-- [docs/BACKEND.md](docs/BACKEND.md) / [docs/FRONTEND.md](docs/FRONTEND.md) / [docs/MOBILE.md](docs/MOBILE.md)
-- [docs/TESTING.md](docs/TESTING.md) · [docs/CI.md](docs/CI.md) · [docs/CONVENTIONS.md](docs/CONVENTIONS.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
-- [docs/_retired/INDEX.md](docs/_retired/INDEX.md) — penzionisani dokumenti (samo historijska referenca)
+- [Aktivni poslovi](ACTIVE_WORK.md) · [Aktivni plan](docs/active/2026-11-27-nextjs-dashboard.md)
+- [Auditi](docs/audits/README.md) · [Penzionisani planovi i arhiva](docs/archive/README.md)
+- [Arhitektura](docs/ARCHITECTURE.md) · [Infrastruktura](docs/INFRASTRUCTURE.md)
+- [Backend](docs/BACKEND.md) / [Frontend](docs/FRONTEND.md) / [Mobile](docs/MOBILE.md)
+- [Testiranje](docs/TESTING.md) · [CI](docs/CI.md) · [Konvencije](docs/CONVENTIONS.md) · [Odluke](docs/DECISIONS.md)

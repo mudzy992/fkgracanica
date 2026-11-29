@@ -41,7 +41,7 @@ export default function AnalitikaAdminPage(){
       <div role="tablist" className="flex gap-2 border-b border-[var(--border-subtle)]">
         {(['team','h2h','player','visitors'] as Tab[]).map(id=>{
           const labels:Record<Tab,string>={team:'Tim',h2h:'H2H',player:'Igrač',visitors:'Posjete'}; const sel=tab===id;
-          return <Button key={id} role="tab" aria-selected={sel} aria-pressed={sel} variant={sel?'default':'ghost'} size="sm" onClick={()=>setTab(id)} className={['h-auto rounded-none border-b-2 px-1 pb-2 text-sm font-medium',sel?'border-primary text-text':'border-transparent text-text-muted hover:text-text'].join(' ')}>{labels[id]}</Button>;
+          return <Button key={id} role="tab" aria-selected={sel} variant={sel?'default':'ghost'} size="sm" onClick={()=>setTab(id)} className={['h-auto rounded-none border-b-2 px-1 pb-2 text-sm font-medium',sel?'border-primary text-text':'border-transparent text-text-muted hover:text-text'].join(' ')}>{labels[id]}</Button>;
         })}
       </div>
       {tab==='team'&&lastUpdated&&!isTeamLoading&&!isTeamError?<div className="flex items-center justify-end gap-3 text-xs text-text-muted"><span>Ažurirano u {lastUpdated}</span><Button variant="outline" size="sm" onClick={()=>void teamQ.refetch()} disabled={teamQ.isFetching}>{teamQ.isFetching?'Učitavanje…':'Osvježi'}</Button></div>:null}

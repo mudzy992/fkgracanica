@@ -1,17 +1,26 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { CartProvider } from '@/lib/cart';
+import { PublicShell } from '@/components/public/PublicShell';
+import { PublicLanguageProvider } from '@/components/public/PublicLanguageProvider';
 
 export const metadata: Metadata = {
-  title: 'FK Gračanica — Next.js Turbo Preview',
-  description: 'FK Gračanica — Next.js Turbo preview (koegzistira sa Vite buildom)',
+  title: {
+    default: 'FK Gračanica — Zvanična stranica kluba',
+    template: '%s | FK Gračanica',
+  },
+  description: 'Novosti, prvi tim, takmičenja i dešavanja FK Gračanica.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="bs" className="dark">
       <body className="bg-background text-text antialiased">
-        <CartProvider>{children}</CartProvider>
+        <PublicLanguageProvider>
+          <CartProvider>
+            <PublicShell>{children}</PublicShell>
+          </CartProvider>
+        </PublicLanguageProvider>
       </body>
     </html>
   );

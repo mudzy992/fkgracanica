@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getApiUrl } from '../../lib/media';
+import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
@@ -45,18 +46,15 @@ export default async function LigaPage() {
     <main className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <p className="text-xs font-mono text-text-muted">P-NEXT-02d · ISR 60s · {seasons.length} sezona</p>
-          <h1 className="font-display text-display font-bold tracking-tight">Liga</h1>
-          <p className="mt-2 text-text-muted">{season ? season.name : 'Tabela i rezultati.'}</p>
+          <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Liga" en="League" /></h1>
+          <p className="mt-2 text-text-muted">{season?.name ?? <PublicText bs="Tabela i rezultati." en="Standings and results." />}</p>
         </div>
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {!standings.length ? (
           <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">
-            Nema tabele — fallback (GET /api/v1/standings?seasonId=).
-            <br />
-            <span className="text-xs">Pokreni backend za live podatke.</span>
+            <PublicText bs="Tabela trenutno nije dostupna." en="The standings are temporarily unavailable." />
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-border bg-surface">
@@ -64,9 +62,9 @@ export default async function LigaPage() {
               <thead className="bg-surface-deep text-xs uppercase text-text-muted">
                 <tr>
                   <th className="p-3 text-left">#</th>
-                  <th className="p-3 text-left">Klub</th>
-                  <th className="p-3 text-center">UT</th>
-                  <th className="p-3 text-center">BOD</th>
+                  <th className="p-3 text-left"><PublicText bs="Klub" en="Club" /></th>
+                  <th className="p-3 text-center"><PublicText bs="UT" en="MP" /></th>
+                  <th className="p-3 text-center"><PublicText bs="BOD" en="PTS" /></th>
                 </tr>
               </thead>
               <tbody>
@@ -83,16 +81,10 @@ export default async function LigaPage() {
           </div>
         )}
         <div className="mt-6 flex gap-4 text-xs">
-          <Link href="/utakmice/test" className="text-primary-light">
-            Primjer utakmice →
-          </Link>
           <Link href="/tim" className="text-text-muted">
-            Prvi tim →
+            <PublicText bs="Prvi tim" en="First team" /> →
           </Link>
         </div>
-        <p className="mt-10 text-center text-xs font-mono text-text-muted">
-          P-NEXT-02d · <code>/api/v1/seasons</code> · <code>/standings</code>
-        </p>
       </div>
     </main>
   );

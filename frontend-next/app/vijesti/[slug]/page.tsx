@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { mediaUrl } from '../../../lib/media';
 import { formatDate } from '../../../lib/utils';
 import { getNewsBySlug } from '../../../lib/news';
+import { SafeCmsHtml } from '../../../lib/safe-cms-html';
+import { PublicText } from '../../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -38,16 +40,10 @@ export default async function NewsDetailPage({
     return (
       <main className="min-h-screen bg-background text-text">
         <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-          <p className="text-sm text-text-muted">P-NEXT-02b · Next.js</p>
-          <h1 className="font-display text-h1 font-bold">Vijest nije pronađena</h1>
-          <p className="mt-4 text-text-muted">
-            Tražena vijest <code className="bg-surface-deep px-2 py-1 rounded">{slug}</code> nije pronađena.
-            <br />
-            Backend nije dostupan u build-u — u runtime-u (revalidate 60s) povući će se sa
-            <code className="ml-1 bg-surface-deep px-1 py-0.5 rounded">/api/v1/news/slug/:slug</code>.
-          </p>
+          <h1 className="font-display text-h1 font-bold"><PublicText bs="Vijest nije pronađena" en="News story not found" /></h1>
+          <p className="mt-4 text-text-muted"><PublicText bs="Tražena vijest nije dostupna." en="The requested news story is not available." /></p>
           <Link href="/vijesti" className="mt-8 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">
-            ← Natrag na vijesti
+            ← <PublicText bs="Natrag na vijesti" en="Back to news" />
           </Link>
         </div>
       </main>
@@ -61,13 +57,12 @@ export default async function NewsDetailPage({
     <article className="min-h-screen bg-background pb-16 text-text">
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
         <div className="relative mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
           <Link href="/vijesti" className="mb-6 inline-flex text-xs text-text-muted hover:text-white">
-            ← Sve vijesti
+            ← <PublicText bs="Sve vijesti" en="All news" />
           </Link>
           {data.category?.name ? (
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-primary-light">
@@ -101,23 +96,21 @@ export default async function NewsDetailPage({
         ) : null}
 
         <div className="glass-premium rounded-2xl border border-border bg-surface p-6 sm:p-8 md:p-10">
-          <div
-            className="prose max-w-none prose-invert text-base leading-relaxed sm:text-lg"
-            dangerouslySetInnerHTML={{ __html: data.content }}
-          />
+          <div className="prose max-w-none prose-invert text-base leading-relaxed sm:text-lg">
+            <SafeCmsHtml html={data.content} />
+          </div>
         </div>
 
         {galleryPhotos.length > 0 ? (
           <div className="mt-10">
-            <h2 className="font-display mb-4 text-h2 font-bold">Galerija</h2>
+            <h2 className="font-display mb-4 text-h2 font-bold"><PublicText bs="Galerija" en="Gallery" /></h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {galleryPhotos.map((p) => {
                 const url = mediaUrl(p.path, 'medium');
                 return (
                   <div key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
                     {url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={url} alt={p.caption ?? ''} className="h-48 w-full object-cover" />
+                                  <img src={url} alt={p.caption ?? ''} className="h-48 w-full object-cover" />
                     ) : null}
                     {p.caption ? <p className="p-3 text-xs text-text-muted">{p.caption}</p> : null}
                   </div>
@@ -129,7 +122,7 @@ export default async function NewsDetailPage({
 
         {data.relatedPlayers?.length ? (
           <div className="mt-10 rounded-xl border border-border bg-surface p-6">
-            <h3 className="font-display mb-3 text-sm font-bold uppercase tracking-wider">Povezani igrači</h3>
+            <h3 className="font-display mb-3 text-sm font-bold uppercase tracking-wider"><PublicText bs="Povezani igrači" en="Related players" /></h3>
             <div className="flex flex-wrap gap-2">
               {data.relatedPlayers.map(({ player }) => (
                 <Link
@@ -145,11 +138,8 @@ export default async function NewsDetailPage({
         ) : null}
 
         <div className="mt-10 rounded-xl border border-border bg-surface-deep p-6 text-center">
-          <p className="text-xs font-mono text-text-muted">
-            P-NEXT-02b · Next.js 15.5.29 · ISR 60s · <code>/api/v1/news/slug/{data.slug}</code>
-          </p>
-          <Link href="/vijesti" className="mt-3 inline-block text-sm text-primary-light">
-            ← Natrag na sve vijesti
+          <Link href="/vijesti" className="inline-block text-sm text-primary-light">
+            ← <PublicText bs="Natrag na sve vijesti" en="Back to all news" />
           </Link>
         </div>
       </div>

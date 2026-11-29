@@ -1,6 +1,37 @@
 export type AdminNavLeaf = { to: string; label: string; perms: string[]; external?: boolean };
 export type AdminNavGroup = { label: string; items: AdminNavLeaf[] };
 
+// Never expose a navigation link until its destination is implemented in the
+// Next app. Remove this allowlist as each audited route is migrated.
+export const NEXT_ADMIN_ROUTES = new Set([
+  '/admin',
+  '/admin/stanje',
+  '/admin/analitika',
+  '/admin/mediji',
+  '/admin/cms',
+  '/admin/vijesti',
+  '/admin/galerija',
+  '/admin/komunikacije',
+  '/admin/sponzori',
+  '/admin/trofeji',
+  '/admin/timeline',
+  '/admin/naslijede',
+  '/admin/klub',
+  '/admin/takmicenja',
+  '/admin/live',
+  '/admin/finance',
+  '/admin/clanstvo-admin',
+  '/admin/ulaznice-admin',
+  '/admin/scan',
+  '/admin/audit',
+  '/admin/notifications',
+  '/admin/app-releases',
+  '/admin/postavke',
+  '/admin/korisnici',
+  '/admin/shop',
+  '/admin/profil',
+]);
+
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     label: 'Pregled',
@@ -57,7 +88,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { to: '/admin/postavke', label: 'Postavke', perms: ['settings.read'] },
       { to: '/admin/korisnici', label: 'Korisnici i role', perms: ['users.read', 'rbac.read'] },
+      { to: '/admin/app-releases', label: 'Android izdanja', perms: ['app-releases.manage'] },
       { to: '/admin/audit', label: 'Audit', perms: ['audit.read'] },
+      { to: '/admin/notifications', label: 'Obavještenja', perms: ['dashboard.read'] },
     ],
   },
   {

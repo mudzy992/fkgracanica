@@ -1,76 +1,50 @@
 import type { Metadata } from 'next';
-import { getApiUrl } from '../../../lib/media';
+import { notFound } from 'next/navigation';
+import { CmsPageSections } from '@/components/public/CmsPageSections';
+import { getApiUrl } from '@/lib/media';
 
 export const revalidate = 60;
 export const dynamicParams = true;
 
-type CmsPage = { id: string; slug: string; title: string; seoDesc?: string | null; sections?: { id: string; widgetType: string; sortOrder: number; config: Record<string, unknown>; enabled: boolean }[] };
+type CmsPage = {
+  id: string;
+  slug: string;
+  title: string;
+  seoTitle?: string | null;
+  seoDesc?: string | null;
+  sections?: Array<{ id: string; widgetType: string; sortOrder: number; config: Record<string, unknown>; enabled: boolean }>;
+};
 
 async function getPage(slug: string): Promise<CmsPage | null> {
   try {
-    const res = await fetch(`${getApiUrl()}/cms/pages/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
-    if (res.ok) return (await res.json()) as CmsPage;
-  } catch {}
+    const response = await fetch(`${getApiUrl()}/cms/pages/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+    if (response.ok) return await response.json() as CmsPage;
+  } catch {
+    // Temporary backend failures use the not-found shell rather than exposing a debug page.
+  }
   return null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const p = await getPage(slug);
-  if (!p) return { title: 'Stranica — FK Gračanica' };
-  return { title: p.title, description: p.seoDesc ?? undefined };
+  const page = await getPage(slug);
+  if (!page) return { title: 'Stranica nije pronađena — FK Gračanica', robots: { index: false, follow: true } };
+  const title = page.seoTitle || page.title;
+  return {
+    title,
+    description: page.seoDesc || undefined,
+    alternates: { canonical: `/p/${encodeURIComponent(page.slug)}` },
+    openGraph: { type: 'website', title, description: page.seoDesc || undefined },
+  };
 }
 
 export default async function CmsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const page = await getPage(slug);
+  if (!page) notFound();
 
-  if (!page) {
-    return (
-      <main className="min-h-screen bg-background p-12 text-center text-text">
-        <p className="text-sm text-text-muted">P-NEXT-02e</p>
-        <h1 className="font-display text-h1 font-bold">Stranica nije pronađena</h1>
-        <p className="mt-4 text-text-muted">
-          <code className="bg-surface-deep px-2 py-1 rounded">{slug}</code> — fallback (GET /api/v1/cms/pages/:slug).
-        </p>
-      </main>
-    );
-  }
-
-  const sections = (page.sections ?? []).filter((s) => s.enabled).sort((a, b) => a.sortOrder - b.sortOrder);
-
-  return (
-    <main className="min-h-screen bg-background pb-16 text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <p className="text-xs font-mono text-text-muted">P-NEXT-02e · ISR 60s</p>
-          <h1 className="font-display text-display font-bold">{page.title}</h1>
-          {page.seoDesc ? <p className="mt-2 text-text-muted">{page.seoDesc}</p> : null}
-        </div>
-      </div>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        {sections.length ? (
-          <div className="grid gap-6">
-            {sections.map((s, i) => (
-              <div key={s.id} className="rounded-2xl border border-border bg-surface p-6">
-                <p className="text-xs font-mono text-text-muted">
-                  #{i + 1} · {s.widgetType}
-                </p>
-                <p className="mt-2 font-semibold">{String((s.config as Record<string, unknown>).title ?? s.widgetType)}</p>
-                <details className="mt-3 rounded-lg bg-surface-deep p-3">
-                  <summary className="cursor-pointer text-xs text-text-muted">config</summary>
-                  <pre className="mt-2 overflow-auto text-xs text-text-muted">{JSON.stringify(s.config, null, 2)}</pre>
-                </details>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="py-12 text-center text-text-muted">Nema sekcija.</p>
-        )}
-        <p className="mt-10 text-center text-xs font-mono text-text-muted">
-          P-NEXT-02e · <code>/api/v1/cms/pages/{page.slug}</code> · {sections.length} sekcija
-        </p>
-      </div>
-    </main>
-  );
+  const sections = (page.sections ?? []).filter((section) => section.enabled).sort((a, b) => a.sortOrder - b.sortOrder);
+  return <main className="min-h-screen bg-background pb-16 text-text">
+    {sections.length ? <CmsPageSections sections={sections} /> : <div className="mx-auto max-w-5xl px-4 py-20 text-center"><h1 className="font-display text-2xl font-bold">{page.title}</h1><p className="mt-3 text-text-muted">Ova stranica trenutno nema objavljen sadržaj.</p></div>}
+  </main>;
 }

@@ -1,0 +1,98 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { LayoutDashboard, LogOut, User } from 'lucide-react';
+import { useAuth } from '@/lib/auth';
+import { hasPublicStaffAccess } from '@/lib/public-site';
+import { usePublicLanguage } from './PublicLanguageProvider';
+
+export function PublicAccountMenu({ onNavigate, mobile = false }: { onNavigate?: () => void; mobile?: boolean }) {
+  const { user, isLoading, logout } = useAuth();
+  const { language } = usePublicLanguage();
+  const text = language === 'en'
+    ? { login: 'Sign in', accountMenu: 'Account menu', account: 'My account', administration: 'Administration', logout: 'Sign out', logoutFailed: 'Sign out failed.' }
+    : { login: 'Prijavi se', accountMenu: 'Meni korisničkog računa', account: 'Moj račun', administration: 'Administracija', logout: 'Odjava', logoutFailed: 'Odjava nije uspjela.' };
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState('');
+  const rootRef = useRef<HTMLDivElement>(null);
+  const isStaff = hasPublicStaffAccess(user?.permissions);
+  const initials = user
+    ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.trim().toLocaleUpperCase() || user.email.slice(0, 1).toLocaleUpperCase()
+    : '';
+
+  useEffect(() => {
+    if (!open || mobile) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, mobile]);
+
+  if (isLoading) return null;
+  if (!user) {
+    return (
+      <Link href="/prijava" onClick={onNavigate} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-semibold text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+        {text.login}
+      </Link>
+    );
+  }
+
+  const menuClass = mobile
+    ? 'mt-3 space-y-1'
+    : 'absolute right-0 z-50 mt-2 min-w-48 rounded-xl border border-[var(--border-subtle)] bg-background p-1 shadow-xl';
+  const menuItems = (
+    <div className={menuClass} role="menu" aria-label={text.accountMenu}>
+      <Link href="/clanstvo" role="menuitem" onClick={onNavigate} className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+        <User aria-hidden className="h-4 w-4" /> {text.account}
+      </Link>
+      {isStaff ? (
+        <Link href="/admin" role="menuitem" onClick={onNavigate} className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <LayoutDashboard aria-hidden className="h-4 w-4" /> {text.administration}
+        </Link>
+      ) : null}
+      <button type="button" role="menuitem" onClick={() => {
+        setError('');
+        void logout().then(() => onNavigate?.()).catch((reason: unknown) => {
+          setError(reason instanceof Error ? reason.message : text.logoutFailed);
+        });
+      }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+        <LogOut aria-hidden className="h-4 w-4" /> {text.logout}
+      </button>
+      {error ? <p role="alert" className="px-3 py-2 text-xs text-danger">{error}</p> : null}
+    </div>
+  );
+
+  if (mobile) {
+    const displayName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email;
+    return (
+      <div>
+        <div className="flex min-h-11 items-center gap-3">
+          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-primary-light">{initials}</span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium text-text">{displayName}</span>
+            <span className="block truncate text-xs text-text-muted">{user.email}</span>
+          </span>
+        </div>
+        {menuItems}
+      </div>
+    );
+  }
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button type="button" aria-expanded={open} aria-haspopup="menu" aria-label={`Moj račun: ${initials}`} onClick={() => setOpen((value) => !value)} className="grid h-11 w-11 place-items-center rounded-full border border-[var(--border-subtle)] bg-surface text-xs font-semibold text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+        {initials}
+      </button>
+      {open ? menuItems : null}
+    </div>
+  );
+}

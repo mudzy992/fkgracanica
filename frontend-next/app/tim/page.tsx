@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getApiUrl, mediaUrl } from '../../lib/media';
+import { PublicText } from '../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
@@ -37,17 +38,16 @@ export default async function TimPage() {
     <main className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <p className="text-xs font-mono text-text-muted">P-NEXT-02d · ISR 60s</p>
-          <h1 className="font-display text-display font-bold">Prvi tim</h1>
-          <p className="mt-2 text-text-muted">{club?.name ?? 'FK Gračanica'} — sastav prvog tima.</p>
-          <p className="mt-1 text-xs font-mono text-text-muted">{players.length} igrača</p>
+          <h1 className="font-display text-display font-bold"><PublicText bs="Prvi tim" en="First team" /></h1>
+          <p className="mt-2 text-text-muted">{club?.name ?? 'FK Gračanica'} — <PublicText bs="sastav prvog tima." en="first-team squad." /></p>
+          <p className="mt-1 text-xs text-text-muted"><PublicText bs={`${players.length} igrača`} en={`${players.length} players`} /></p>
         </div>
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {!players.length ? (
           <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">
-            Nema sastava — fallback (GET /api/v1/clubs/own + /clubs/:id/squad).
+            <PublicText bs="Sastav trenutno nije dostupan." en="The squad is temporarily unavailable." />
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -56,8 +56,7 @@ export default async function TimPage() {
               return (
                 <div key={p.id} className="glass-premium rounded-2xl border border-border bg-surface p-5 text-center">
                   {photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={photo} alt="" className="mx-auto h-20 w-20 rounded-full object-cover" />
+                              <img src={photo} alt="" className="mx-auto h-20 w-20 rounded-full object-cover" />
                   ) : (
                     <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/20 text-primary-light">
                       {p.firstName[0]}
@@ -73,9 +72,6 @@ export default async function TimPage() {
             })}
           </div>
         )}
-        <p className="mt-10 text-center text-xs font-mono text-text-muted">
-          P-NEXT-02d · <code>/api/v1/clubs/own</code> · <code>/clubs/:id/squad</code>
-        </p>
       </div>
     </main>
   );

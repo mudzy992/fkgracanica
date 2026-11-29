@@ -5,7 +5,7 @@ name: CI
 
 on:
   push:
-    branches: [arena/290a6f13-fkgracanica]
+    branches: [arena/3eb0256c-fkgracanica]
   workflow_dispatch:
 
 # NAMJERNO nema pull_request okidača — repo radi isključivo na aktivnoj grani,
@@ -42,7 +42,7 @@ jobs:
         run: node scripts/standards/check-all.mjs
 
   build-test:
-    name: build + test (backend, frontend)
+    name: build + test (backend, frontend, Next.js)
     runs-on: ubuntu-latest
     env:
       # prisma.config.ts traži DATABASE_URL pri učitavanju (kao Docker build-arg).
@@ -55,7 +55,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - name: Coverage ratchet ne dozvoljava sniženje pragova
         env:
@@ -148,8 +148,35 @@ jobs:
           fi
           tail -3 /tmp/eslint.err 2>/dev/null
           exit $code
-      - name: frontend build (tsc -b + vite)
+      - name: frontend build (Vite — privremeno do završetka migracije)
         run: npm run build -w frontend
+      - name: Next.js legacy route parity
+        run: npm run test:route-parity -w frontend-next
+      - name: Next.js lint, typecheck i produkcijski build
+        run: |
+          npm run lint -w frontend-next
+          npm run typecheck -w frontend-next
+          npm run build -w frontend-next
+      - name: Next.js role-home permission tests
+        run: npm run test:role-home -w frontend-next
+      - name: Next.js admin navigation route coverage
+        run: npm run test:admin-nav -w frontend-next
+      - name: Next.js Monri redirect allowlist tests
+        run: npm run test:monri -w frontend-next
+      - name: Next.js public live match tests
+        run: npm run test:live-match -w frontend-next
+      - name: Next.js auth/BFF integracijski smoke test
+        run: npm run test:auth-proxy -w frontend-next
+      - name: Next.js public shell, CMS widget, language and safe HTML tests
+        run: |
+          node --experimental-strip-types --test frontend-next/test/public-site.test.mjs frontend-next/test/cms-widget-parity.test.mjs frontend-next/test/safe-cms-html.test.mjs
+          npm run test:public-language -w frontend-next
+      - name: Next.js PWA asset and cache-safety tests
+        run: |
+          node --experimental-strip-types --test frontend-next/test/pwa.test.mjs
+          node frontend-next/test/pwa-http.mjs
+      - name: Next.js CMS server-rendering and XSS smoke test
+        run: node frontend-next/test/cms-renderer-http.mjs
       # CI-04/B-CI04-03: monorepo ima dvije kopije Reacta (mobile/Expo pinuje
       # 19.2.3, frontend 19.3.1) — bez `resolve.dedupe` bundle sadrži obje i
       # stranica padne sa "Cannot read properties of null (reading 'useEffect')".
@@ -210,7 +237,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - name: npm ci
         run: npx npm@11 ci --legacy-peer-deps --no-audit --no-fund
@@ -232,12 +259,18 @@ jobs:
             exit 1
           fi
           cat "$RUNNER_TEMP/browser-mock.log"
+      - name: Next.js production build za browser provjeru jezika
+        run: npm run build -w frontend-next
+      - name: Next.js desktop/mobile BS-EN browser smoke
+        run: npm run test:browser -w frontend-next -- --project=desktop --project=mobile
       - name: Browser trace na padu (samo testni podaci)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: browser-mock-failure
-          path: frontend/test-results/
+          path: |
+            frontend/test-results/
+            frontend-next/test-results/
           if-no-files-found: ignore
           retention-days: 7
 

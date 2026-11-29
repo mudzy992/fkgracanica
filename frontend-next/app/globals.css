@@ -64,3 +64,18 @@
   --glass-bg: rgba(10, 21, 37, 0.82);
   --shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.45);
 }
+
+@layer components {
+  .rich-content > * + * { margin-top: 1rem; }
+  .rich-content h1, .rich-content h2, .rich-content h3 { font-family: var(--font-display); font-weight: 700; color: var(--color-text); }
+  .rich-content h1 { font-size: 2rem; }
+  .rich-content h2 { font-size: 1.5rem; }
+  .rich-content h3 { font-size: 1.25rem; }
+  .rich-content a { color: var(--color-primary-light); text-decoration: underline; text-underline-offset: 0.2em; }
+  .rich-content ul, .rich-content ol { padding-left: 1.5rem; }
+  .rich-content ul { list-style: disc; }
+  .rich-content ol { list-style: decimal; }
+  .rich-content blockquote { border-left: 3px solid var(--color-primary-light); padding-left: 1rem; color: var(--color-text-muted); }
+  .rich-content hr { border-color: var(--border-subtle); }
+  .rich-content strong { color: var(--color-text); }
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
+import { PublicText } from '../../../components/public/PublicText';
 
 export const revalidate = 60;
 export const dynamic = 'force-static';
@@ -29,15 +30,14 @@ export default async function KucaSlavnihPage() {
     <main className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <p className="text-xs font-mono text-text-muted">P-NEXT-02e · ISR 60s · {entries.length} legendi</p>
-          <h1 className="font-display text-display font-bold">Kuća slavnih</h1>
-          <p className="mt-2 text-text-muted">Legende kluba.</p>
+          <h1 className="font-display text-display font-bold"><PublicText bs="Kuća slavnih" en="Hall of Fame" /></h1>
+          <p className="mt-2 text-text-muted"><PublicText bs="Legende kluba." en="Club legends." /></p>
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {!entries.length ? (
           <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">
-            Nema unosa — fallback (GET /api/v1/hall-of-fame).
+            <PublicText bs="Sadržaj trenutno nije dostupan." en="Content is temporarily unavailable." />
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -47,8 +47,7 @@ export default async function KucaSlavnihPage() {
               return (
                 <div key={e.id} className="glass-premium overflow-hidden rounded-2xl border border-border bg-surface">
                   {url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={url} alt={e.name} className="h-48 w-full object-cover" />
+                              <img src={url} alt={e.name} className="h-48 w-full object-cover" />
                   ) : (
                     <div className="flex h-48 items-center justify-center bg-surface-deep text-2xl">{e.name[0]}</div>
                   )}
@@ -62,9 +61,6 @@ export default async function KucaSlavnihPage() {
             })}
           </div>
         )}
-        <p className="mt-10 text-center text-xs font-mono text-text-muted">
-          P-NEXT-02e · <code>/api/v1/hall-of-fame</code>
-        </p>
       </div>
     </main>
   );

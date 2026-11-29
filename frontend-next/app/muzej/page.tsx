@@ -46,8 +46,7 @@ export default async function MuzejPage() {
               return (
                 <div key={it.id} className="glass-premium overflow-hidden rounded-2xl border border-border bg-surface">
                   {img ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={img} alt="" className="h-48 w-full object-cover" />
+                              <img src={img} alt="" className="h-48 w-full object-cover" />
                   ) : (
                     <div className="flex h-48 items-center justify-center bg-surface-deep text-text-muted">{it.title}</div>
                   )}

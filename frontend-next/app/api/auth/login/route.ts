@@ -1,26 +1,40 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isSameOriginMutation, setSessionCookies, type SessionTokens } from '../../../../lib/auth-cookies';
 import { getApiUrl } from '../../../../lib/media';
 
-export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => ({}));
-  const url = `${getApiUrl()}/auth/login`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) return NextResponse.json(data, { status: res.status });
+type LoginResponse = SessionTokens & { user?: unknown };
 
-  const { accessToken, refreshToken, user } = data as {
-    accessToken: string;
-    refreshToken: string;
-    user: unknown;
-  };
-  const response = NextResponse.json({ user, accessToken, refreshToken });
-  const secure = process.env.NODE_ENV === 'production';
-  const common = { httpOnly: true, secure, sameSite: 'lax' as const, path: '/' };
-  if (accessToken) response.cookies.set('fk_access_token', accessToken, { ...common, maxAge: 900 });
-  if (refreshToken) response.cookies.set('fk_refresh_token', refreshToken, { ...common, maxAge: 60 * 60 * 24 * 7 });
+export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ message: 'Zahtjev nije dozvoljen.' }, { status: 403 });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${getApiUrl()}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+  } catch {
+    return NextResponse.json({ message: 'API trenutno nije dostupan.' }, { status: 502 });
+  }
+
+  const data: unknown = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) return NextResponse.json(data, { status: upstream.status });
+
+  const session = data as Partial<LoginResponse>;
+  if (!session.user || typeof session.accessToken !== 'string' || typeof session.refreshToken !== 'string') {
+    return NextResponse.json({ message: 'API je vratio neispravnu sesiju.' }, { status: 502 });
+  }
+
+  // Tokens are only stored as httpOnly cookies. Never return them to browser JS.
+  const response = NextResponse.json({ user: session.user });
+  setSessionCookies(response, {
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+  });
   return response;
 }

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { NewsCategoryFilter } from '../../components/news/NewsCategoryFilter';
+import { PublicText } from '../../components/public/PublicText';
 import {
   NewsCompactCard,
   NewsFeaturedCard,
@@ -35,7 +36,7 @@ export function VijestiClient({
           onChange={setActiveId}
         />
         <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">
-          Nema vijesti u ovoj kategoriji.
+          <PublicText bs="Nema vijesti u ovoj kategoriji." en="There are no stories in this category." />
         </div>
       </>
     );

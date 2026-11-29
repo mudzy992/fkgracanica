@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '../../lib/utils';
+import { PublicText } from '../public/PublicText';
 
 type Category = { id: string; name: string };
 
@@ -26,7 +27,7 @@ export function NewsCategoryFilter({
   return (
     <div className="mb-10 flex flex-wrap justify-center gap-2 sm:gap-3">
       <button type="button" className={pill(!activeId)} onClick={() => onChange(undefined)}>
-        Sve
+        <PublicText bs="Sve" en="All" />
       </button>
       {categories.map((cat) => (
         <button
