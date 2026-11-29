@@ -5,6 +5,7 @@ import type { LiveMatchData } from '../../../lib/live-match';
 import { mediaUrl } from '../../../lib/media';
 import { LivePrematchAudio } from './LivePrematchAudio';
 import { usePublicLanguage } from '../../../components/public/PublicLanguageProvider';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 type TeamStats = {
   goals: number;
@@ -54,12 +55,12 @@ export function LiveHalftimePanel({ match }: { match: LiveMatchData }) {
       if (!active) return;
       setOverview(statsResult.status === 'fulfilled' ? statsResult.value : null);
       const items = sponsorsResult.status === 'fulfilled' ? sponsorsResult.value : [];
-      setSponsors(Array.isArray(items) ? items : []);
+      setSponsors(Array.isArray(items) ? localizeCmsValue(items, language) as Sponsor[] : []);
       setAudioUrl(settingsResult.status === 'fulfilled' ? settingsResult.value?.['live.prematchAudioUrl'] ?? '' : '');
       setLoading(false);
     });
     return () => { active = false; };
-  }, [match.id, showStats]);
+  }, [language, match.id, showStats]);
 
   const home = overview?.team?.home ?? EMPTY;
   const away = overview?.team?.away ?? EMPTY;

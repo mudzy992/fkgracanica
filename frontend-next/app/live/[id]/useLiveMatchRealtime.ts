@@ -4,8 +4,10 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { applyLiveRealtimeUpdate, browserRealtimeConfig } from '../../../lib/live-realtime';
 import type { LiveMatchData } from '../../../lib/live-match';
+import { localizeCmsValue } from '../../../lib/cms-localization';
+import type { PublicLanguage } from '../../../lib/public-language';
 
-export function useLiveMatchRealtime(matchId: string, setMatch: Dispatch<SetStateAction<LiveMatchData>>) {
+export function useLiveMatchRealtime(matchId: string, setMatch: Dispatch<SetStateAction<LiveMatchData>>, language: PublicLanguage) {
   const [connected, setConnected] = useState(false);
   useEffect(() => {
     const { url, path } = browserRealtimeConfig();
@@ -13,10 +15,13 @@ export function useLiveMatchRealtime(matchId: string, setMatch: Dispatch<SetStat
     const join = () => socket.emit('match:join', { matchId });
     const onConnect = () => { setConnected(true); join(); };
     const onDisconnect = () => setConnected(false);
-    const onScore = (payload: unknown) => setMatch((current) => applyLiveRealtimeUpdate(current, 'match:score', payload));
-    const onStatus = (payload: unknown) => setMatch((current) => applyLiveRealtimeUpdate(current, 'match:status', payload));
-    const onClock = (payload: unknown) => setMatch((current) => applyLiveRealtimeUpdate(current, 'match:clock', payload));
-    const onEvent = (payload: unknown) => setMatch((current) => applyLiveRealtimeUpdate(current, 'match:event', payload));
+    const updateMatch = (event: 'match:score' | 'match:status' | 'match:clock' | 'match:event', payload: unknown) => {
+      setMatch((current) => localizeCmsValue(applyLiveRealtimeUpdate(current, event, payload), language) as LiveMatchData);
+    };
+    const onScore = (payload: unknown) => updateMatch('match:score', payload);
+    const onStatus = (payload: unknown) => updateMatch('match:status', payload);
+    const onClock = (payload: unknown) => updateMatch('match:clock', payload);
+    const onEvent = (payload: unknown) => updateMatch('match:event', payload);
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
@@ -38,6 +43,6 @@ export function useLiveMatchRealtime(matchId: string, setMatch: Dispatch<SetStat
       socket.off('match:event', onEvent);
       socket.disconnect();
     };
-  }, [matchId, setMatch]);
+  }, [language, matchId, setMatch]);
   return connected;
 }

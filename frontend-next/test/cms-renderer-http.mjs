@@ -46,6 +46,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/news/slug/testna-vijest') return response.end(JSON.stringify({ id: 'news-1', slug: 'testna-vijest', title: 'Naslov vijesti', title_en: 'English headline', excerpt: 'Bosanski sažetak', excerpt_en: 'English article summary', content: '<p>Tekst vijesti.</p>', content_en: '<p>English story body.</p>', seoTitle: 'SEO naslov vijesti', seoTitle_en: 'English article SEO', seoDesc: 'SEO opis vijesti', seoDesc_en: 'English article SEO description', publishedAt: '2026-01-01T12:00:00Z' }));
   if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }]));
   if (pathname === '/api/v1/gallery/slug/hero-album') return response.end(JSON.stringify({ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [{ id: 'photo-1', path: 'originals/kapiten.webp', caption: 'Kapiten' }] }));
+  if (pathname === '/api/v1/matches/live-test') return response.end(JSON.stringify({ id: 'live-test', status: 'FINISHED', homeScore: 1, awayScore: 0, scheduledAt: '2026-01-01T12:00:00Z', homeClub: { id: 'home', name: 'Domaći klub', name_en: 'Home Town FC' }, awayClub: { id: 'away', name: 'Gostujući klub', name_en: 'Away FC' }, events: [{ id: 'event-1', type: 'GOAL', minute: 42, description: 'Opis pogotka', description_en: 'English goal description' }] }));
   response.statusCode = 404;
   response.end(JSON.stringify({ message: 'not found' }));
 });
@@ -123,7 +124,15 @@ try {
   assert.match(englishArticleHtml, /name="description" content="English article SEO description"/);
   assert.match(englishArticleHtml, /English headline/);
   assert.match(englishArticleHtml, /English story body/);
-  console.log('Next SSR smoke: bilingual CMS/home/news and localized route SEO, widgets, module flags and safe rich text — OK');
+
+  const englishLiveResponse = await fetch(`${base}/live/live-test`, { headers: { cookie: 'fk_lang=en' } });
+  const englishLiveHtml = await englishLiveResponse.text();
+  assert.equal(englishLiveResponse.status, 200);
+  assert.match(englishLiveHtml, /Home Town FC/);
+  assert.match(englishLiveHtml, /Away FC/);
+  assert.match(englishLiveHtml, /English goal description/);
+  assert.match(englishLiveHtml, /<title>[^<]*Home Town FC – Away FC/);
+  console.log('Next SSR smoke: bilingual CMS/home/news/live, localized route SEO, widgets, module flags and safe rich text — OK');
 } finally {
   server.kill('SIGTERM');
   backend.close();

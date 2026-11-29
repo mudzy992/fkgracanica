@@ -11,6 +11,7 @@ import { LivePrematchPanel } from './LivePrematchPanel';
 import { LiveBroadcastStage } from './LiveBroadcastStage';
 import { LiveEventToast } from './LiveEventToast';
 import { usePublicLanguage } from '../../../components/public/PublicLanguageProvider';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 function crestUrl(path?: string | null) {
   if (!path) return null;
@@ -42,7 +43,7 @@ export function LiveMatchClient({ initialMatch }: { initialMatch: LiveMatchData 
   const [match, setMatch] = useState(initialMatch);
   const [refreshError, setRefreshError] = useState(false);
   const [now, setNow] = useState(0);
-  const realtimeConnected = useLiveMatchRealtime(initialMatch.id, setMatch);
+  const realtimeConnected = useLiveMatchRealtime(initialMatch.id, setMatch, language);
   const isLive = match.status === 'LIVE' || match.status === 'HALFTIME';
   const streamUrl = liveStreamEmbedUrl(match.liveStreamUrl ?? match.youtubeUrl);
   const showStream = match.status === 'LIVE' && !!streamUrl;
@@ -58,13 +59,13 @@ export function LiveMatchClient({ initialMatch }: { initialMatch: LiveMatchData 
     try {
       const response = await fetch(`/api/backend/matches/${encodeURIComponent(initialMatch.id)}`, { cache: 'no-store' });
       if (!response.ok) throw new Error('Refresh failed');
-      const updated = (await response.json()) as LiveMatchData;
+      const updated = localizeCmsValue(await response.json(), language) as LiveMatchData;
       setMatch(updated);
       setRefreshError(false);
     } catch {
       setRefreshError(true);
     }
-  }, [initialMatch.id]);
+  }, [initialMatch.id, language]);
 
   useEffect(() => {
     if (match.status === 'FINISHED') return;

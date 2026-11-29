@@ -7,6 +7,7 @@ import { canShowMatchTicketCta, formatKickoffCountdown, resolvePrematchLineup, t
 import { mediaUrl } from '../../../lib/media';
 import { LivePrematchAudio } from './LivePrematchAudio';
 import { usePublicLanguage } from '../../../components/public/PublicLanguageProvider';
+import { localizeCmsValue } from '../../../lib/cms-localization';
 
 type Sponsor = { id: string; name: string; logoPath?: string | null; url?: string | null };
 type PublicSettings = Record<string, string>;
@@ -99,9 +100,9 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
         const response = await fetch(`/api/backend/clubs/${encodeURIComponent(clubId)}/squad`, { cache: 'no-store' });
         if (!response.ok) return [];
         const data = await response.json() as { slots?: unknown } | unknown[];
-        if (Array.isArray(data)) return data as LiveSquadSlot[];
+        if (Array.isArray(data)) return localizeCmsValue(data, language) as LiveSquadSlot[];
         const slots = (data as { slots?: unknown } | null)?.slots;
-        return Array.isArray(slots) ? slots as LiveSquadSlot[] : [];
+        return Array.isArray(slots) ? localizeCmsValue(slots, language) as LiveSquadSlot[] : [];
       } catch { return []; }
     };
     const loadPublicJson = async <T,>(path: string, fallback: T): Promise<T> => {
@@ -121,13 +122,13 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
       if (!active) return;
       setHomeSquad(home);
       setAwaySquad(away);
-      setSponsors(Array.isArray(sponsorRows) ? sponsorRows : []);
+      setSponsors(Array.isArray(sponsorRows) ? localizeCmsValue(sponsorRows, language) as Sponsor[] : []);
       setSettings(publicSettings ?? {});
       setTicketing(ticketingConfig);
       setLoading(false);
     }).catch(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [match.awayClubId, match.homeClubId, match.lineupConfigured, match.id, savedLineups]);
+  }, [language, match.awayClubId, match.homeClubId, match.lineupConfigured, match.id, savedLineups]);
 
   const lineup = useMemo(() => resolvePrematchLineup(match, homeSquad, awaySquad), [awaySquad, homeSquad, match]);
   const homeRows = lineup.filter((row) => row.clubId === match.homeClubId);
