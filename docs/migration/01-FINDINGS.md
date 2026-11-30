@@ -219,8 +219,8 @@
 
 ### Oblast E — API ugovor i mobilna zavisnost
 
-- **`F-API-001` | VISOKA | Oblast E**
-  - **Dokaz:** Pregled `backend/src/**/*.controller.ts` (50 kontrolera, 272 rute: 72 `@Public`, 200 zaštićenih) i `mobile/src/` + `mobile/app/` potvrđuje da **33 od 39 API domena**, upload putanja `/api/v1/uploads/files/` i **7 od 8 Socket.IO događaja** na `/realtime` koristi produkcijska `mobile/` aplikacija (`05-API-CONTRACT-INVENTORY.md`). Trenutno **ne postoji** automatska CI provjera ugovora.
+- **`F-API-001` | VISOKA | Oblast E | `VERIFIKOVANO (F5-1, 2026-11-29: scripts/contracts/extract-backend-routes.mjs + docs/migration/contracts/backend-routes.snapshot.json + npm run check:api-contracts + 06-MOBILE-IMPACT-AND-FOLLOWUP.md SHA-256 ledger + CI-API-CONTRACT-PROPOSAL.patch; RED->GREEN dokaz PASS, 0 izmjena backend/mobile/CI)`**
+  - **Dokaz:** AST ekstraktor zaključava svih `272` ruta (`72` `@Public`, `200` zaštićenih, `249` `MOBILE-CRITICAL`), `31` DTO klase, `/api/v1/uploads/files/` i Socket.IO `/realtime` (`12` događaja, `8` `MOBILE-CRITICAL`). `scripts/contracts/extract-backend-routes.test.mjs` (`4/4` PASS) + live RED (`exit 1`) → GREEN (`exit 0`) dokaz na privremenoj kopiji `backend/src`. `git apply --check docs/migration/CI-API-CONTRACT-PROPOSAL.patch` = PASS.
   - **Uticaj na web:** Rizik nenamjernog rušenja ugovora kod eventualnih aditivnih backend izmjena.
   - **Uticaj na mobilnu:** `DA` (visok rizik regresije bez ugovornih testova).
   - **Preporuka:** Držati backend ugovor strogo zamrznutim; u fazi `F5` uvesti automatski OpenAPI/route snapshot check predložen u `05-API-CONTRACT-INVENTORY.md`.

@@ -176,12 +176,12 @@
 - **Dokaz:** `AdminCommandPalette (⌘K)` isključen iza default-OFF flaga `FEATURE_ADMIN_COMMAND_PALETTE` i upisan u `09-BACKLOG-OUT-OF-SCOPE.md`; runtime RBAC test za prilagođene/izmijenjene uloge (`isExclusiveGateScanner`, `canPerformAdminAction`, `filterNavGroupsForPermissions`, `evaluateAdminAccess`); Redar skener dokazan bez dodatnih PII upita/polja; cross-tab logout dokazan da piše samo numerički timestamp u `localStorage`; `npm audit` = `0` ranjivosti, MIT/Apache-2.0 licence, Tiptap preko `next/dynamic({ ssr: false })` smanjuje inicijalni bundle `/admin/vijesti/novo` sa `613.534 B` na `190.284 B` (`−69,0%`, `0 B` u javnom bundle-u). `169/169` unit testova PASS.
 - **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
-### `F5-1` — Automatska zaštita zamrznutog backend API i Socket.IO ugovora
+### `F5-1` — Automatska zaštita zamrznutog backend API i Socket.IO ugovora — `VERIFIKOVANO`
 - **Povezani nalazi:** `F-API-001`
-- **Tačni fajlovi/moduli:** `scripts/contracts/extract-backend-routes.mjs`, `docs/migration/contracts/backend-routes.snapshot.json`, `backend/src/realtime/realtime.contract.spec.ts`
-- **Kriterij prihvatanja:** Skripta bez DB-a provjerava sve 272 rute i 7 `MOBILE-CRITICAL` Socket.IO događaja i pada na svaku breaking promjenu.
-- **Potrebni testovi:** Pozitivan test (čist prolaz) + negativni test simulacije uklonjene rute (mora pasti).
-- **Mobile-safety provjera:** `DA` — direktno zaključava 100% mobilnog ugovora bez izmjene runtime koda backenda.
+- **Tačni fajlovi/moduli:** `scripts/contracts/extract-backend-routes.mjs`, `scripts/contracts/extract-backend-routes.test.mjs`, `docs/migration/contracts/backend-routes.snapshot.json`, `docs/migration/CI-API-CONTRACT-PROPOSAL.patch`, `docs/migration/{05-API-CONTRACT-INVENTORY.md,06-MOBILE-IMPACT-AND-FOLLOWUP.md}`, `package.json` (`check:api-contracts`, `update:api-contracts`).
+- **Kriterij prihvatanja:** AST skripta bez DB-a provjerava svih `272` ruta (`249` `MOBILE-CRITICAL`), `31` DTO klase, `/api/v1/uploads/files/` i Socket.IO `/realtime` (`12` događaja / `8` `MOBILE-CRITICAL`) i pada na svaku razliku ili neusklađen `CONTRACT-SNAPSHOT-SHA256` unos u `06-MOBILE-IMPACT-AND-FOLLOWUP.md`.
+- **Potrebni testovi:** `npm run check:api-contracts` PASS, `node --test scripts/contracts/extract-backend-routes.test.mjs` (`4/4` PASS), `git apply --check docs/migration/CI-API-CONTRACT-PROPOSAL.patch` PASS, live RED (`exit 1`) → GREEN (`exit 0`) dokaz na privremenoj kopiji `backend/src`.
+- **Mobile-safety provjera:** `DA` — direktno zaključava 100% mobilnog ugovora; `git diff --stat 270cc85 -- backend/ mobile/ frontend/ .github/` = prazno.
 - **Napor:** `M` | **Rollback:** `git revert <commit>`.
 
 ### `F5-2` — Playwright E2E paket (javni tokovi, 6 uloga, Monri mock, 375/768/1280px)

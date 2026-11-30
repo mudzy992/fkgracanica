@@ -63,6 +63,8 @@
   },
   "scripts": {
     "check:all": "node scripts/standards/check-all.mjs",
+    "check:api-contracts": "node scripts/contracts/extract-backend-routes.mjs --check",
+    "update:api-contracts": "node scripts/contracts/extract-backend-routes.mjs --update",
     "dev:backend": "npm run start:dev -w backend",
     "dev:frontend": "npm run dev -w frontend",
     "dev:mobile": "npm run start -w mobile",

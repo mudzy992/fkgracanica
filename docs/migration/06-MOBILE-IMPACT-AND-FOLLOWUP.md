@@ -84,3 +84,20 @@ Produkcijska mobilna aplikacija (`mobile/`) oslanja se na sljedeće ugovore koji
 - **Uticaj na mobilnu:** Provjeriti da mobile ne zavisi od `409` poruke prije gašenja v1 ponašanja.
 - **Redoslijed:** 8 | **Rizik:** Srednji | **Napor:** `S`.
 
+---
+
+## Sekcija 3 — Registar verzija API contract snapshota (`F5-1` automatska zaštita)
+
+Automatski checker `npm run check:api-contracts` (`scripts/contracts/extract-backend-routes.mjs`) poredi trenutno stanje `backend/src` (sve NestJS rute, auth/permission guardove, DTO klase, statičke upload putanje i Socket.IO `/realtime` događaje) sa zamrznutim snapshotom [`contracts/backend-routes.snapshot.json`](./contracts/backend-routes.snapshot.json) **i provjerava da posljednji `CONTRACT-SNAPSHOT-SHA256` ispod odgovara snapshotu**.
+
+**Obavezno pravilo pri ručnom ažuriranju snapshota:**
+1. Nijedno ažuriranje snapshota nije dozvoljeno bez prethodne analize uticaja na `mobile/` i novog reda u tabeli ispod.
+2. Pokrenuti `npm run update:api-contracts -- --confirm-mobile-impact`.
+3. Upisati novi red sa razlogom, procjenom uticaja na `mobile/` i tačnim `CONTRACT-SNAPSHOT-SHA256` hashom u ovu sekciju.
+4. Potvrditi `npm run check:api-contracts` = `PASS`.
+
+| Datum | Verzija | Opis promjene | Uticaj na `mobile/` | `CONTRACT-SNAPSHOT-SHA256` |
+|---|---|---|---|---|
+| 2026-11-29 | `v1-baseline` (`F5-1`) | Početni zamrznuti baseline: 272 rute (72 `@Public`, 200 zaštićenih, 249 `MOBILE-CRITICAL`), 31 DTO klasa, 1 Socket.IO gateway (`/realtime`, 12 događaja / 8 `MOBILE-CRITICAL`), statički mount `/api/v1/uploads/files/`. | `NEMA` (`0` izmjena u `backend/` i `mobile/`). | `CONTRACT-SNAPSHOT-SHA256: 59b736d0c0c4c7ac9cc9c002602d2c5585bce7534ae292654ab8cd125807c8c9` |
+
+

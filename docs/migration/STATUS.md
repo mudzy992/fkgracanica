@@ -2,9 +2,9 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
-- **Trenutna faza:** `F5` u toku (`F5-0` završen, slijede `F5-1` i `F5-2`)
-- **Zadnji završeni zadatak:** `F5-0` — `AdminCommandPalette (⌘K)` ugašen po defaultu (`09-BACKLOG`), dokazan runtime RBAC bez oslanjanja na seed uloge, Redar PII minimizacija, cross-tab signal bez tokena u `localStorage`, `npm audit` (0 ranjivosti) + licence + Tiptap `next/dynamic` (`−69,0%` inicijalni bundle, `0 B` u javnom bundle-u)
-- **Sljedeći zadatak:** `F5-1` — Automatska zaštita zamrznutog backend API i Socket.IO ugovora (`scripts/contracts/extract-backend-routes.mjs`) + RED→GREEN dokaz + CI patch prijedlog
+- **Trenutna faza:** `F5` u toku (`F5-0` i `F5-1` završeni, slijedi `F5-2`)
+- **Zadnji završeni zadatak:** `F5-1` — Automatska zaštita zamrznutog backend API & Socket.IO ugovora (`272` rute, `249` `MOBILE-CRITICAL`, `31` DTO, `/realtime` `12` događaja; RED→GREEN dokaz na privremenoj kopiji; obavezan ledger u `06-MOBILE-IMPACT-AND-FOLLOWUP.md`; CI patch prijedlog bez izmjene CI fajlova)
+- **Sljedeći zadatak:** `F5-2` — Playwright E2E paket (svih 6 uloga, javni tokovi, Monri mock/sandbox, Match Center realtime, Tiptap round-trip, Redar skener, responsive 375/768/1280, `@axe-core/playwright`), `docker-compose.e2e.yml` + `scripts/e2e/{up,run,seed}.sh` + `E2E-RUN-GUIDE.md` + updater Matrice 03
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -27,7 +27,8 @@
 | `F4-4` | `048570e` | `f4-4-commentator-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-5` | `5f850c7` | `f4-5-redar-scanner.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-6` | `ef78f76` | `f4-6-member-portal.{bundle,patch}` | `VERIFIKOVANO (mock)` |
-| `F5-0` | *(slijedi u ovom commit-u)* | `f5-0-hardening.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F5-0` | `1ed598e` | `f5-0-hardening.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F5-1` | *(slijedi u ovom commit-u)* | `f5-1-api-contracts.{bundle,patch}` | `VERIFIKOVANO` |
 
 ## Blokeri i napomene
 

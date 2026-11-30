@@ -1,0 +1,20 @@
+# Proposed CI integration patch for F5-1 (API & Socket.IO Contract Protection)
+#
+# Per F5-1 rules, existing CI workflows (.github/workflows/ci.yml) were NOT modified.
+# To enable this gate in CI, apply with:
+#   git apply docs/migration/CI-API-CONTRACT-PROPOSAL.patch
+#
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -80,6 +80,10 @@ jobs:
+       - name: npm ci (root lock — F-015 popravljen u CI-01)
+         run: npx npm@11 ci --legacy-peer-deps --no-audit --no-fund
++      - name: F5-1 API & Socket.IO contract protection (frozen mobile baseline)
++        run: |
++          npm run check:api-contracts
++          node --test scripts/contracts/extract-backend-routes.test.mjs
+       - name: prisma generate (Docker build radi ovo na buildu)
+         run: npm run db:generate
+       - name: prisma validate
+         run: npx prisma validate

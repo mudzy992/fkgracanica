@@ -77,17 +77,19 @@
 
 ---
 
-## 4. Prijedlog automatske zaštite API ugovora (faza `F5`)
+## 4. Automatska zaštita API ugovora (`F5-1` — `VERIFIKOVANO`)
 
-Da nijedna buduća izmjena u `backend/` ne bi mogla nenamjerno prekršiti mobilni ugovor, predlažemo laganu, determinističku CI provjeru u **3 sloja** (uvesti u fazi `F5`, 0 izmjena u produkcijskom runtime-u):
+Implementirano u `F5-1` bez ijedne izmjene u `backend/`, `mobile/`, `frontend/` ili `.github/workflows/ci.yml`:
 
-1. **Snapshot rute & metoda (`scripts/contracts/extract-backend-routes.mjs`):**
-   - Statički (ili kroz Nest `MetadataScanner` u test modu bez baze) generiše sortirani JSON manifest svih ruta (`method`, `path`, `@Public` ili `@RequirePermissions`, DTO naziv) i poredi sa zamrznutim `docs/migration/contracts/backend-routes.snapshot.json`.
-   - **CI pravilo:** svako **brisanje** ili **izmjena** postojeće `MOBILE-CRITICAL` rute automatski obara CI; dozvoljeno je samo **dodavanje** novih ruta.
-2. **OpenAPI / DTO Breaking-Change Diff (`oasdiff` ili JSON Schema diff):**
-   - Generisanje OpenAPI 3.1 specifikacije iz NestJS `@nestjs/swagger` dekoratora u test skripti + poređenje sa snapshotom (provjera da nijedno postojeće polje u response-u nije obrisano ili promijenilo tip, niti da je postojeće opciono request polje postalo obavezno).
-3. **Socket.IO Event Contract Test (`backend/src/realtime/realtime.contract.spec.ts`):**
-   - Jedinični test koji zaključava namespace (`/realtime`) i tačne nazive + payload ključeve svih 7 `MOBILE-CRITICAL` događaja.
+1. **AST ekstraktor i snapshot checker (`scripts/contracts/extract-backend-routes.mjs`):**
+   - Koristi TypeScript Compiler API za determinističku ekstrakciju svih **272 HTTP ruta** (`72` `@Public`, `200` zaštićenih, `249` `MOBILE-CRITICAL`), globalnog prefiksa `/api/v1`, auth guardova i `@RequirePermissions`/`@RequireAnyPermission`, request/response DTO klasa (**31 DTO** sa poljima i dekoratorima), statičkog mounta `/api/v1/uploads/files/` i **Socket.IO `/realtime` gatewaya** (`12` događaja, `8` `MOBILE-CRITICAL`: `match:join`, `match:leave`, `match:clock`, `match:comment`, `match:event`, `match:score`, `match:status`, `notification:new`).
+   - Zamrznuti snapshot: [`contracts/backend-routes.snapshot.json`](./contracts/backend-routes.snapshot.json) (`SHA-256: 59b736d0c0c4c7ac9cc9c002602d2c5585bce7534ae292654ab8cd125807c8c9`).
+2. **npm skripte i obavezan trag u `06-MOBILE-IMPACT-AND-FOLLOWUP.md`:**
+   - `npm run check:api-contracts` pada (`exit 1`) na bilo koju razliku rute, guard/permission pravila, DTO polja ili Socket.IO događaja **i** ako posljednji `CONTRACT-SNAPSHOT-SHA256` u [`06-MOBILE-IMPACT-AND-FOLLOWUP.md`](./06-MOBILE-IMPACT-AND-FOLLOWUP.md) §3 ne odgovara snapshotu.
+   - Ručno ažuriranje (`npm run update:api-contracts -- --confirm-mobile-impact`) zahtijeva eksplicitan unos u `06-MOBILE-IMPACT-AND-FOLLOWUP.md` prije nego što check prođe.
+3. **CI prijedlog bez diranja postojećeg CI-ja:** [`CI-API-CONTRACT-PROPOSAL.patch`](./CI-API-CONTRACT-PROPOSAL.patch) (`git apply --check` = PASS; `.github/workflows/ci.yml` netaknut).
+4. **RED → GREEN dokaz (`scripts/contracts/extract-backend-routes.test.mjs`, 4/4 PASS + live temp copy):**
+   - Privremena izmjena `@Get('me')` → `@Get('me-v2-breaking')` u kopiji `backend/src` oborila check (`exit 1`, `[MOBILE-CRITICAL] Removed route: GET /api/v1/auth/me`); nakon reverta check vratio `exit 0` (`PASS`).
 
 ---
 
