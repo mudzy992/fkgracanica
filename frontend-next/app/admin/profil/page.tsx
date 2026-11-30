@@ -1,48 +1,51 @@
 'use client';
 
+import Link from 'next/link';
 import { useAuth } from '../../../lib/auth';
+import { resolveAdminRoleProfile } from '../../../lib/rbac';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card';
-import { Button } from '../../../components/ui/button';
+import { buttonVariants } from '../../../components/ui/button-variants';
 
 export default function ProfilPage() {
   const { user } = useAuth();
+  const profile = resolveAdminRoleProfile(user?.permissions ?? []);
+  const displayName =
+    `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || user?.email || '—';
+
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="max-w-2xl space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold">Moj profil</h1>
-        <p className="mt-1 text-sm text-text-muted">Član 0 · bez dozvola · javni CTA /clanstvo ostaje na Next-u</p>
+        <p className="mt-1 text-sm text-text-muted">
+          Aktivna uloga: {profile}
+        </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Korisnik</CardTitle>
+          <CardTitle className="text-sm">Podaci korisnika</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <p>
-            <span className="text-text-muted">Email: </span>
-            {user?.email ?? '—'}
+            <span className="text-text-muted">Ime i prezime: </span>
+            <span className="font-medium text-text">{displayName}</span>
           </p>
           <p>
-            <span className="text-text-muted">Ime: </span>
-            {(user?.firstName ?? '') + ' ' + (user?.lastName ?? '') || '—'}
+            <span className="text-text-muted">Email: </span>
+            <span className="font-medium text-text">{user?.email ?? '—'}</span>
           </p>
-          <p className="text-xs text-text-muted">Dozvole: {user?.permissions?.length ? user.permissions.join(', ') : '0 (Član)'}</p>
-          <div className="flex gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={() => (window.location.href = '/clanstvo')}>
+          <div className="flex flex-wrap gap-2 pt-3">
+            <Link href="/moj-racun" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+              Članski portal (/moj-racun)
+            </Link>
+            <Link href="/clanstvo" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
               Članstvo
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => (window.location.href = '/ulaznice')}>
+            </Link>
+            <Link href="/ulaznice" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
               Ulaznice
-            </Button>
+            </Link>
           </div>
         </CardContent>
-      </Card>
-
-      <Card className="p-4">
-        <p className="text-xs text-text-muted">
-          Član nema admin dozvola — koristi javne rute `/clanstvo` i `/ulaznice` (P-NEXT-02e) za rezervaciju. Admin `scan` je za Redar
-          1, `live` za Komentatora 2, `mediji/vijesti` za Writer/Moderator.
-        </p>
       </Card>
     </div>
   );

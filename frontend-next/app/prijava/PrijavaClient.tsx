@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthProvider, useAuth } from '../../lib/auth';
+import { resolvePostLoginDestination } from '../../lib/member-portal-model';
 import { sanitizeNextPath } from '../../lib/security';
 import { Card, CardContent, CardHeader, CardDescription } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
@@ -24,8 +25,9 @@ function PrijavaInner({ initialNext }: { initialNext: string }) {
     setErr(null);
     setLoading(true);
     try {
-      await login(email, password);
-      router.push(safeNext);
+      const signedInUser = await login(email, password);
+      const destination = resolvePostLoginDestination(signedInUser.permissions, safeNext);
+      router.push(destination);
     } catch (error) {
       setErr(
         error instanceof Error

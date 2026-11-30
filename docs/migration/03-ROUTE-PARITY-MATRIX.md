@@ -1,8 +1,8 @@
 # 03 — Matrica pariteta ruta (Vite → Next.js)
 
 **Datum:** 2026-11-29  
-**Status:** `VERIFIKOVANO (mock) — ažurirano nakon F4-0 po dvoslojnom pravilu verifikacije (ADR-07)`  
-**Sažetak:** Popis svih 70 legacy Vite ruta (27 javnih + 43 admin) mapiranih 1:1 na Next.js App Router rute. U skladu sa odlukom **`ADR-07`**, status verifikacije je retroaktivno i unaprijed podijeljen na **`VERIFIKOVANO (mock)`** (dokazano unit/mock-HTTP testovima u sandboxu) i **`VERIFIKOVANO (staging/E2E)`** (dokazano na pravom staging backendu, bazi i browseru). **Strogi %** broji **ISKLJUČIVO `VERIFIKOVANO (staging/E2E)`** i trenutno iznosi **`0,0%` (`0/70`)**, dok je **`VERIFIKOVANO (mock)` = `15,7%` (`11/70`)**, a ponderisani napredak koda **`68,9%` (`48,20/70`)** sa `0` `NIJE POČETO` ruta.
+**Status:** `VERIFIKOVANO (mock) — ažurirano nakon završetka F4 (F4-0–F4-6) po dvoslojnom pravilu verifikacije (ADR-07)`  
+**Sažetak:** Popis svih 70 legacy Vite ruta (27 javnih + 43 admin) mapiranih 1:1 na Next.js App Router rute. U skladu sa odlukom **`ADR-07`**, status verifikacije je podijeljen na **`VERIFIKOVANO (mock)`** (dokazano unit/mock-HTTP testovima u sandboxu) i **`VERIFIKOVANO (staging/E2E)`** (dokazano na pravom staging backendu, bazi i browseru). **Strogi %** broji **ISKLJUČIVO `VERIFIKOVANO (staging/E2E)`** i trenutno iznosi **`0,0%` (`0/70`)**, dok je **`VERIFIKOVANO (mock)` = `31,4%` (`22/70`)**, a ponderisani napredak koda **`76,7%` (`53,70/70`)** sa `0` `NIJE POČETO` ruta (plus Next-only `/moj-racun` `VERIFIKOVANO (mock)`).
 
 ---
 
@@ -12,19 +12,19 @@ Koriste se isključivo 5 statusa iz `AGENT.md` §8:
 - `VERIFIKOVANO (staging/E2E)` = **1,00** (funkcionalni paritet dokazan na pravom staging okruženju + real browser E2E, bez otvorenih blokera)
 - `VERIFIKOVANO (mock)` = **0,90** (kod + ugovor dokazani automatizovanim unit i live-Next + mock-backend HTTP testovima; čeka `F5` staging/E2E potvrdu)
 - `IMPLEMENTIRANO (neverifikovano)` = **0,75** (glavna logika postoji u kodu, ali nedostaje automatizovana verifikacija ili postoje P1/P2 nedostaci)
-- `U TOKU` = **0,40** (postojeća parcijalna stranica / fali ključni tok, Tiptap, live otpornost, QR kamera ili RBAC refaktor)
+- `U TOKU` = **0,40** (postojeća parcijalna stranica / fali ključni tok ili browser E2E provjera)
 - `NIJE POČETO` = **0,00** (statična ljuska / stub bez stvarnog toka)
 
 **Tri transparentne metrike (obavezno prikazivati u `STATUS.md`):**
 1. **Strogi procenat dovršenosti (`VERIFIKOVANO (staging/E2E) / 70`):** **`0 / 70 = 0,0%`**
-2. **Mock-verifikovano (`VERIFIKOVANO (mock) / 70`):** **`11 / 70 = 15,7%`** (`40,7%` javnih ruta)
-3. **Ponderisani napredak koda (informativno):** `(1.00×E2E + 0.90×Mock + 0.75×I + 0.40×T + 0.0×N) / 70` = **`48,20 / 70 = 68,9%`**
+2. **Mock-verifikovano (`VERIFIKOVANO (mock) / 70`):** **`22 / 70 = 31,4%`** (`44,4%` javnih + `23,3%` admin ruta)
+3. **Ponderisani napredak koda (informativno):** `(1.00×E2E + 0.90×Mock + 0.75×I + 0.40×T + 0.0×N) / 70` = **`53,70 / 70 = 76,7%`**
 
 | Segment | Ukupno | `VERIFIKOVANO (staging/E2E)` (1.0) | `VERIFIKOVANO (mock)` (0.9) | `IMPLEMENTIRANO (neverifikovano)` (0.75) | `U TOKU` (0.40) | `NIJE POČETO` (0.0) | Strogi % | Mock % | Ponderisani % |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Javne rute | 27 | 0 | 11 | 15 | 1 | 0 | **0,0%** | **40,7%** | **79,8%** (`21,55/27`) |
-| Admin / role rute | 43 | 0 | 0 | 27 | 16 | 0 | **0,0%** | **0,0%** | **62,0%** (`26,65/43`) |
-| **UKUPNO (Vite paritet)** | **70** | **0** | **11** | **42** | **17** | **0** | **0,0%** | **15,7%** | **68,9%** (`48,20/70`) |
+| Javne rute | 27 | 0 | 12 | 15 | 0 | 0 | **0,0%** | **44,4%** | **81,7%** (`22,05/27`) |
+| Admin / role rute | 43 | 0 | 10 | 27 | 6 | 0 | **0,0%** | **23,3%** | **73,6%** (`31,65/43`) |
+| **UKUPNO (Vite paritet)** | **70** | **0** | **22** | **42** | **6** | **0** | **0,0%** | **31,4%** | **76,7%** (`53,70/70`) |
 
 ---
 
@@ -56,7 +56,7 @@ Koriste se isključivo 5 statusa iz `AGENT.md` §8:
 | `/pretraga` | `/pretraga` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/pretraga/page.tsx`; `robots: noindex, follow`, `canonical`, `loading.tsx` (`test:f3-seo` PASS); fali browser E2E (`F5`) | NISKI |
 | `/stranica/:slug` | `/p/[slug]` | Javno | `VERIFIKOVANO (mock)` | `F3-1` (`1f33f40`) + `F3-2` (`3645be1`) + `F3-3` (`7d76f85`): real HTTP `404`/`200`, svih 17 CMS widgeta sanitizirano, `error.tsx`, OG/Twitter/canonical (`test:f3-not-found`, `test:f3-cms` PASS); čeka `F5` staging E2E | NISKI |
 | `/aplikacija` | `/aplikacija` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/aplikacija/page.tsx`; `F-B-001` relativni `/api/backend` APK link + `canonical`/OG/Twitter (`test:f0-bff` PASS), fali browser E2E (`F5`) | NISKI |
-| `/prijava` | `/prijava` | Javno | `U TOKU` | `app/prijava/page.tsx`; `F-SEC-005` Open Redirect zatvoren (`F0-3`), `<h1>` + `htmlFor`/`id` (`F3-4`), `noindex`; ostaje role redirect za `Član` → `/moj-racun` (`F4-6`, `Q4`) | SREDNJI |
+| `/prijava` | `/prijava` | Javno | `VERIFIKOVANO (mock)` | `F0-3` (Open Redirect zatvoren) + `F3-4` (`<h1>`, `htmlFor`/`id`, `noindex`) + `F4-6` (`resolvePostLoginDestination` šalje `Član` → `/moj-racun`, `Q4`; `test/f4-6-member-portal.test.mjs` PASS); čeka `F5` staging E2E | NISKI |
 | `/privatnost` | `/p/privatnost` (CMS) | Javno | `IMPLEMENTIRANO (neverifikovano)` | CMS sadržaj preko verifikovanog `/p/[slug]` renderera + `SafeCmsHtml`; fali browser E2E (`F5`) | NISKI |
 | `/uslovi` | `/p/uslovi` (CMS) | Javno | `IMPLEMENTIRANO (neverifikovano)` | CMS sadržaj preko verifikovanog `/p/[slug]` renderera + `SafeCmsHtml`; fali browser E2E (`F5`) | NISKI |
 
@@ -66,15 +66,15 @@ Koriste se isključivo 5 statusa iz `AGENT.md` §8:
 
 | Vite ruta | Next ruta | Uloga / dozvola | Status | Dokaz | Rizik |
 |---|---|---|---|---|---|
-| `/admin` | `/admin` | Auth (svi osim `Član`) | `U TOKU` | `app/admin/page.tsx`; nedostaju role-specific dashboardi (Moderator/Writer/Komentator) (`F-RBAC-001`) | VISOK |
-| `/admin/analitika` | `/admin/analitika` | `analytics.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/analitika/page.tsx`; grafikoni postoje, fali E2E i RBAC gate | SREDNJI |
-| `/admin/vijesti` | `/admin/vijesti` | `news.read` | `U TOKU` | `app/admin/vijesti/page.tsx`; fali Tiptap WYSIWYG i media picker (`F-PAR-004`) | VISOK |
-| `/admin/vijesti/nova` | `/admin/vijesti/nova` | `news.create` | `U TOKU` | `app/admin/vijesti/nova/page.tsx`; samo `<textarea>`, bez Tiptap editora (`F-PAR-004`) | VISOK |
-| `/admin/vijesti/:id` | `/admin/vijesti/[id]` | `news.update` | `U TOKU` | `app/admin/vijesti/[id]/page.tsx`; bez Tiptap editora, rizik 502 na 401 refresh (`F-SEC-003`) | VISOK |
+| `/admin` | `/admin` | Auth (svi osim `Član`) | `VERIFIKOVANO (mock)` | `F4-0`–`F4-4`: fail-closed `AdminLayout` + `AdminDashboard`, `ModeratorDashboard`, `WriterDashboard`, `CommentatorDashboard`, `Redar` → `/admin/scan`, `Član` → `/moj-racun` (`test:f4-rbac-matrix`, `test:f4-rbac` PASS); čeka `F5` staging E2E | NISKI |
+| `/admin/analitika` | `/admin/analitika` | `analytics.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/analitika/page.tsx`; RBAC gate aktivan (`F4-0`), čeka `F5` E2E | NISKI |
+| `/admin/vijesti` | `/admin/vijesti` | `news.manage` / `news.submit` / `news.approve` | `VERIFIKOVANO (mock)` | `F4-3` (`16d909e`): `WriterDashboard` + čisti RBAC prikaz akcija bez sirovih ključeva (`test/f4-3-writer-tiptap.test.mjs` PASS) | NISKI |
+| `/admin/vijesti/nova` | `/admin/vijesti/novo` | `news.manage` | `VERIFIKOVANO (mock)` | `F4-3` (`16d909e`): `@tiptap/*@3.35.0` WYSIWYG + Media Picker + `sanitizeNewsHtml()` + `toSafeVideoEmbedUrl()` + mobile round-trip dokaz | NISKI |
+| `/admin/vijesti/:id` | `/admin/vijesti/[id]/uredi` | `news.manage` | `VERIFIKOVANO (mock)` | `F4-3` (`16d909e`): Tiptap WYSIWYG + mobile-safe round-trip (`mobile/src/lib/html-text.ts`) + BFF 401 refresh (`F0`) | NISKI |
 | `/admin/kategorije` | `/admin/kategorije` | `categories.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/kategorije/page.tsx`; CRUD postoji, neverifikovan | NISKI |
-| `/admin/utakmice` | `/admin/utakmice` | `matches.read` | `U TOKU` | `app/admin/utakmice/page.tsx`; code-golfed 8.697 chars/line (`F-B-002`) | VISOK |
-| `/admin/utakmice/:id` | `/admin/utakmice/[id]` | `matches.update` | `U TOKU` | `app/admin/utakmice/[id]/page.tsx`; parcijalni sastavi i događaji | VISOK |
-| `/admin/utakmice/:id/uzivo` | `/admin/utakmice/[id]/uzivo` | `matches.live` | `U TOKU` | `app/admin/utakmice/[id]/uzivo/page.tsx`; fali puna komentatorska konzola + realtime sync (`F-PAR-003`) | VISOK |
+| `/admin/utakmice` | `/admin/utakmice` | `matches.read` | `U TOKU` | `app/admin/utakmice/page.tsx`; čeka `F5` E2E pregled | SREDNJI |
+| `/admin/utakmice/:id` | `/admin/utakmice/[id]` | `matches.update` | `U TOKU` | `app/admin/utakmice/[id]/page.tsx`; čeka `F5` E2E pregled | SREDNJI |
+| `/admin/utakmice/:id/uzivo` | `/admin/live/[id]` | `live.manage` | `VERIFIKOVANO (mock)` | `F4-4` (`048570e`): `LiveMatchDesk` + `CommentatorDashboard`, ≥48px touch targeti, `/realtime` reconnect status, `createLiveSingleFlightGuard()` idempotencija (`test/f4-4-commentator-live.test.mjs` PASS) | NISKI |
 | `/admin/klubovi` | `/admin/klubovi` | `clubs.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/klubovi/page.tsx`; CRUD postoji, neverifikovan | NISKI |
 | `/admin/takmicenja` | `/admin/takmicenja` | `competitions.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/takmicenja/page.tsx`; CRUD postoji, neverifikovan | NISKI |
 | `/admin/sezone` | `/admin/sezone` | `seasons.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/sezone/page.tsx`; CRUD postoji, neverifikovan | NISKI |
@@ -96,19 +96,19 @@ Koriste se isključivo 5 statusa iz `AGENT.md` §8:
 | `/admin/clanstvo` | `/admin/clanstvo` | `membership.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/clanstvo/page.tsx`; lista/paketi postoje, fali CSV eksport i E2E | SREDNJI |
 | `/admin/clanovi` | `/admin/clanovi` | `membership.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/clanovi/page.tsx`; pregled članova postoji, neverifikovan | SREDNJI |
 | `/admin/ulaznice` | `/admin/ulaznice` | `tickets.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/ulaznice/page.tsx`; eventi/narudžbe postoje, neverifikovano | SREDNJI |
-| `/admin/ulaznice/skener` | `/admin/ulaznice/skener` | `tickets.scan` (`Redar`) | `U TOKU` | `app/admin/ulaznice/skener/page.tsx`; samo ručni unos, fali kamera QR skener (`F-RBAC-004`) | VISOK |
-| `/admin/newsletter` | `/admin/newsletter` | `newsletter.read` | `U TOKU` | `app/admin/newsletter/page.tsx`; puca za Moderatora zbog `/settings` poziva (`F-RBAC-003`) i fali `EmailLogPanel` | VISOK |
+| `/admin/ulaznice/skener` | `/admin/scan` | `admissions.scan` (`Redar`) | `VERIFIKOVANO (mock)` | `F4-5` (`5f850c7`): full-screen kiosk bez admin sidebara, kamera QR (`jsqr@1.4.0` + `BarcodeDetector`), ručni fallback, brojač i zadnjih 10 skenova (`test/f4-5-redar-scanner.test.mjs` PASS) | NISKI |
+| `/admin/newsletter` | `/admin/komunikacije` | `newsletter.read` / `newsletter.manage` | `VERIFIKOVANO (mock)` | `F4-2` (`c0f68b8`): zatvoren `F-RBAC-003` (0 HTTP 403 za Moderatora), `EmailLogPanel` (`settings.read`), CSV eksport (`test:f4-2` 4/4 PASS) | NISKI |
 | `/admin/poruke` | `/admin/poruke` | `contact.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/poruke/page.tsx`; inbox postoji, neverifikovan | NISKI |
 | `/admin/ankete` | `/admin/ankete` | `polls.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/ankete/page.tsx`; CRUD postoji, neverifikovan | NISKI |
 | `/admin/video` | `/admin/video` | `videos.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/video/page.tsx`; CRUD postoji, neverifikovan | NISKI |
 | `/admin/audio` | `/admin/audio` | `audio.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/audio/page.tsx`; CRUD postoji, neverifikovan | NISKI |
 | `/admin/korisnici` | `/admin/korisnici` | `users.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/korisnici/page.tsx`; CRUD postoji, neverifikovan | SREDNJI |
-| `/admin/uloge` | `/admin/uloge` | `roles.read` | `U TOKU` | `app/admin/uloge/page.tsx`; matrica 42 dozvole nepregledna (`F-RBAC-006`) | SREDNJI |
+| `/admin/uloge` | `/admin/korisnici?tab=roles` | `rbac.read` / `rbac.update` | `VERIFIKOVANO (mock)` | `F4-1` (`99b429b`): 6-domenska harmonika za svih 41 backend dozvola sa pretragom u `RoleEditor` (`test/f4-1-admin-dashboard.test.mjs` PASS) | NISKI |
 | `/admin/postavke` | `/admin/postavke` | `settings.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/postavke/page.tsx` (202L); fali E2E i verifikacija Monri/SMTP tabova | SREDNJI |
-| `/admin/obavijesti` | `/admin/obavijesti` | `notifications.read` | `U TOKU` | `app/admin/obavijesti/page.tsx`; fali `NotificationBell` i realtime/polling osvježavanje (`F-PAR-005`) | SREDNJI |
+| `/admin/obavijesti` | `/admin/notifications` | Auth (staff) | `VERIFIKOVANO (mock)` | `F4-0` (`74e34ad`): `NotificationBell` sa 30s BFF pollingom (`Q3`) + stranica obavijesti (`test:f4-rbac` PASS) | NISKI |
 | `/admin/aplikacija` | `/admin/aplikacija` | `app_releases.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/aplikacija/page.tsx`; upravljanje APK izdanjima postoji, neverifikovano | SREDNJI |
 | `/admin/audit` | `/admin/audit` | `audit.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/audit/page.tsx`; pregled logova postoji, neverifikovan | NISKI |
-| `/admin/profil` | `/admin/profil` | Auth (svi) | `U TOKU` | `app/admin/profil/page.tsx`; miješa staff profil sa `Član` portalom (`F-RBAC-005`) | SREDNJI |
+| `/admin/profil` | `/admin/profil` | Auth (staff) | `VERIFIKOVANO (mock)` | `F4-6`: čist staff profil; `Član` (0 admin dozvola) je blokiran iz `/admin/*` i usmjeren na `/moj-racun` (`Q4`) | NISKI |
 
 ---
 
@@ -118,7 +118,7 @@ Koriste se isključivo 5 statusa iz `AGENT.md` §8:
 |---|---|---|---|
 | `/admin/loyalty` (stavka u `admin-nav.ts`) | **`VERIFIKOVANO` (sakriveno iza `FEATURE_PREMIUM_MODULES` flaga; nije obrisano)** | Grep dokaz (`frontend/`, `frontend-next/`, `mobile/`, `backend/`) da je ruta mrtva; `proxy.ts` vraća 404 + `admin-nav.ts` `featureFlag: 'premium'` (`test/theme-and-flags.test.mjs`, `test:f1`) | Predloženo brisanje u `F8` (`P-F8-01` u `08-DECISIONS-AND-OPEN-QUESTIONS.md`). |
 | `/premium/*`, `/admin/shop` | **`VERIFIKOVANO` (sakriveno iza `FEATURE_PREMIUM_MODULES` flaga)** | `lib/feature-flags.ts`, `proxy.ts` (404 kad je flag off; 200/307 kad je on), `admin-nav.ts` (`test:f1`) | Odluka `Q1` zatvorena i verifikovana u `F1-2`. |
-| `/moj-racun` (predloženo za `Član`) | `NIJE POČETO` | Dizajnirano u `04-ROLE-PERMISSION-MATRIX.md` (`F-RBAC-005`) | Implementirati u fazi `F4` (`Q4`). |
+| `/moj-racun` (portal za `Član`, `Q4`) | **`VERIFIKOVANO (mock)` (`F4-6`)** | `app/moj-racun/page.tsx` (`noindex`), `MemberPortalClient.tsx` (QR kartica, plaćene QR ulaznice, postavke obavijesti), `proxy.ts` redirect, IDOR `403`/`404` dokaz (`test:f4-6` 6/6 PASS) | Čeka `F5` staging E2E. |
 | `/api/health` | `VERIFIKOVANO (dokaz: F0-3, test/f0-bff-security.integration.mjs 200 ok + no-store)` | `frontend-next/app/api/health/route.ts` | Spremno za Docker/Coolify healthcheck u `F7-1`. |
 
 ---

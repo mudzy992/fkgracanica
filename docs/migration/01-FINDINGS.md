@@ -2,7 +2,7 @@
 
 **Datum:** 2026-11-29  
 **Status:** `VERIFIKOVANO (dokaz: direktan pregled koda + pokrenute komande iz §4.2; ažurirano nakon F0, F1, F2 i F3)`  
-**Sažetak:** Kompletna revizija `frontend/`, `frontend-next/`, `backend/`, `mobile/` i infrastrukture po oblastima A–K iz §4.1, dopunjena nalazima iz `F1`/`F2-0b` (`F-DAT-002`, `F-SEC-012`, `F-NXT-006`, `F-TST-002`). Ukupno **50 nalaza** (**10 BLOKER**, **17 VISOKA**, **17 SREDNJA**, **6 NISKA**), od čega je **23 potpuno zatvoreno** (`11` u `F0`, `5` u `F1`, `2` u `F2`: `F-DAT-002` + BLOKER `F-PAR-001`, `5` u `F3`: `F-A-002`, `F-PAR-002`, `F-PAR-006`, `F-NXT-002`, `F-DAT-001`), `2` su završena za javne rute uz preostali browser/font korak u `F5`/`F6` (`F-NXT-003`, `F-NXT-005`), `1` je `PRIHVAĆEN RIZIK` (`F-SEC-012` / `RISK-01`), a otvoren je još samo **1 BLOKER** (`F-INF-001` u `F7`).
+**Sažetak:** Kompletna revizija `frontend/`, `frontend-next/`, `backend/`, `mobile/` i infrastrukture po oblastima A–K iz §4.1, dopunjena nalazima iz `F1`/`F2-0b` (`F-DAT-002`, `F-SEC-012`, `F-NXT-006`, `F-TST-002`). Ukupno **50 nalaza** (**10 BLOKER**, **17 VISOKA**, **17 SREDNJA**, **6 NISKA**), od čega je **32 zatvoreno (`VERIFIKOVANO (mock)`)** (`11` u `F0`, `5` u `F1`, `2` u `F2`, `5` u `F3`, **`9` u `F4`**: `F-PAR-003`, `F-PAR-004`, `F-PAR-005`, `F-RBAC-001`–`F-RBAC-006`), `2` su završena za javne rute uz preostali browser/font korak u `F5`/`F6` (`F-NXT-003`, `F-NXT-005`), `1` je `PRIHVAĆEN RIZIK` (`F-SEC-012` / `RISK-01`), a otvoren je još samo **1 BLOKER** (`F-INF-001` u `F7`). Svih 6 role dashboarda (`Administrator`, `Moderator`, `Writer`, `Komentator`, `Redar`, `Član`) završeno je bez ikakvih izmjena u `backend/`, `mobile/` i `frontend/`.
 
 ---
 
@@ -141,25 +141,25 @@
   - **Preporuka:** Zatvoreno u `F3-2`.
   - **Procjena napora:** `L` | **Zavisnosti:** `F-B-003`.
 
-- **`F-PAR-003` | VISOKA | Oblast C**
-  - **Dokaz:** `frontend-next/src/app/(public)/utakmice/uzivo/page.tsx` i `src/app/admin/utakmice/[id]/uzivo/page.tsx` nemaju aktivnu Socket.IO `/realtime` vezu ni kompletnu komentatorsku konzolu (brzi unos gola/kartona/izmjene/minute/sastava).
-  - **Uticaj na web:** Komentator ne može voditi utakmicu uživo; publika ne dobija live događaje bez ručnog refresha.
-  - **Uticaj na mobilnu:** `NEMA` (koristi postojeći `/realtime` namespace i 8 nepromijenjenih događaja).
-  - **Preporuka:** Povezati `socket.io-client` na `NEXT_PUBLIC_REALTIME_URL` (`/realtime`, javne sobe bez auth-a; za admin mutacije koristiti postojeće REST BFF rute) u `F2`/`F4`.
+- **`F-PAR-003` | VISOKA | Oblast C | `VERIFIKOVANO (mock) (F2-1 + F4-4 048570e, 2026-11-29: Matchday Live Desk, LiveMatchDesk sa ≥48px touch targetima, relativni /realtime Socket.IO reconnect/offline indikator, single-flight idempotency guard protiv duplih golova; test/f4-4-commentator-live.test.mjs PASS)`**
+  - **Dokaz:** `frontend-next/components/admin/dashboards/CommentatorDashboard.tsx`, `frontend-next/components/admin/live/LiveMatchDesk.tsx`, `frontend-next/lib/live-admin-model.ts`.
+  - **Uticaj na web:** Komentator vodi utakmicu uživo otporno na slab stadionski internet; publika i mobilna aplikacija primaju identične događaje.
+  - **Uticaj na mobilnu:** `NEMA` (koristi postojeći `/realtime` namespace i nepromijenjene DTO/događaje).
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-4`; staging WS smoke u `STAGING-CHECKLIST.md`.
   - **Procjena napora:** `M` | **Zavisnosti:** `F-PAR-001`.
 
-- **`F-PAR-004` | VISOKA | Oblast C**
-  - **Dokaz:** `frontend-next/src/app/admin/vijesti/` i `src/app/admin/stranice/` koriste obični `<textarea>` bez Tiptap WYSIWYG editora i media picker-a (u Vite-u: `RichTextEditor.tsx` sa slikama, linkovima, naslovima, YouTube-om).
-  - **Uticaj na web:** Writer i Moderator ne mogu formatirati vijesti niti ubacivati slike iz galerije.
-  - **Uticaj na mobilnu:** `NEMA`.
-  - **Preporuka:** Ugraditi Tiptap editor + integrisani media uploader/picker u fazi `F4` (`ADR-06`).
+- **`F-PAR-004` | VISOKA | Oblast C | `VERIFIKOVANO (mock) (F4-3 16d909e, 2026-11-29: @tiptap/*@3.35.0 WYSIWYG + Media Picker + sanitizeNewsHtml() + toSafeVideoEmbedUrl(); MOBILE-CRITICAL round-trip dokazan kroz stvarni mobile/src/lib/html-text.ts; 05-API-CONTRACT-INVENTORY.md §7)`**
+  - **Dokaz:** `frontend-next/components/admin/news/TiptapNewsEditor.tsx`, `frontend-next/lib/news-rich-html.ts`, `frontend-next/test/f4-3-writer-tiptap.test.mjs`.
+  - **Uticaj na web:** Writer i Moderator uređuju bogati sadržaj vijesti uz strogu sanitizaciju i umetanje medija/videa.
+  - **Uticaj na mobilnu:** `NEMA` (dokazano protiv `mobile/src/lib/html-text.ts`).
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-3`.
   - **Procjena napora:** `M` | **Zavisnosti:** `F-B-003`.
 
-- **`F-PAR-005` | SREDNJA | Oblast C**
-  - **Dokaz:** U Next adminu nedostaju `NotificationBell`, `⌘K` Command Palette, `EmailLogPanel`, masovni CSV eksporti i upload drag-and-drop progres koji postoje u Vite adminu (`frontend/src/components/admin/`).
-  - **Uticaj na web:** Smanjena produktivnost osoblja i nemogućnost uvida u status poslanih emailova/newslettera.
+- **`F-PAR-005` | SREDNJA | Oblast C | `VERIFIKOVANO (mock) (F4-0 74e34ad + F4-2 c0f68b8, 2026-11-29: NotificationBell 30s BFF polling Q3, Cmd+K AdminCommandPalette, settings.read-gated EmailLogPanel, newsletter CSV eksport)`**
+  - **Dokaz:** `frontend-next/components/admin/{NotificationBell.tsx,AdminCommandPalette.tsx}`, `components/admin/communications/EmailLogPanel.tsx`, `test:f4-rbac` + `test:f4-2` PASS.
+  - **Uticaj na web:** Osoblje ima brzu navigaciju, obavijesti, pregled poslanih emailova (Administrator) i CSV eksporte.
   - **Uticaj na mobilnu:** `NEMA`.
-  - **Preporuka:** Implementirati u sklopu admin pariteta (faza `F4`).
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-0` + `F4-2`.
   - **Procjena napora:** `M` | **Zavisnosti:** `F-RBAC-001`.
 
 - **`F-PAR-006` | SREDNJA | Oblast C | `VERIFIKOVANO (F3-1 1f33f40 + F3-2 3645be1, 2026-11-29: pravi HTTP 404 via notFound() + noindex na svih 7 dinamičkih javnih ruta + 23 otporne error/loading granice bez streaming soft-404; test:f3-not-found 7/7 PASS)`**
@@ -173,46 +173,46 @@
 
 ### Oblast D — Dashboardi po ulogama i RBAC
 
-- **`F-RBAC-001` | VISOKA | Oblast D**
-  - **Dokaz:** `backend/prisma/seed/rbac.ts` definiše **6 uloga × 42 dozvole** (`Administrator` 42, `Moderator` 27, `Writer` 5, `Komentator` 2, `Redar` 1, `Član` 0). U `frontend-next/src/app/admin/page.tsx` postoji samo generički admin ekran i parcijalni redarski pogled; Moderator, Writer, Komentator i Član nemaju namjenski dashboard (vidi `04-ROLE-PERMISSION-MATRIX.md`).
-  - **Uticaj na web:** Korisnici s ograničenim ulogama vide zbunjujuće ili prazne panele i nemaju jasne primarne akcije.
+- **`F-RBAC-001` | VISOKA | Oblast D | `VERIFIKOVANO (mock) (F4-0–F4-6, 2026-11-29: svih 6 namjenskih role dashboarda implementirano protiv stvarnih 41 backend dozvola — AdminDashboard, ModeratorDashboard, WriterDashboard, CommentatorDashboard, Redar QrScannerDesk, Član /moj-racun; 164/164 unit + test:f4-rbac + test:f4-2 + test:f4-6 PASS)`**
+  - **Dokaz:** `backend/src/rbac/rbac-seed.constants.ts` (6 uloga × 41 stvarna dozvola), `frontend-next/components/admin/dashboards/*`, `frontend-next/components/admin/ticketing/QrScannerDesk.tsx`, `frontend-next/app/moj-racun/page.tsx`.
+  - **Uticaj na web:** Svaka od 6 uloga ima fokusiran, čist radni ekran bez suvišnih opcija i sirovih permission ključeva.
   - **Uticaj na mobilnu:** `NEMA`.
-  - **Preporuka:** Refaktorisati svih 6 dashboarda po ulogama (1 uloga = 1 segment u fazi `F4`, detaljan dizajn u `04-ROLE-PERMISSION-MATRIX.md`).
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-0`–`F4-6`; real-browser E2E u `F5`.
   - **Procjena napora:** `L` | **Zavisnosti:** `F-SEC-004`, `F-RBAC-002`.
 
-- **`F-RBAC-002` | VISOKA | Oblast D**
-  - **Dokaz:** `frontend-next/src/components/admin/AdminLayout.tsx` — ako `/api/auth/me` zakaže ili vrati grešku, layout ne blokira prikaz djece (**fail-open**), te navigacija ne filtrira sve stavke po `permissions` iz `user.role.permissions`.
-  - **Uticaj na web:** Korisnik vidi akcije koje backend odbija sa `403`, ili privremeno vidi admin okvir bez validirane sesije.
+- **`F-RBAC-002` | VISOKA | Oblast D | `VERIFIKOVANO (mock) (F4-0 74e34ad, 2026-11-29: fail-closed AdminLayout + evaluateAdminAccess() + mid-session 403/401/focus/multi-tab sync ADR-08 + 6×41 dokaz u test:f4-rbac-matrix & test:f4-rbac)`**
+  - **Dokaz:** `frontend-next/components/admin/AdminLayout.tsx`, `frontend-next/lib/{rbac.ts,auth.tsx,auth-sync.ts}`, `frontend-next/test/{f4-rbac-matrix.test.mjs,f4-rbac-shell.integration.mjs}`.
+  - **Uticaj na web:** Pad `/auth/me`, istek sesije ili nepoznata `/admin/*` ruta uvijek su fail-closed blokirani.
   - **Uticaj na mobilnu:** `NEMA`.
-  - **Preporuka:** Uvesti server-side `requireAuth()` / `requirePermission()` gate + fail-closed `AdminLayout` i centralnu RBAC mapu dozvola.
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-0`.
   - **Procjena napora:** `M` | **Zavisnosti:** `F-SEC-004`.
 
-- **`F-RBAC-003` | VISOKA | Oblast D**
-  - **Dokaz:** `backend/src/newsletter/newsletter.controller.ts` zahtijeva `newsletter.*` (koje Moderator ima), ali Next stranica `frontend-next/src/app/admin/newsletter/page.tsx` poziva i `/settings` koji zahtijeva `settings.read` (koju ima samo Administrator) → **403 za Moderatora**.
-  - **Uticaj na web:** Moderator ne može koristiti newsletter modul iako ima backend dozvolu.
+- **`F-RBAC-003` | VISOKA | Oblast D | `VERIFIKOVANO (mock) (F4-2 c0f68b8, 2026-11-29: uklonjena ovisnost o settings.read za slanje newslettera; Moderator ima 0 HTTP 403 i 0 poziva na /settings/private i /email-log; test:f4-2 4/4 PASS)`**
+  - **Dokaz:** `frontend-next/lib/communications-admin-model.ts`, `frontend-next/components/admin/communications/{CommunicationsAdmin.tsx,NewsletterTabs.tsx,EmailLogPanel.tsx}`, `frontend-next/test/f4-2-moderator.integration.mjs`.
+  - **Uticaj na web:** Moderator koristi newsletter modul bez grešaka; `EmailLogPanel` ostaje samo za uloge sa `settings.read`.
   - **Uticaj na mobilnu:** `NEMA`.
-  - **Preporuka:** Ukloniti poziv na `/settings` za korisnike bez `settings.read` (ili koristiti javni `/settings/public` gdje je dovoljno).
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-2`.
   - **Procjena napora:** `S` | **Zavisnosti:** `F-RBAC-002`.
 
-- **`F-RBAC-004` | SREDNJA | Oblast D**
-  - **Dokaz:** `frontend-next/src/app/admin/ulaznice/skener/page.tsx` za ulogu `Redar` (`tickets.scan`) ima samo ručni unos koda bez kamera QR skenera (`html5-qrcode` / `BarcodeDetector` kao u Vite-u) i bez audio/haptic potvrde na terenu.
-  - **Uticaj na web:** Redari na ulazu stadiona ne mogu brzo skenirati karte telefonom.
+- **`F-RBAC-004` | SREDNJA | Oblast D | `VERIFIKOVANO (mock) (F4-5 5f850c7, 2026-11-29: Redar full-screen kiosk bez admin sidebara, kamera QR skener getUserMedia + BarcodeDetector/jsqr@1.4.0, ručni fallback, brojač, zadnjih 10 skenova, HTTPS zahtjev u 07-CUTOVER-AND-ROLLBACK.md)`**
+  - **Dokaz:** `frontend-next/components/admin/ticketing/QrScannerDesk.tsx`, `frontend-next/lib/ticket-scanner-model.ts`, `frontend-next/test/f4-5-redar-scanner.test.mjs`.
+  - **Uticaj na web:** Redari skeniraju karte telefonom u full-screen režimu sa jasnim zelenim/crvenim statusom i fallbackom.
   - **Uticaj na mobilnu:** `NEMA`.
-  - **Preporuka:** Implementirati kamera QR skener + fallback ručni unos + jasni zeleni/crveni status ekran (`ADR-06`).
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-5`; provjera fizičke kamere preko HTTPS-a u `STAGING-CHECKLIST.md`.
   - **Procjena napora:** `M` | **Zavisnosti:** `F-RBAC-001`.
 
-- **`F-RBAC-005` | SREDNJA | Oblast D**
-  - **Dokaz:** Uloga `Član` (0 admin dozvola) nakon prijave biva usmjerena u `/admin` umjesto u čist članski portal (`/moj-racun`) sa digitalnom članskom karticom, kupljenim ulaznicama i postavkama profila.
-  - **Uticaj na web:** Zbunjuje članove i miješa navijački portal sa administratorskim sučeljem.
+- **`F-RBAC-005` | SREDNJA | Oblast D | `VERIFIKOVANO (mock) (F4-6, 2026-11-29: odvojeni portal /moj-racun Q4, digitalna QR kartica, plaćene QR ulaznice, postavke obavijesti, auto-redirect iz /prijava i /admin, IDOR 403/404 dokaz u test:f4-6 6/6 PASS)`**
+  - **Dokaz:** `frontend-next/app/moj-racun/page.tsx`, `frontend-next/components/member/{MemberPortalClient.tsx,QrCodeImage.tsx}`, `frontend-next/lib/member-portal-model.ts`, `frontend-next/app/prijava/PrijavaClient.tsx`, `frontend-next/proxy.ts`, `frontend-next/test/{f4-6-member-portal.test.mjs,f4-6-member-idor.integration.mjs}`.
+  - **Uticaj na web:** Član ima čist navijački portal `/moj-racun` i nikada ne ulazi u `/admin`.
   - **Uticaj na mobilnu:** `NEMA`.
-  - **Preporuka:** Usmjeriti `Član` ulogu na `/moj-racun` (uz redirect iz `/admin` za 0-permission korisnike; potvrda `Q4`).
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-6`.
   - **Procjena napora:** `M` | **Zavisnosti:** `F-RBAC-001`.
 
-- **`F-RBAC-006` | NISKA | Oblast D**
-  - **Dokaz:** `frontend-next/src/app/admin/uloge/` i `src/app/admin/korisnici/` ne prikazuju jasno matricu 42 dozvole grupisane po domenama.
-  - **Uticaj na web:** Otežana administracija uloga.
+- **`F-RBAC-006` | NISKA | Oblast D | `VERIFIKOVANO (mock) (F4-1 99b429b, 2026-11-29: 6-domenska harmonika za svih 41 backend dozvola sa pretragom i grupnim prekidačima u RoleEditor; test/f4-1-admin-dashboard.test.mjs PASS)`**
+  - **Dokaz:** `frontend-next/lib/users-admin-model.ts` (`groupPermissionsByDomain`), `frontend-next/components/admin/users/UserAdminEditors.tsx`.
+  - **Uticaj na web:** Brza i pregledna administracija uloga i dozvola.
   - **Uticaj na mobilnu:** `NEMA`.
-  - **Preporuka:** Grupisati dozvole po modulima uz pretragu u fazi `F4`.
+  - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-1`.
   - **Procjena napora:** `S` | **Zavisnosti:** `F-RBAC-001`.
 
 ---

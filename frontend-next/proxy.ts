@@ -3,6 +3,7 @@ import { isPremiumFeaturePath, isPremiumModulesEnabled } from './lib/feature-fla
 
 const PUBLIC_ADMIN_PATHS = ['/prijava', '/admin/login'];
 const ADMIN_PREFIX = '/admin';
+const MEMBER_PORTAL_PREFIX = '/moj-racun';
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -19,9 +20,11 @@ export function proxy(request: NextRequest) {
   }
 
   const isAdmin = pathname.startsWith(ADMIN_PREFIX);
+  const isMemberPortal =
+    pathname === MEMBER_PORTAL_PREFIX || pathname.startsWith(`${MEMBER_PORTAL_PREFIX}/`);
   const isPublicAdmin = PUBLIC_ADMIN_PATHS.some((p) => pathname.startsWith(p));
 
-  if (!isAdmin || isPublicAdmin) return NextResponse.next();
+  if ((!isAdmin && !isMemberPortal) || isPublicAdmin) return NextResponse.next();
 
   // Allow pass-through when either access token (15m) or refresh token (7d) is present;
   // expired access tokens are silently rotated on the first BFF request.
@@ -36,5 +39,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/premium', '/premium/:path*'],
+  matcher: ['/admin/:path*', '/moj-racun', '/moj-racun/:path*', '/premium', '/premium/:path*'],
 };

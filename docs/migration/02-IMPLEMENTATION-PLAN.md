@@ -159,13 +159,11 @@
 - **Dokaz:** `Redar` ulazi direktno na `/admin/scan` u full-screen kiosk režimu bez admin sidebara, bez `⌘K` i bez polling zvonca; kamera QR skener (`getUserMedia` + `BarcodeDetector` sa `jsqr` fallbackom + cooldown dedupe), ručni fallback unos, visoko-kontrastni zeleni/crveni baner (`VALID`, `ALREADY_USED`, `INVALID`, `NETWORK_ERROR`), brojač sesije i zadnjih 10 skeniranja; HTTPS zahtjev dokumentovan u `07-CUTOVER-AND-ROLLBACK.md` (uz `Permissions-Policy: camera=(self)` u `next.config.mjs`); `161/161` unit testova PASS.
 - **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno (koristi postojeće `POST /ticketing/validate` i `POST /ticketing/inspect`).
 
-### `F4-6` — Segment 6: Portal za `Član` (`/moj-racun`) i preusmjerenje iz `/admin`
+### `F4-6` — Segment 6: Portal za `Član` (`/moj-racun`) i preusmjerenje iz `/admin` — `VERIFIKOVANO (mock)`
 - **Povezani nalazi:** `F-RBAC-001`, `F-RBAC-005`
-- **Tačni fajlovi/moduli:** `frontend-next/src/app/(public)/moj-racun/page.tsx`, `src/components/member/*`, `src/app/(public)/prijava/page.tsx`, `src/app/admin/layout.tsx`
-- **Kriterij prihvatanja:** Korisnik sa 0 admin dozvola nakon prijave ide na `/moj-racun` (`Q4`) i ne može ući u `/admin`; vidi digitalnu člansku karticu, kupljene ulaznice sa QR kodom i postavke profila/lozinke.
-- **Potrebni testovi:** Test redirecta za `Član` na `/prijava` i `/admin`, prikaz kartice i QR ulaznica.
-- **Mobile-safety provjera:** `DA` — čita isključivo postojeće `/api/v1/auth/me`, `/membership/my`, `/tickets/my`.
-- **Napor:** `M` | **Rollback:** `git revert <commit>`.
+- **Tačni fajlovi/moduli:** `frontend-next/app/moj-racun/page.tsx`, `frontend-next/components/member/{MemberPortalClient.tsx,QrCodeImage.tsx}`, `frontend-next/lib/member-portal-model.ts`, `frontend-next/app/prijava/PrijavaClient.tsx`, `frontend-next/proxy.ts`, `frontend-next/app/admin/profil/page.tsx`, `frontend-next/test/{f4-6-member-portal.test.mjs,f4-6-member-idor.integration.mjs}`, `docs/migration/STAGING-CHECKLIST.md`.
+- **Dokaz:** `Član` (0 admin dozvola) nakon prijave sa `/prijava` (čak i sa `?next=/admin*`) ulazi direktno na `/moj-racun` (`Q4`), ne može ući u `/admin`, vidi digitalnu QR člansku karticu (`GET /membership/me`), plaćene QR ulaznice (`GET /ticketing/orders` uz strogo zaključavanje QR-a za neplaćene) i postavke obavijesti (`PATCH /auth/preferences`); IDOR dokaz (`test:f4-6` 6/6 PASS) potvrđuje `403`/`404` pri pokušaju pristupa tuđem `orderId` ili admin endpointima; `164/164` unit testova PASS.
+- **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
 ---
 
