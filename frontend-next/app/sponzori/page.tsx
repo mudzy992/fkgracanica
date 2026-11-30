@@ -1,15 +1,17 @@
-import { publicMetadata } from '@/lib/public-metadata';
+import Image from 'next/image';
+import { staticPublicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { groupSponsorsByTier, SPONSOR_TIER_META } from '../../lib/sponsor-tiers';
 import { PublicText } from '../../components/public/PublicText';
-import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
 
-export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Sponzori', en: 'FK Gračanica — Sponsors' }, { bs: 'Sponzori i partneri FK Gračanica', en: 'FK Gračanica sponsors and partners' });
-}
+export const metadata = staticPublicMetadata(
+  { bs: 'FK Gračanica — Sponzori', en: 'FK Gračanica — Sponsors' },
+  { bs: 'Sponzori i partneri FK Gračanica', en: 'FK Gračanica sponsors and partners' },
+  { alternates: { canonical: '/sponzori' } },
+);
 
 type Sponsor = {
   id: string;
@@ -34,8 +36,8 @@ async function getSponsors(): Promise<Sponsor[]> {
 }
 
 export default async function SponzoriPage() {
-  const [sponsorsData, language] = await Promise.all([getSponsors(), getRequestPublicLanguage()]);
-  const sponsors = localizeCmsValue(sponsorsData, language) as Sponsor[];
+  const sponsorsData = await getSponsors();
+  const sponsors = localizeCmsValue(sponsorsData, 'bs') as Sponsor[];
   const groups = groupSponsorsByTier(sponsors);
 
   if (!groups.length) {
@@ -75,18 +77,18 @@ export default async function SponzoriPage() {
                   const content = (
                     <div className="glass-premium flex h-full flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-6 text-center">
                       {logo ? (
-                                      <img src={logo} alt={s.name} className="h-16 object-contain" />
+                        <Image src={logo} alt={s.name} width={160} height={64} className="h-16 w-auto object-contain" />
                       ) : (
                         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/20 text-primary-light">
                           {s.name[0]}
                         </div>
                       )}
-                      <p className="font-semibold text-white">{s.name}</p>
+                      <p className="font-semibold text-text">{s.name}</p>
                       <p className="text-xs uppercase tracking-wider text-text-muted">{s.tier}</p>
                     </div>
                   );
-                  return s.url ? (
-                    <a key={s.id} href={s.url} target="_blank" rel="noreferrer" className="block">
+                  return s.url && /^https?:\/\//i.test(s.url) ? (
+                    <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" className="block">
                       {content}
                     </a>
                   ) : (

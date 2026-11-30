@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
 import { SafeCmsHtml } from '../../../lib/safe-cms-html';
 import { PublicText } from '../../../components/public/PublicText';
@@ -34,8 +36,31 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const g = await getGallery(slug);
-  if (!g) return { title: (await getRequestPublicLanguage()) === 'en' ? 'Gallery — FK Gračanica' : 'Galerija — FK Gračanica' };
-  return { title: g.title, description: g.description ?? undefined };
+  if (!g) {
+    return {
+      title: (await getRequestPublicLanguage()) === 'en' ? 'Album not found — FK Gračanica' : 'Album nije pronađen — FK Gračanica',
+      robots: { index: false, follow: true },
+    };
+  }
+  const canonical = `/galerija/${encodeURIComponent(g.slug)}`;
+  return {
+    title: g.title,
+    description: g.description ?? undefined,
+    alternates: { canonical },
+    openGraph: {
+      type: 'website',
+      locale: 'bs_BA',
+      siteName: 'FK Gračanica',
+      url: canonical,
+      title: g.title,
+      description: g.description ?? undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: g.title,
+      description: g.description ?? undefined,
+    },
+  };
 }
 
 export default async function GalleryDetailPage({
@@ -46,34 +71,26 @@ export default async function GalleryDetailPage({
   const { slug } = await params;
   const data = await getGallery(slug);
 
-  if (!data) {
-    return (
-      <main className="min-h-screen bg-background p-12 text-center text-text">
-        <h1 className="font-display text-h1 font-bold"><PublicText bs="Album nije pronađen" en="Album not found" /></h1>
-        <p className="mt-4 text-text-muted"><PublicText bs="Traženi album nije dostupan." en="The requested album is not available." /></p>
-        <Link href="/galerija" className="mt-6 inline-block text-primary-light">
-          ← <PublicText bs="Nazad na galeriju" en="Back to gallery" />
-        </Link>
-      </main>
-    );
-  }
+  if (!data) notFound();
 
   const photos = data.photos ?? [];
   const cover = photos[0]?.path;
 
+  const coverUrl = cover ? mediaUrl(cover, 'medium') : undefined;
+
   return (
-    <div className="min-h-screen bg-background pb-16 text-text">
+    <main className="min-h-screen bg-background pb-16 text-text">
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
-        {cover ? (
-          <img src={mediaUrl(cover, 'medium') ?? ''} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
+        {coverUrl ? (
+          <Image src={coverUrl} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
         <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <Link href="/galerija" className="mb-4 inline-block text-xs text-white/60">
+          <Link href="/galerija" className="mb-4 inline-block text-xs text-text-muted hover:text-text">
             ← <PublicText bs="Galerija" en="Gallery" />
           </Link>
-          <h1 className="font-display text-display font-bold text-white">{data.title}</h1>
-          <p className="mt-2 text-sm text-white/60">{photos.length} <PublicText bs="fotografija" en="photos" /></p>
+          <h1 className="font-display text-display font-bold text-text">{data.title}</h1>
+          <p className="mt-2 text-sm text-text-muted">{photos.length} <PublicText bs="fotografija" en="photos" /></p>
         </div>
       </div>
 
@@ -89,12 +106,14 @@ export default async function GalleryDetailPage({
             {photos.map((p) => {
               const url = mediaUrl(p.path, 'medium');
               return (
-                <div key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
+                <figure key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
                   {url ? (
-                              <img src={url} alt={p.caption ?? ''} className="h-64 w-full object-cover" />
+                    <div className="relative h-64 w-full">
+                      <Image src={url} alt={p.caption ?? ''} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+                    </div>
                   ) : null}
-                  {p.caption ? <p className="p-3 text-xs text-text-muted">{p.caption}</p> : null}
-                </div>
+                  {p.caption ? <figcaption className="p-3 text-xs text-text-muted">{p.caption}</figcaption> : null}
+                </figure>
               );
             })}
           </div>
@@ -103,6 +122,6 @@ export default async function GalleryDetailPage({
         )}
 
       </div>
-    </div>
+    </main>
   );
 }

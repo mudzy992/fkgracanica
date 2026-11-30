@@ -1,0 +1,458 @@
+# 01 — Nalazi revizije (Faza 3 — Oblasti A–K)
+
+**Datum:** 2026-11-29  
+**Status:** `VERIFIKOVANO (dokaz: direktan pregled koda + pokrenute komande iz §4.2; ažurirano nakon F0, F1, F2 i F3)`  
+**Sažetak:** Kompletna revizija `frontend/`, `frontend-next/`, `backend/`, `mobile/` i infrastrukture po oblastima A–K iz §4.1, dopunjena nalazima iz `F1`/`F2-0b` (`F-DAT-002`, `F-SEC-012`, `F-NXT-006`, `F-TST-002`). Ukupno **50 nalaza** (**10 BLOKER**, **17 VISOKA**, **17 SREDNJA**, **6 NISKA**), od čega je **23 potpuno zatvoreno** (`11` u `F0`, `5` u `F1`, `2` u `F2`: `F-DAT-002` + BLOKER `F-PAR-001`, `5` u `F3`: `F-A-002`, `F-PAR-002`, `F-PAR-006`, `F-NXT-002`, `F-DAT-001`), `2` su završena za javne rute uz preostali browser/font korak u `F5`/`F6` (`F-NXT-003`, `F-NXT-005`), `1` je `PRIHVAĆEN RIZIK` (`F-SEC-012` / `RISK-01`), a otvoren je još samo **1 BLOKER** (`F-INF-001` u `F7`).
+
+---
+
+## 1. Sažetak nalaza po težini i oblasti
+
+| Oblast | Opis | BLOKER | VISOKA | SREDNJA | NISKA | Ukupno |
+|---|---|---|---|---|---|---|
+| **A** | Vite aplikacija (`frontend/`) — baseline referenca | 0 | 1 | 1 | 1 | **3** |
+| **B** | Next aplikacija (`frontend-next/`) — kvalitet i ljuske | 1 | 3 | 1 | 0 | **5** |
+| **C** | Paritet javnih i admin ruta i tokova | 1 | 3 | 2 | 0 | **6** |
+| **D** | Dashboardi po ulogama i RBAC usklađenost | 0 | 3 | 2 | 1 | **6** |
+| **E** | API ugovor i mobilna zavisnost | 0 | 1 | 1 | 1 | **3** |
+| **F** | Auth, BFF i sigurnost | 7 | 2 | 2 | 1 | **12** |
+| **G** | Next.js kvalitet, caching, SEO, PWA, a11y | 0 | 2 | 3 | 1 | **6** |
+| **H** | Infrastruktura, Docker, Coolify i CI | 1 | 1 | 1 | 0 | **3** |
+| **I** | Testovi i E2E pokrivenost | 0 | 1 | 1 | 0 | **2** |
+| **J** | Podaci, CMS sadržaj, uploadi i redirecti | 0 | 0 | 2 | 0 | **2** |
+| **K** | Dug u dokumentaciji i standardima | 0 | 0 | 1 | 1 | **2** |
+| **UKUPNO** | | **10** | **17** | **17** | **6** | **50** |
+
+## 2. Top 10 rizika (prioritet za implementaciju)
+
+1. **`F-SEC-001` (BLOKER):** BFF ne prosljeđuje `X-Forwarded-For` → svi web korisnici dijele jedan IP u NestJS throttleru (`100 req/60s`).
+2. **`F-SEC-002` (BLOKER):** BFF stavlja `Cache-Control: no-store` na `/uploads/files/*` dok `PublicShell` na svakoj javnoj stranici radi 4 API poziva → rušenje pod opterećenjem.
+3. **`F-SEC-003` (BLOKER):** BFF 401 refresh-retry ponovo čita već potrošen `req.body` na `POST`/`PUT`/`PATCH` → `502` / `TypeError` pri isteku 15-minutnog access tokena.
+4. **`F-SEC-004` (BLOKER):** `proxy.ts` provjerava samo `fk_access_token`, ignoriše `fk_refresh_token` → korisnici bivaju izbačeni na `/prijava` svakih 15 minuta.
+5. **`F-SEC-005` (BLOKER):** Open redirect u `/prijava?next=` (prihvata `//evil.tld`) + nevalidiran `<iframe src>` u `/vijesti/[slug]` (`F-SEC-006`).
+6. **`F-SEC-007` (BLOKER):** BFF `/api/backend/[...path]` dopušta direktne pozive na `/auth/login` i `/auth/refresh` (izlaže refresh token u JSON body-ju klijentu) + `/aplikacija` generiše interni `http://backend:3000/...` APK link (`F-B-001`).
+7. **`F-INF-001` (BLOKER):** `frontend-next/` nema `Dockerfile`, `docker-compose.yml` gradi Vite, a CI je vezan za zastarjelu granu.
+8. **`F-PAR-001` (BLOKER):** 3 ključne javne rute (`/utakmice/[id]`, `/clanstvo`, `/ulaznice`) su statične ljuske bez Monri checkouta, sastava, tajmlajna i live praćenja.
+9. **`F-B-002` (VISOKA):** 23 fajla u `frontend-next/` su nečitljivo code-golfana (do 8.697 znakova/linija), `SafeCmsHtml` briše `<img>` i YouTube `<iframe>`, a root `layout.tsx` zove `cookies()` i gasi ISR na svih 56 ruta (`F-NXT-001`).
+10. **`F-RBAC-001` (VISOKA):** 4 od 6 uloga (Moderator, Writer, Komentator, Član) nemaju namjenski dashboard, `AdminLayout` je fail-open pri padu `/auth/me`, a Moderator je blokiran od newslettera bez `settings.read`.
+
+---
+
+## 3. Verifikacijske komande izvršene u Fazi 3 (§4.2)
+
+| Komanda | Rezultat | Stvarni izlaz / dokaz |
+|---|---|---|
+| `npm ci --legacy-peer-deps --no-audit --no-fund` | **PASS** | `1832` paketa instalirano za 47s (warning: `geoip-lite@2.0.3` engine `>=24`, aktuelan Node `22.22.3`). |
+| `npm --prefix frontend-next run lint` | **PASS** | 0 grešaka, 0 upozorenja. |
+| `npm --prefix frontend-next run typecheck` | **PASS** | `tsc --noEmit` 0 grešaka (privremeni `tsconfig.tsbuildinfo` naknadno obrisan). |
+| `npm --prefix frontend-next run build` | **PASS** | Next.js `16.4.6` standalone build; **56/56 ruta označeno `ƒ` (Dynamic)** — 0 statičkih/ISR ruta. |
+| `npm --prefix frontend-next run test` | **PASS** | 30/30 node unit + HTTP BFF integracijskih testova prošlo (napomena: `parity` test broji samo postojanje fajlova). |
+| `npm --prefix frontend-next run test:e2e` | **BLOKIRANO** | Playwright Chromium nije instaliran u sandboxu, a izlazna mreža dozvoljava samo github/npm/pypi. |
+| `npm --prefix frontend run lint && build` | **PASS** | Vite `8.0.5` build prošao; `bundle-budget` PASS. |
+| `npm --prefix frontend run test` (uzorak 10 fajlova) | **PASS** | Vitest radi uredno (puni suite od 765 testova nije cijeli pokretan radi vremena). |
+| `npm --prefix backend test` | **DJELIMIČNO (61/84 PASS)** | 23 suita pala jer nema generisanog Prisma klijenta / DB / Redis servisa (`prisma generate` traži download engine binarnog fajla sa blokiranog hosta). |
+| `npm --prefix backend run test:e2e` | **BLOKIRANO** | Nema PostgreSQL i Redis instanci u sandboxu. |
+| `npm audit --json` | **IZVRŠENO (41 ranjivost)** | 0 critical, **13 high**, **28 moderate** (većina tranzitivne u Vite/Nest/Expo/ESLint lancu; Next.js `16.4.6` bez poznatih critical). |
+
+---
+
+## 4. Detaljni nalazi po oblastima A–K
+
+### Oblast A — Inventar Vite aplikacije (`frontend/`)
+
+- **`F-A-001` | VISOKA | Oblast A**
+  - **Dokaz:** `frontend/src/App.tsx`, `frontend/src/pages/` (27 javnih + 43 admin ruta = 70 ruta), `frontend/src/hooks/useLiveMatchSocket.ts`, `frontend/server/og-server.mjs`.
+  - **Uticaj na web:** Vite sadrži referentne tokove koji još nedostaju u Next-u: Monri članstvo/ulaznice, live Socket.IO centar, Tiptap WYSIWYG, QR skener redara, `NotificationBell`, `⌘K` Command Palette, `EmailLogPanel`, `ErrorBoundary`.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Koristiti `frontend/` kao jedinu referentnu specifikaciju za paritet kroz faze `F2`–`F4` (`03-ROUTE-PARITY-MATRIX.md`).
+  - **Procjena napora:** `L` | **Zavisnosti:** —.
+
+- **`F-A-002` | SREDNJA | Oblast A | `VERIFIKOVANO (F3-3 7d76f85, 2026-11-29: metadataBase + canonical + OG bs_BA + Twitter summary_large_image + JSON-LD SportsOrganization/Article; test:f3-seo PASS)`**
+  - **Dokaz:** `frontend-next/app/layout.tsx`, `lib/public-metadata.ts`, `lib/seo-json-ld.ts`, sve statičke i dinamičke javne rute (`/`, `/vijesti/[slug]`, `/galerija/[slug]`, `/igrac/[id]`, `/klub/[slug]`, `/utakmice/[id]`, `/live/[id]`, `/p/[slug]` i 14 statičkih javnih ruta).
+  - **Uticaj na web:** Pun SSR `<head>` paritet (i unapređenje u odnosu na Vite klijentski `Seo.tsx` + `og-server.mjs`).
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno u `F3-3`.
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-NXT-002`.
+
+- **`F-A-003` | NISKA | Oblast A**
+  - **Dokaz:** `frontend/package.json` (`react-router-dom`, `vite`, `@tiptap/*`, `socket.io-client`, `recharts`, `html5-qrcode`, `lucide-react`, 765 unit + 26 Playwright specova).
+  - **Uticaj na web:** Vite ostaje u repozitoriju kao fallback sve do post-cutover faze `F9`.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Ne brisati `frontend/` dok ne prođe 14-dnevni period stabilnosti u produkciji (`07-CUTOVER-AND-ROLLBACK.md`).
+  - **Procjena napora:** `S` | **Zavisnosti:** `F8`.
+
+---
+
+### Oblast B — Inventar Next aplikacije (`frontend-next/`)
+
+- **`F-B-001` | BLOKER | Oblast B | `VERIFIKOVANO (F0-2, 2026-11-29: test/f0-bff-security.integration.mjs RED leaked INTERNAL_API_URL -> GREEN relative /api/backend APK link + binary stream)`**
+  - **Dokaz:** `frontend-next/src/app/(public)/aplikacija/page.tsx` generiše download URL za APK koristeći `INTERNAL_API_URL` (`http://backend:3000/api/v1/app-releases/latest/download`), koji je nedostižan iz korisničkog browsera.
+  - **Uticaj na web:** Klik na preuzimanje Android APK-a puca kod svakog korisnika u produkciji.
+  - **Uticaj na mobilnu:** `NEMA` (backend ruta `/api/v1/app-releases/latest/download` ostaje netaknuta).
+  - **Preporuka:** Servirati link preko javnog relativnog proxyja `/api/backend/app-releases/latest/download` ili javnog origin-a sa stream passthrough-om.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-SEC-002`.
+
+- **`F-B-002` | VISOKA | Oblast B | `VERIFIKOVANO (F1-1a 67ad111 + F1-1b a963fb5, 2026-11-29: Prettier format 23 fajla 1880L->15598L sa identičnom build rutom + modularizacija 10 najvećih fajlova u 32 čista modula; lint/typecheck/build/103 unit + 4 HTTP suita PASS)`**
+  - **Dokaz:** 23 code-golfed fajla u `frontend-next/` (do 8.697 znakova/linija) dekodirana bez izmjene logike u `67ad111` (`BUILD_ROUTES_IDENTICAL=YES`; otkriven i usklađen whitespace-osjetljivi regex u `test/route-parity.test.mjs`), zatim razbijena u modularne komponente u `a963fb5` (`components/admin/{competitions,clubs,media,cms,ticketing,users,news,communications,membership}/*`, `components/public/cms/*`).
+  - **Uticaj na web:** Čitljiv, održiv kod sa identičnim ponašanjem.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno u `F1-1`.
+  - **Procjena napora:** `M` | **Zavisnosti:** —.
+
+- **`F-B-003` | VISOKA | Oblast B | `VERIFIKOVANO (F1-2, 2026-11-29: lib/parse-safe-cms-html.ts + lib/safe-cms-html.tsx + lib/video-embed.mjs; test/safe-cms-html.test.mjs RED 0!==2 -> GREEN 5/5 PASS)`**
+  - **Dokaz:** `SafeCmsHtml` sada dozvoljava sigurne HTTPS i relativne `<img>` (blokira `http://`, `javascript:`, `data:`, `//`, `onerror`) i HTTPS YouTube/Vimeo `<iframe>` normalizovane preko `toSafeVideoEmbedUrl()` (`youtube-nocookie.com/embed/*`, `player.vimeo.com/video/*`) uz obavezan `sandbox="allow-scripts allow-same-origin allow-presentation"`; nesigurni/srcdoc iframe-ovi i njihov unutrašnji sadržaj se u potpunosti odbacuju.
+  - **Uticaj na web:** CMS sadržaj sa slikama i YouTube/Vimeo videima radi sigurno bez XSS rizika.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno u `F1-2`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-SEC-006`.
+
+- **`F-B-004` | VISOKA | Oblast B | `VERIFIKOVANO (F1-2, 2026-11-29: uklonjeni dokazani dev artefakti iz AdminLayout, /admin/scan, /admin/shop, /admin/stanje; /admin/loyalty stavljen iza feature-flaga bez brisanja uz prijedlog uklanjanja u F8)`**
+  - **Dokaz:** Uklonjeni dokazani dev/prompt tekstovi (`P-DASH-05 · S-relaxed · premium`, `P-PREMIUM-05`, `fallback mock ako DB prazan`, `ISR off · stale 30s`, `Migracija na Next.js · dashboardi po rolama`, `JSON.stringify` dump u `/admin/scan`). Grep dokazom across `frontend/`, `frontend-next/`, `mobile/`, `backend/` potvrđeno da je `/admin/loyalty` mrtav link (backend `LoyaltyController` nudi samo korisničke rute `tiers`/`points`/`earn`, 0 admin ruta); stavljen iza `FEATURE_PREMIUM_MODULES` flaga (`proxy.ts` 404 + `admin-nav.ts` `featureFlag: 'premium'`) bez brisanja, sa prijedlogom brisanja u `F8` (`08-DECISIONS-AND-OPEN-QUESTIONS.md`). Role-based reorganizacija navigacije ostaje u `F4`.
+  - **Uticaj na web:** Čist produkcijski admin UI bez dev artefakata i bez 404 linka u navigaciji.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno za `F1-2`; puni role-based shell slijedi u `F4`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-B-002`.
+
+- **`F-B-005` | SREDNJA | Oblast B | `VERIFIKOVANO (F1-2, 2026-11-29: lib/feature-flags.ts + proxy.ts + admin-nav.ts; test/theme-and-flags.test.mjs & test:f1 404 off / 200+307 on PASS)`**
+  - **Dokaz:** `/premium/*`, `/admin/shop` i `/admin/loyalty` sakriveni iza runtime feature-flaga `FEATURE_PREMIUM_MODULES` / `NEXT_PUBLIC_FEATURE_PREMIUM_MODULES` (default `false` -> HTTP `404` u `proxy.ts` i skriveno u `AdminLayout` navigaciji; kod i backend rute netaknuti).
+  - **Uticaj na web:** Scope migracije čist tokom prelaska po odluci `Q1`.
+  - **Uticaj na mobilnu:** `NEMA` (backend `/shop/*` i `/loyalty/*` rute 100% netaknute).
+  - **Preporuka:** Zatvoreno u `F1-2` po odluci `Q1`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `Q1`.
+
+---
+
+### Oblast C — Paritet ruta i tokova
+
+- **`F-PAR-001` | BLOKER | Oblast C | `VERIFIKOVANO (F2-1 + F2-2 + F2-3, 2026-11-29: /utakmice/[id], /clanstvo, /ulaznice + /placanje/monri puni Vite paritet, Socket.IO /realtime relativni path, Monri idempotencija, QR 128-bit entropija i cross-user 404 autorizacija; 131/131 unit + test:f2-match + test:f2-membership + test:f2-ticketing PASS; 0 backend/mobile izmjena)`**
+  - **Dokaz:**
+    - **`F2-1` (`70c331f`):** `app/utakmice/[id]/{page.tsx,MatchCenterClient.tsx,MatchCenterSections.tsx}`, `lib/{live-realtime.ts,match-center.ts,live-match.ts}`, `app/live/[id]/useLiveMatchRealtime.ts` — Score Hero, live sat, penali, sigurni YouTube/Vimeo highlights (`toSafeVideoEmbedUrl`), postave, timska i igračka statistika, događaji + komentari uživo (`match:comment`), povezane vijesti, `live.approve`/`live.manage` kontrole, Socket.IO `/realtime` na relativnom pathu bez BFF proxyja (`Q5`).
+    - **`F2-2` (`c47c925`):** `app/clanstvo/{page.tsx,MembershipClient.tsx,MembershipCardView.tsx}`, `lib/{payment-return.ts,membership-public.ts}`, `components/public/QrCodeImage.tsx`, `app/placanje/monri/MonriBridgeClient.tsx` — online učlanjenje + `httpOnly` login, Monri checkout bez klijentskog iznosa/valute, potvrda isključivo sa servera (`/payments/membership/confirm-session`), digitalna QR kartica, double-submit/refresh idempotencija, cancel/failure/expired-session (401) testovi.
+    - **`F2-3`:** `app/ulaznice/{page.tsx,TicketsClient.tsx,TicketOrderList.tsx}`, `lib/ticketing-public.ts` — rezervacija/kupovina bez klijentske cijene, Monri checkout + sezonske karte, QR ulaznica isključivo za `PAID_AT_BOX_OFFICE`, 128-bit entropija QR koda (`ticket_<32 hex>`) i dokazano `404` odbijanje tuđe narudžbe za neovlaštenog korisnika (`BE-07/P-B07-3`).
+  - **Uticaj na web:** Zatvoren BLOKER za sva 3 ključna javna poslovna toka.
+  - **Uticaj na mobilnu:** `NEMA` (0 izmjena u `backend/` i `mobile/`).
+  - **Preporuka:** Zatvoreno u `F2`; browser Playwright E2E preko stvarnog browsera slijedi u `F5`.
+  - **Procjena napora:** `L` | **Zavisnosti:** `F-SEC-001`, `F-SEC-003`.
+
+- **`F-PAR-002` | VISOKA | Oblast C | `VERIFIKOVANO (F3-2 3645be1, 2026-11-29: svih 17 Vite CMS widgeta pokriveno i sanitizirano u CmsPageSections.tsx + NewsletterInlineForm + SafeLink/safeCmsHref + mediaUrl; test/cms-widget-parity.test.mjs & test:f3-cms PASS na / i /p/svi-widgeti)`**
+  - **Dokaz:** Svih 17 `widgetRegistry` tipova iz Vite-a (`hero`, `news-feed`, `gallery`, `sponsors`, `next-match`, `last-result`, `league-table`, `featured-players`, `membership-cta`, `tickets-cta`, `trophies`, `newsletter`, `rich-text`, `custom-html`, `cta-band`, `club-about-cta`, `footer-about`) ima eksplicitnu i sanitiziranu Next implementaciju, uključujući inline newsletter prijavu i odbijanje opasnih URI šema.
+  - **Uticaj na web:** Početna i `/p/[slug]` stranice imaju 100% CMS widget paritet.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno u `F3-2`.
+  - **Procjena napora:** `L` | **Zavisnosti:** `F-B-003`.
+
+- **`F-PAR-003` | VISOKA | Oblast C**
+  - **Dokaz:** `frontend-next/src/app/(public)/utakmice/uzivo/page.tsx` i `src/app/admin/utakmice/[id]/uzivo/page.tsx` nemaju aktivnu Socket.IO `/realtime` vezu ni kompletnu komentatorsku konzolu (brzi unos gola/kartona/izmjene/minute/sastava).
+  - **Uticaj na web:** Komentator ne može voditi utakmicu uživo; publika ne dobija live događaje bez ručnog refresha.
+  - **Uticaj na mobilnu:** `NEMA` (koristi postojeći `/realtime` namespace i 8 nepromijenjenih događaja).
+  - **Preporuka:** Povezati `socket.io-client` na `NEXT_PUBLIC_REALTIME_URL` (`/realtime`, javne sobe bez auth-a; za admin mutacije koristiti postojeće REST BFF rute) u `F2`/`F4`.
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-PAR-001`.
+
+- **`F-PAR-004` | VISOKA | Oblast C**
+  - **Dokaz:** `frontend-next/src/app/admin/vijesti/` i `src/app/admin/stranice/` koriste obični `<textarea>` bez Tiptap WYSIWYG editora i media picker-a (u Vite-u: `RichTextEditor.tsx` sa slikama, linkovima, naslovima, YouTube-om).
+  - **Uticaj na web:** Writer i Moderator ne mogu formatirati vijesti niti ubacivati slike iz galerije.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Ugraditi Tiptap editor + integrisani media uploader/picker u fazi `F4` (`ADR-06`).
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-B-003`.
+
+- **`F-PAR-005` | SREDNJA | Oblast C**
+  - **Dokaz:** U Next adminu nedostaju `NotificationBell`, `⌘K` Command Palette, `EmailLogPanel`, masovni CSV eksporti i upload drag-and-drop progres koji postoje u Vite adminu (`frontend/src/components/admin/`).
+  - **Uticaj na web:** Smanjena produktivnost osoblja i nemogućnost uvida u status poslanih emailova/newslettera.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Implementirati u sklopu admin pariteta (faza `F4`).
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-RBAC-001`.
+
+- **`F-PAR-006` | SREDNJA | Oblast C | `VERIFIKOVANO (F3-1 1f33f40 + F3-2 3645be1, 2026-11-29: pravi HTTP 404 via notFound() + noindex na svih 7 dinamičkih javnih ruta + 23 otporne error/loading granice bez streaming soft-404; test:f3-not-found 7/7 PASS)`**
+  - **Dokaz:** Svih 7 dinamičkih javnih ruta (`/utakmice/[id]`, `/klub/[slug]`, `/igrac/[id]`, `/vijesti/[slug]`, `/p/[slug]`, `/live/[id]`, `/galerija/[slug]`) vraća pravi HTTP `404` + `app/not-found.tsx` + `robots: noindex`; `error.tsx` i `global-error.tsx` pokrivaju padove, a `loading.tsx` je postavljen isključivo na 10 leaf ne-`notFound()` segmenata kako Next App Router streaming ne bi vratio HTTP `200` soft-404.
+  - **Uticaj na web:** Nema soft-404 SEO kazne ni neobrađenih runtime grešaka.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno u `F3-1`/`F3-2`.
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-NXT-002`.
+
+---
+
+### Oblast D — Dashboardi po ulogama i RBAC
+
+- **`F-RBAC-001` | VISOKA | Oblast D**
+  - **Dokaz:** `backend/prisma/seed/rbac.ts` definiše **6 uloga × 42 dozvole** (`Administrator` 42, `Moderator` 27, `Writer` 5, `Komentator` 2, `Redar` 1, `Član` 0). U `frontend-next/src/app/admin/page.tsx` postoji samo generički admin ekran i parcijalni redarski pogled; Moderator, Writer, Komentator i Član nemaju namjenski dashboard (vidi `04-ROLE-PERMISSION-MATRIX.md`).
+  - **Uticaj na web:** Korisnici s ograničenim ulogama vide zbunjujuće ili prazne panele i nemaju jasne primarne akcije.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Refaktorisati svih 6 dashboarda po ulogama (1 uloga = 1 segment u fazi `F4`, detaljan dizajn u `04-ROLE-PERMISSION-MATRIX.md`).
+  - **Procjena napora:** `L` | **Zavisnosti:** `F-SEC-004`, `F-RBAC-002`.
+
+- **`F-RBAC-002` | VISOKA | Oblast D**
+  - **Dokaz:** `frontend-next/src/components/admin/AdminLayout.tsx` — ako `/api/auth/me` zakaže ili vrati grešku, layout ne blokira prikaz djece (**fail-open**), te navigacija ne filtrira sve stavke po `permissions` iz `user.role.permissions`.
+  - **Uticaj na web:** Korisnik vidi akcije koje backend odbija sa `403`, ili privremeno vidi admin okvir bez validirane sesije.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Uvesti server-side `requireAuth()` / `requirePermission()` gate + fail-closed `AdminLayout` i centralnu RBAC mapu dozvola.
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-SEC-004`.
+
+- **`F-RBAC-003` | VISOKA | Oblast D**
+  - **Dokaz:** `backend/src/newsletter/newsletter.controller.ts` zahtijeva `newsletter.*` (koje Moderator ima), ali Next stranica `frontend-next/src/app/admin/newsletter/page.tsx` poziva i `/settings` koji zahtijeva `settings.read` (koju ima samo Administrator) → **403 za Moderatora**.
+  - **Uticaj na web:** Moderator ne može koristiti newsletter modul iako ima backend dozvolu.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Ukloniti poziv na `/settings` za korisnike bez `settings.read` (ili koristiti javni `/settings/public` gdje je dovoljno).
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-RBAC-002`.
+
+- **`F-RBAC-004` | SREDNJA | Oblast D**
+  - **Dokaz:** `frontend-next/src/app/admin/ulaznice/skener/page.tsx` za ulogu `Redar` (`tickets.scan`) ima samo ručni unos koda bez kamera QR skenera (`html5-qrcode` / `BarcodeDetector` kao u Vite-u) i bez audio/haptic potvrde na terenu.
+  - **Uticaj na web:** Redari na ulazu stadiona ne mogu brzo skenirati karte telefonom.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Implementirati kamera QR skener + fallback ručni unos + jasni zeleni/crveni status ekran (`ADR-06`).
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-RBAC-001`.
+
+- **`F-RBAC-005` | SREDNJA | Oblast D**
+  - **Dokaz:** Uloga `Član` (0 admin dozvola) nakon prijave biva usmjerena u `/admin` umjesto u čist članski portal (`/moj-racun`) sa digitalnom članskom karticom, kupljenim ulaznicama i postavkama profila.
+  - **Uticaj na web:** Zbunjuje članove i miješa navijački portal sa administratorskim sučeljem.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Usmjeriti `Član` ulogu na `/moj-racun` (uz redirect iz `/admin` za 0-permission korisnike; potvrda `Q4`).
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-RBAC-001`.
+
+- **`F-RBAC-006` | NISKA | Oblast D**
+  - **Dokaz:** `frontend-next/src/app/admin/uloge/` i `src/app/admin/korisnici/` ne prikazuju jasno matricu 42 dozvole grupisane po domenama.
+  - **Uticaj na web:** Otežana administracija uloga.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Grupisati dozvole po modulima uz pretragu u fazi `F4`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-RBAC-001`.
+
+---
+
+### Oblast E — API ugovor i mobilna zavisnost
+
+- **`F-API-001` | VISOKA | Oblast E**
+  - **Dokaz:** Pregled `backend/src/**/*.controller.ts` (50 kontrolera, 272 rute: 72 `@Public`, 200 zaštićenih) i `mobile/src/` + `mobile/app/` potvrđuje da **33 od 39 API domena**, upload putanja `/api/v1/uploads/files/` i **7 od 8 Socket.IO događaja** na `/realtime` koristi produkcijska `mobile/` aplikacija (`05-API-CONTRACT-INVENTORY.md`). Trenutno **ne postoji** automatska CI provjera ugovora.
+  - **Uticaj na web:** Rizik nenamjernog rušenja ugovora kod eventualnih aditivnih backend izmjena.
+  - **Uticaj na mobilnu:** `DA` (visok rizik regresije bez ugovornih testova).
+  - **Preporuka:** Držati backend ugovor strogo zamrznutim; u fazi `F5` uvesti automatski OpenAPI/route snapshot check predložen u `05-API-CONTRACT-INVENTORY.md`.
+  - **Procjena napora:** `M` | **Zavisnosti:** —.
+
+- **`F-API-002` | SREDNJA | Oblast E**
+  - **Dokaz:** `backend/src/realtime/realtime.gateway.ts` prihvata JWT preko `auth.token` handshake-a; u BFF arhitekturi Next.js `httpOnly` kolačići nisu dostupni klijentskom JS-u za autentifikovani Socket.IO admin kanal.
+  - **Uticaj na web:** Admin dashboard ne može primati autentifikovane push obavijesti putem Socket.IO bez izlaganja access tokena klijentu.
+  - **Uticaj na mobilnu:** `MOGUĆ` (ako bi se mijenjao postojeći WS handshake — ZABRANJENO sada!).
+  - **Preporuka:** Ne mijenjati postojeći Socket.IO auth! Za web admin obavijesti u migraciji koristiti pametni BFF polling (`30s` + fokus refetch), a kratkotrajni WS ticket upisati kao odloženi posao u `06-MOBILE-IMPACT-AND-FOLLOWUP.md` (`Q3`).
+  - **Procjena napora:** `S` | **Zavisnosti:** `Q3`.
+
+- **`F-API-003` | NISKA | Oblast E**
+  - **Dokaz:** `frontend-next/src/lib/types/` ručno duplira dio DTO tipova bez sinhronizacije sa backendom.
+  - **Uticaj na web:** Tiho razilaženje tipova između Next-a i backenda.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Konsolidovati TypeScript ugovorne tipove u `frontend-next/src/lib/contracts/` uz schema validaciju na BFF granici u `F1`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-API-001`.
+
+---
+
+### Oblast F — Auth, BFF i sigurnost
+
+- **`F-SEC-001` | BLOKER | Oblast F | `VERIFIKOVANO (F0-1, 2026-11-29: test/f0-bff-security.integration.mjs + test/bff-client-ip.test.mjs; backend već ima app.set('trust proxy', 1) u backend/src/main.ts:23)`**
+  - **Dokaz:** `frontend-next/src/app/api/backend/[...path]/route.ts` i `src/lib/bff/` ne prosljeđuju `X-Forwarded-For` / `X-Real-IP` header prema NestJS backendu (`backend/src/app.module.ts`: `ThrottlerModule` limit `100 req / 60s`).
+  - **Uticaj na web:** Svi web korisnici dijele jedan kontejnerski IP Next.js servera → `429 Too Many Requests` za čitav sajt pri prvom većem valu posjeta (npr. utakmica uživo).
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Proslijediti originalni klijentski IP (`x-forwarded-for`, `x-real-ip`) iz reverse proxyja kroz BFF uz provjeru `trust proxy` na backendu (bez promjene API ugovora).
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-002` | BLOKER | Oblast F | `VERIFIKOVANO (F0-2, 2026-11-29: BFF upload cache RED no-store -> GREEN public, max-age=31536000, immutable; napomena: PublicShell 4-call SSR optimizacija ostaje u F1-2)`**
+  - **Dokaz:** `frontend-next/src/app/api/backend/[...path]/route.ts` postavlja `Cache-Control: no-store` na SVE odgovore uključujući `/uploads/files/*`; istovremeno `PublicShell.tsx` na svakoj stranici okida 4 ne-keširana poziva (`/settings/public`, `/navigation`, `/sponsors`, `/matches/live`).
+  - **Uticaj na web:** Ekstremno opterećenje backenda, spor LCP i brza saturacija rate-limitera.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Statičke slike/uploadove keširati (`public, max-age=31536000, immutable` ili servirati direktno kroz reverse proxy sa `/api/v1/uploads/files/`), a javne metapodatke u `PublicShell` dohvatati server-side uz `revalidate`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-SEC-001`.
+
+- **`F-SEC-003` | BLOKER | Oblast F | `VERIFIKOVANO (F0-1, 2026-11-29: test/f0-bff-security.integration.mjs RED 502 -> GREEN 201/200)`**
+  - **Dokaz:** `frontend-next/src/app/api/backend/[...path]/route.ts` — kada backend vrati `401` na `POST`/`PUT`/`PATCH`, BFF osvježi token i ponovo pozove `fetch(url, { body: req.body })` na već zatvorenom streamu.
+  - **Uticaj na web:** Svako spremanje forme (vijest, utakmica, postavka) nakon 15 minuta rada pada sa `502` / `TypeError: Body is unusable` i gubi unos korisnika.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Bufferovati zahtjev (`await req.arrayBuffer()`, uz gornji limit veličine za multipart/JSON) prije prvog slanja kako bi retry na `401` bio pouzdan.
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-004` | BLOKER | Oblast F | `VERIFIKOVANO (F0-3, 2026-11-29: test/f0-bff-security.integration.mjs RED 307 -> GREEN 200 sa fk_refresh_token)`**
+  - **Dokaz:** `frontend-next/src/proxy.ts` provjerava samo prisutnost `fk_access_token` (TTL 15 min) i ne provjerava `fk_refresh_token` (TTL 7 dana).
+  - **Uticaj na web:** Pri navigaciji nakon 15 minuta, session gate odmah preusmjerava korisnika na `/prijava` iako ima važeći refresh token.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** U `proxy.ts` dozvoliti prolaz kada je prisutan `fk_access_token` ILI `fk_refresh_token`, a automatsko tiho osvježavanje obaviti u server auth helperu / BFF-u.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-SEC-003`.
+
+- **`F-SEC-005` | BLOKER | Oblast F | `VERIFIKOVANO (F0-3, 2026-11-29: test/f0-bff-security.integration.mjs + test/security.test.mjs RED //evil.tld -> GREEN /admin)`**
+  - **Dokaz:** `frontend-next/src/app/(public)/prijava/page.tsx` čita query parametar `?next=` i radi redirect bez zabrane protocol-relative URL-ova (`//evil.example`) ili vanjskih šema.
+  - **Uticaj na web:** Open Redirect ranjivost (phishing vektor za administratore i članove).
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Validirati `next` strogim helperom (`startsWith('/') && !startsWith('//') && !includes('\\')`, bez `http:`), inače fallback na role home.
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-006` | BLOKER | Oblast F | `VERIFIKOVANO (F0-3, 2026-11-29: test/f0-bff-security.integration.mjs + test/security.test.mjs RED javascript:/evil iframe -> GREEN blokirano + youtube-nocookie sandbox)`**
+  - **Dokaz:** `frontend-next/src/app/(public)/vijesti/[slug]/page.tsx` renderuje `<iframe src={news.videoUrl} ...>` bez validacije domene/protokola (`javascript:`, proizvoljne eksterne stranice).
+  - **Uticaj na web:** Stored XSS / clickjacking / zloupotreba preko kompromitovanog unosa.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Koristiti zajednički `toSafeYouTubeEmbedUrl()` helper (samo `https://www.youtube-nocookie.com/embed/{11-char-id}`) sa `sandbox` i `referrerPolicy`.
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-007` | BLOKER | Oblast F | `VERIFIKOVANO (F0-1, 2026-11-29: test/f0-bff-security.integration.mjs RED 200 -> GREEN 403)`**
+  - **Dokaz:** `frontend-next/src/app/api/backend/[...path]/route.ts` ne blokira `/auth/login` i `/auth/refresh` putanje preko generičkog proxyja, pa napadač ili pogrešan poziv može zaobići `httpOnly` cookie tok (`/api/auth/login`) i dobiti raw `refreshToken` u JSON-u.
+  - **Uticaj na web:** Potkopava `httpOnly` BFF sigurnosni model.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Blokirati `auth/login`, `auth/refresh`, `auth/logout` u generičkom `/api/backend/[...path]` proxyju (vratiti `403`) — koristiti isključivo namjenske `/api/auth/*` BFF rute.
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-008` | VISOKA | Oblast F | `VERIFIKOVANO (F0-3, 2026-11-29: test/f0-bff-security.integration.mjs RED null -> GREEN CSP/HSTS/XCTO/XFO/RP/PP)`**
+  - **Dokaz:** `frontend-next/next.config.ts` ne definiše kompletne security headere (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`).
+  - **Uticaj na web:** Izloženost clickjackingu, MIME sniffingu i XSS eskalaciji.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Dodati potpunu listu sigurnosnih headera (sa CSP usklađenim za YouTube, Monri, Socket.IO i vlastite upload slike) u `next.config.ts` u fazi `F0`.
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-009` | VISOKA | Oblast F | `VERIFIKOVANO (F0-3, 2026-11-29: test/f0-bff-security.integration.mjs + test/security.test.mjs RED 201 cross-site Referer -> GREEN 403)`**
+  - **Dokaz:** BFF mutacije (`POST`/`PUT`/`PATCH`/`DELETE` u `/api/backend/*` i `/api/auth/*`) ne provjeravaju `Origin`/`Referer` header protiv dozvoljenog web origin-a (CSRF odbrana uz `SameSite=Lax`).
+  - **Uticaj na web:** Rizik cross-site zahtjeva sa zlonamjerne stranice u starijim browserima ili pri poddomenskom napadu.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Dodati centralnu CSRF provjeru `Origin`/`Sec-Fetch-Site` na svim state-changing BFF rutama u fazi `F0`.
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-010` | SREDNJA | Oblast F**
+  - **Dokaz:** `npm audit --json` prijavio **41 ranjivost** (0 critical, 13 high, 28 moderate) u monorepo zavisnostima.
+  - **Uticaj na web:** Sigurnosni dug u alatima i zavisnostima.
+  - **Uticaj na mobilnu:** `MOGUĆ` (ako se dira root/mobile lockfile bez opreza — ne dirati `mobile/` pakete!).
+  - **Preporuka:** Izolovati audit za `frontend-next/` i ažurirati samo Next-specifične ranjive zavisnosti u fazi `F6`, bez promjene `mobile/` paketa.
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-011` | NISKA | Oblast F | `VERIFIKOVANO (F0-3, 2026-11-29: frontend-next/lib/env.ts + test/security.test.mjs)`**
+  - **Dokaz:** `.env.example` i `frontend-next/src/lib/env.ts` — provjereno da nema tajni u `NEXT_PUBLIC_*` varijablama, ali nedostaje stroga startup validacija obaveznih server varijabli (`INTERNAL_API_URL`, `NEXT_PUBLIC_SITE_URL`).
+  - **Uticaj na web:** Kasno otkrivanje pogrešne konfiguracije tek u runtime-u.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Dodati centralni `serverEnv` / `publicEnv` validator u `F0`.
+  - **Procjena napora:** `S` | **Zavisnosti:** —.
+
+- **`F-SEC-012` | SREDNJA | Oblast F | `PRIHVAĆEN RIZIK (F2-0b: RISK-01 u 08-DECISIONS-AND-OPEN-QUESTIONS.md)`**
+  - **Dokaz:** Empirijska inspekcija stvarnog Next.js 16.4.6 (Turbopack) HTML izlaza na `/kontakt` (`test:f1` + direktni HTTP check) pokazuje da Next App Router u svaku stranicu ubacuje 3 dinamična inline `<script>` bloka (`TURBOPACK.push(...)` i `self.__next_f.push(...)`, različiti po ruti/zahtjevu). Prema W3C CSP2/CSP3 specifikaciji (§6.6.1.1), dodavanje `'sha256-...'` hasha (`THEME_INIT_SCRIPT_SHA256 = 'sha256-mrURZj6WMeritRMmlvDKX8+wEgyhp3o88JCVo1MHOxc='`) u enforcing `script-src` uzrokuje da moderni browseri **ignorišu `'unsafe-inline'`** i blokiraju sve `TURBOPACK`/`self.__next_f` skripte (potpun prekid React hidratacije), dok per-request `'nonce-...'` gasi Static/ISR (zabranjeno odlukom `Q2`).
+  - **Uticaj na web:** Enforcing `script-src` u `next.config.mjs` za sada mora zadržati `'self' 'unsafe-inline'` (uz deterministički `THEME_INIT_SCRIPT_SHA256` spreman i testiran u `test/theme-and-flags.test.mjs` i `test:f1`) kako bi radili i ISR i React hidratacija u pravom browseru.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zadržati `'self' 'unsafe-inline'` dok Next.js ne podrži statičko hashiranje svih RSC payload skripti (ili post-cutover edge proxy hashing), i obavezno provjeriti 0 CSP grešaka u pravom browseru na stagingu (`07-CUTOVER-AND-ROLLBACK.md` §2).
+  - **Procjena napora:** `M` | **Zavisnosti:** Next.js static SRI/CSP podrška (`09-BACKLOG-OUT-OF-SCOPE.md`).
+
+---
+
+### Oblast G — Next.js kvalitet, caching, SEO, PWA, a11y
+
+- **`F-NXT-001` | VISOKA | Oblast G | `VERIFIKOVANO (F1-2, 2026-11-29: uklonjen cookies() iz app/layout.tsx + staticPublicMetadata na ISR rutama; next build prije 3 ○ / 73 ƒ -> poslije 49 ○ (16 ISR 1m/1y) / 27 ƒ; Light/Dark pre-hydration skripta verifikovana u VM + test:f1)`**
+  - **Dokaz:** `app/layout.tsx` više ne poziva `cookies()` ni `getRequestPublicLanguage()`; pre-hydration inline skripta (`lib/theme.ts`) sinhrono postavlja Light/Dark temu i `html[lang]` iz `localStorage` prije prvog painta (`suppressHydrationWarning`), a `next build` prelazi sa **3 `○` / 73 `ƒ`** na **49 `○` (od čega 16 ISR `1m/1y` javnih ruta) / 27 `ƒ`**.
+  - **Uticaj na web:** Javne ISR rute (`/clanstvo`, `/galerija`, `/kontakt`, `/liga`, `/muzej`, `/o-klubu`, `/o-klubu/kuca-slavnih`, `/sponzori`, `/tim`, `/trofeji`, `/ulaznice`) i 29 admin shell ruta više nisu dinamične `ƒ`, bez flash-a pogrešne teme.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno za `F1-2` (`Q2`); dodatna optimizacija `PublicShell` server bootstrapa i on-demand revalidacije ostaje u `F6-2`.
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-SEC-002`, `Q2`.
+
+- **`F-NXT-002` | VISOKA | Oblast G | `VERIFIKOVANO (F3-1 1f33f40 + F3-3 7d76f85, 2026-11-29: app/sitemap.ts, app/robots.ts sa seo.robotsIndex, metadataBase, canonical, OG/Twitter, JSON-LD SportsOrganization & Article + 34 permanent 301 redirecta; test/seo-json-ld.test.mjs & test:f3-seo PASS)`**
+  - **Dokaz:** `frontend-next/app/{sitemap.ts,robots.ts,layout.tsx}`, `lib/{seo-json-ld.ts,public-metadata.ts}`, `next.config.mjs` (`statusCode: 301`), `docs/migration/03-ROUTE-PARITY-MATRIX.md` §5.
+  - **Uticaj na web:** Potpun SEO paritet i čist prelaz bez 404/soft-404 regresija.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno u `F3-3`.
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-A-002`, `F-PAR-006`.
+
+- **`F-NXT-003` | SREDNJA | Oblast G | `U TOKU (F3-4 6b172e6: next/image sa priority/sizes uveden na 11 ključnih javnih ruta i komponenti; next/font i admin slike ostaju za F6)`**
+  - **Dokaz:** `PublicShell`, `CmsPageSections`, `vijesti/[slug]`, `galerija/[slug]`, `igrac/[id]`, `klub/[slug]`, `trofeji`, `tim`, `o-klubu/kuca-slavnih`, `muzej`, `sponzori` prebačeni na `next/image` (`images: { unoptimized: true }` čuva kompatibilnost sa relativnim `/api/backend/uploads/...` BFF rutama uz LCP `priority` i eksplicitne dimenzije/CLS zaštitu). `next/font` budžet ostaje za `F6-2`.
+  - **Uticaj na web:** Smanjen CLS i ubrzan LCP na javnim stranicama.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Dovršiti `next/font` i preostale slike u `F6-2`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-SEC-002`.
+
+- **`F-NXT-004` | SREDNJA | Oblast G**
+  - **Dokaz:** `frontend-next/public/manifest.webmanifest` i `sw.js` postoje (`docs/pwa-parity.md`), ali SW strategija ne kešira Next App Router rute sigurno (rizik zastarjelih RSC payloada) i nedostaje offline fallback stranica.
+  - **Uticaj na web:** PWA instalacija i offline prikaz mogu zaglaviti stare verzije nakon deploya.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Uskladiti `sw.js` (network-first za navigaciju/RSC, precache samo statičkih asseta i `/offline`, čista verzija keša) u `F6`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-NXT-001`.
+
+- **`F-NXT-005` | NISKA | Oblast G | `U TOKU (F3-4 6b172e6: WCAG 2.1 AA kontrast dark+light matematički verifikovan, prefers-reduced-motion, :focus-visible, <main>/<h1>/htmlFor, Escape zatvaranje mobilnog menija i overflow-x-auto popravljeni; live headless Chromium 375/768/1280 + axe ostaju za F5/F6 jer Chromium nije instaliran u sandboxu)`**
+  - **Dokaz:** `frontend-next/app/globals.css` (`--color-border`, light-mode `--color-success: #15803d` / `--color-danger: #b91c1c`, `@media (prefers-reduced-motion: reduce)`, `:focus-visible`), `PublicShell.tsx`, `liga/page.tsx`, `PrijavaClient.tsx`, 4 detaljne stranice (`galerija/[slug]`, `igrac/[id]`, `klub/[slug]`, `vijesti/[slug]`), `test/f3-a11y-and-perf.test.mjs` (5/5 PASS). **Metoda responsive provjere u sandboxu:** statička revizija svih javnih ruta i tabela (ispravljena `overflow-x-auto` na `/liga` i `flex-col sm:flex-row` na `/igrac/[id]`) jer headless Chromium binarni fajl nije dostupan u sandboxu; dinamička 375/768/1280px + `@axe-core/playwright` verifikacija ostaje obavezna u CI / `F5-2`.
+  - **Uticaj na web:** Javne rute sada prolaze WCAG AA kontrast u obje teme i osnovnu tastatursku navigaciju.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Pokrenuti Playwright axe + 375/768/1280 overflow spec u `F5-2` / `F6-2`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-PAR-002`.
+
+- **`F-NXT-006` | SREDNJA | Oblast G *(otvoren nalaz iz `F2-0b` provjere jezika na ISR rutama)* **
+  - **Dokaz:** Direktna inspekcija `.next/server/app/{kontakt,clanstvo,ulaznice,sponzori,trofeji,muzej,o-klubu,tim,liga,galerija}.html`, `PublicLanguageProvider.tsx`, `PublicText.tsx` i poređenje sa Vite (`frontend/index.html`, `frontend/server/og-server.mjs:45`, `frontend/src/i18n/index.ts`):
+    1. **Serverski HTML na 11 javnih ISR ruta** uvijek je na bosanskom (`<html lang="bs">`, BS `<title>`, BS `<h1>` i `localizeCmsValue(data, 'bs')`).
+    2. **Hydration mismatch: NEMA** (`suppressHydrationWarning` na `<html>`; `PublicLanguageProvider` započinje `useState('bs')` i tek u `useEffect` prebacuje na `fk_lang`).
+    3. **Bljesak jezika + sadržaj za EN korisnike:** korisnik sa `fk_lang=en` na ISR rutama ima 1-frame prebacivanje `<PublicText>` labela nakon hidratacije (slično Vite CSR ponašanju), ali na **8 data-driven ISR ruta** (`/sponzori`, `/trofeji`, `/muzej`, `/o-klubu`, `/o-klubu/kuca-slavnih`, `/tim`, `/liga`, `/galerija`) polja iz baze (`localizeCmsValue(data, 'bs')`) ostaju na bosanskom jer se ne lokalizuju ponovo na klijentu (regresija sadržaja na EN u odnosu na Vite klijentski i18n; **0 SEO regresije u odnosu na Vite**, jer je Vite `index.html` + `og-server.mjs` bio isključivo `bs_BA`).
+    4. **Preostale `ƒ` (Dynamic) javne dvojezične rute (14):** `/`, `/aplikacija`, `/galerija/[slug]`, `/igrac/[id]`, `/klub/[slug]`, `/live/[id]`, `/newsletter/unsubscribe`, `/p/[slug]`, `/placanje/monri`, `/platforma`, `/pretraga`, `/utakmice/[id]`, `/vijesti`, `/vijesti/[slug]` (+ `/prijava`).
+  - **Uticaj na web:** Bez uticaja na većinske `bs` korisnike i bez SEO regresije vs Vite; EN korisnici na navedenih 8 ISR ruta vide BS dinamička polja i kratki post-hydration prelaz labela.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka (bez root `cookies()` i bez širenja scopea sada):** u post-migracijskoj iteraciji uvesti locale route segment (`/en/...` ili `app/[lang]/...` sa `generateStaticParams` za `['bs', 'en']`) čime oba jezika dobijaju zaseban ISR cache, pun EN SEO i 0 bljeska jezika (`09-BACKLOG-OUT-OF-SCOPE.md`).
+  - **Procjena napora:** `M` | **Zavisnosti:** —.
+
+---
+
+### Oblast H — Infrastruktura, Docker, Coolify i CI
+
+- **`F-INF-001` | BLOKER | Oblast H**
+  - **Dokaz:** Ne postoji `frontend-next/Dockerfile`; `docker-compose.yml` gradi `frontend/Dockerfile` (Vite); `scripts/docker-prod-build.sh` i `scripts/sync-docker-locks.sh` znaju samo za Vite; `frontend-next` već ima `output: 'standalone'` u `next.config.ts` ali bez produkcijskog kontejnera i `/api/health` endpointa.
+  - **Uticaj na web:** Nemoguće deployati Next.js u produkciju / Coolify.
+  - **Uticaj na mobilnu:** `NEMA` (reverse proxy i dalje mora direktno usmjeravati `/api/v1/*`, `/api/v1/uploads/files/*` i `/realtime` na backend za mobilnu aplikaciju!).
+  - **Preporuka:** Kreirati multi-stage `frontend-next/Dockerfile` (`node:22-alpine`, non-root user, standalone, healthcheck), `/api/health` rutu, dodati servis u compose i dokumentovati proxy pravila u fazi `F7` (`07-CUTOVER-AND-ROLLBACK.md`).
+  - **Procjena napora:** `M` | **Zavisnosti:** `F-SEC-001`, `F-SEC-008`.
+
+- **`F-INF-002` | VISOKA | Oblast H**
+  - **Dokaz:** `.github/workflows/ci.yml` ima hardkodiranu granu `arena/3eb0256c-fkgracanica` i ne pokreće Next lint/typecheck/build/test/E2E kao obavezne provjere.
+  - **Uticaj na web:** Regresije u `frontend-next/` prolaze bez CI signala.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Ažurirati CI workflow da pokreće provjere za `frontend-next/`, `backend/` ugovorni check i zadrži postojeće `mobile/` provjere u fazi `F7`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-INF-001`, `F-TST-001`.
+
+- **`F-INF-003` | SREDNJA | Oblast H**
+  - **Dokaz:** `scripts/standards/file-size.mjs` (tvrdi limit 200L) i `scripts/audit/check-coverage.mjs` (`AUDIT/COVERAGE_MATRIX.csv` bez 123 Next fajla) padaju na `npm run check:all`.
+  - **Uticaj na web:** `npm run check:all` je crven po defaultu i gubi vrijednost kao gate.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Prilagoditi standard skripte u fazi `F7` (file-size warning/config tabela do 400L, ažurirana pokrivenost).
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-B-002`.
+
+---
+
+### Oblast I — Testovi i E2E pokrivenost
+
+- **`F-TST-001` | VISOKA | Oblast I**
+  - **Dokaz:** `frontend-next/` ima 30 unit/HTTP BFF testova (uključujući file-presence parity test koji ne testira funkcionalnost) i samo **1 Playwright spec** (koji nije mogao raditi u sandboxu bez Chromium binarnog fajla). Vite ima 765 unit + 26 E2E specova.
+  - **Uticaj na web:** Nema automatskog dokaza za prijava→refresh, članstvo/ulaznice, live centar, CMS stranice ni 6 role dashboarda.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Napisati BFF sigurnosne testove (`F0`), integracijske testove za ključne module (`F2`–`F4`), i kompletan Playwright E2E paket (prijava, 6 uloga, članstvo, ulaznice, live, 375/768/1280px) u fazi `F5`.
+  - **Procjena napora:** `L` | **Zavisnosti:** `F2`, `F3`, `F4`.
+
+- **`F-TST-002` | SREDNJA | Oblast I *(otvoren rizik evidentiran u `F2-0b`)* **
+  - **Dokaz:** U `F1-1b` (`a963fb5`) refaktorisano je 10 najvećih dekodiranih admin i CMS komponenti u 32 fajla (`components/admin/{competitions,clubs,media,cms,ticketing,users,news,communications,membership}/*`, `components/public/cms/*`). Verifikacija je pokrila `lint`, `typecheck`, `next build` (identična route tabela) i 103 unit + 4 HTTP/BFF integracijska testa, ali **nema komponentnih (DOM/React render) testova** za razdvojene admin dijaloge, forme i tabove.
+  - **Uticaj na web:** Regresije u klijentskim React stanjima/dijalozima unutar modularizovanih admin modula nisu direktno pokrivene unit testovima.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Rizik ostaje eksplicitno otvoren i zatvara se tek potpunim **browser Playwright E2E suite-om** preko svih admin modula u fazi **`F5`**.
+  - **Procjena napora:** `M` | **Zavisnosti:** `F5`.
+
+---
+
+### Oblast J — Podaci, CMS sadržaj, uploadi i redirecti
+
+- **`F-DAT-001` | SREDNJA | Oblast J | `VERIFIKOVANO (F3-3 7d76f85, 2026-11-29: svih 34 legacy aliasa na HTTP 301 u next.config.mjs + kompletna Vite->Next URL matrica u 03-ROUTE-PARITY-MATRIX.md §5; test/route-parity.test.mjs & test:f3-seo PASS)`**
+  - **Dokaz:** `frontend-next/next.config.mjs` (`statusCode: 301`), `lib/legacy-route-redirects.mjs` (`/hall-of-fame` → `/o-klubu` + 33 admin legacy putanje), `localizeCmsValue` BS fallback, `docs/migration/03-ROUTE-PARITY-MATRIX.md` §5.
+  - **Uticaj na web:** Nema 404 gubitka saobraćaja sa starih URL-ova ni praznih prevedenih polja.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Zatvoreno u `F3-3`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-NXT-002`.
+
+- **`F-DAT-002` | SREDNJA | Oblast J | `VERIFIKOVANO (F2-0, 2026-11-29: lib/bff-upload-cache.ts + app/api/backend/[...path]/route.ts; test/bff-upload-cache.test.mjs 3/3 + test:f0-bff RED->GREEN PASS; 0 izmjena backend/)`**
+  - **Dokaz:** Pregled `backend/src/upload/upload.service.ts:81-83`, `upload.util.ts:34-40`, `image-rendition.service.ts:34-52`, `backend/src/media/media-storage.util.ts`, `backend/src/main.ts:38-41` pokazao je da samo novi originali koriste UUIDv4 (`originals/<uuid>.<ext>`), dok rendicije (`thumbs/`, `medium/`), seeded/ne-UUID fajlovi i obrisani mediji nose rizik 1-godišnjeg zastarjelog keša pod globalnim `immutable`. U `F2-0` je BFF ograničio `public, max-age=31536000, immutable` **isključivo** na stroge UUIDv4 nazive direktno pod `originals/`, dok sve ostale `/uploads/files/*` putanje dobijaju `public, max-age=86400, stale-while-revalidate=604800` uz očuvan `ETag`.
+  - **Uticaj na web:** Bez rizika 1-godišnjeg stale keša na rendicijama i ne-UUID assetima; originalni UUIDv4 fajlovi zadržavaju maksimalni keš.
+  - **Uticaj na mobilnu:** `NEMA` (0 izmjena u `backend/` i `mobile/`).
+  - **Preporuka:** Zatvoreno u `F2-0` (bez izmjene backend ponašanja).
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-SEC-002`.
+
+---
+
+### Oblast K — Dug u dokumentaciji
+
+- **`F-DOC-001` | SREDNJA | Oblast K**
+  - **Dokaz:** `docs/active/*`, `docs/audits/*` (`AUDIT/`), `docs/archive/plans/*` (398 polomljenih linkova u `docs-links.mjs`) i 12 fajlova u `frontend-next/docs/*-migration.md` sadrže zastarjele i međusobno kontradiktorne statuse.
+  - **Uticaj na web:** Navodi AI agente i developere na pogrešne zaključke.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Svi stari dokumenti su katalogizirani u [`09-LEGACY-DOCS-INDEX.md`](./09-LEGACY-DOCS-INDEX.md) kao `ISTORIJSKI`; jedini izvor istine je `AGENT.md` + `docs/migration/`.
+  - **Procjena napora:** `S` | **Zavisnosti:** — *(već neutralisano u Fazi 1–4)*.
+
+- **`F-DOC-002` | NISKA | Oblast K**
+  - **Dokaz:** `scripts/standards/secrets-ban.mjs` ima 9 zatečenih lažno-pozitivnih/drift pogodaka u postojećim fajlovima van `docs/migration/`.
+  - **Uticaj na web:** Ometa čist izlaz `npm run check:all`.
+  - **Uticaj na mobilnu:** `NEMA`.
+  - **Preporuka:** Provjeriti svih 9 pogodaka i ažurirati allowlist ili ukloniti primjere u fazi `F7`.
+  - **Procjena napora:** `S` | **Zavisnosti:** `F-INF-003`.

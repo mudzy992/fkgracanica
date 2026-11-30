@@ -44,7 +44,7 @@ export function GalleryPhotoGrid({ photos }: { photos: Photo[] }) {
       <figure className="pointer-events-auto max-h-full max-w-full">
         <img src={mediaUrl(photos[activeIndex].path, 'original')} alt={photos[activeIndex].caption ?? ''} className="max-h-[82vh] max-w-[90vw] object-contain" />
         {photos[activeIndex].caption ? <figcaption className="mt-3 text-center text-sm text-white/80">{photos[activeIndex].caption}</figcaption> : null}
-        <p className="mt-1 text-center text-xs text-white/50">{activeIndex + 1} / {photos.length}</p>
+        <p className="mt-1 text-center text-xs text-white/80">{activeIndex + 1} / {photos.length}</p>
       </figure>
       {photos.length > 1 ? <button type="button" aria-label="Sljedeća fotografija" onClick={(event) => { event.stopPropagation(); move(1); }} className="pointer-events-auto absolute right-3 grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:right-6"><ChevronRight aria-hidden className="h-7 w-7" /></button> : null}
       </div>

@@ -60,11 +60,11 @@ function TeamLineup({ name, rows, loading, language }: { name: string; rows: Liv
             {starters.map((row, index) => <li key={row.id} className="flex items-center gap-3 rounded-xl bg-black/15 px-3 py-2 text-sm">
               <span className="w-6 shrink-0 text-right font-mono text-xs text-amber-300">{row.player?.number ?? index + 1}</span>
               <span className="min-w-0 flex-1 truncate">{playerName(row.player, language)}</span>
-              {row.player?.position && <span className="shrink-0 text-[10px] uppercase text-white/45">{row.player.position}</span>}
+              {row.player?.position && <span className="shrink-0 text-[10px] uppercase text-white/75">{row.player.position}</span>}
             </li>)}
           </ol>
         </>
-      ) : <p className="mt-4 text-center text-sm text-white/50">{language === 'en' ? 'The lineup has not been announced yet.' : 'Postava još nije objavljena.'}</p>}
+      ) : <p className="mt-4 text-center text-sm text-white/75">{language === 'en' ? 'The lineup has not been announced yet.' : 'Postava još nije objavljena.'}</p>}
     </section>
   );
 }
@@ -157,13 +157,13 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
         <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/75">{copy.liveSoon}</p>
         <h2 id="prematch-heading" className="mt-2 font-display text-xl font-semibold">{copy.kickoff}</h2>
         <p className="mt-3 font-mono text-4xl font-bold tabular-nums text-amber-200 sm:text-5xl" aria-live="off">{formatKickoffCountdown(now ? kickoff - now : Number.NaN, language)}</p>
-        <p className="mt-3 text-sm text-white/55">{Number.isNaN(kickoff) ? copy.unavailableTime : new Intl.DateTimeFormat(language === 'bs' ? 'bs-BA' : 'en-GB', { dateStyle: 'full', timeStyle: 'short' }).format(kickoff)}</p>
+        <p className="mt-3 text-sm text-white/75">{Number.isNaN(kickoff) ? copy.unavailableTime : new Intl.DateTimeFormat(language === 'bs' ? 'bs-BA' : 'en-GB', { dateStyle: 'full', timeStyle: 'short' }).format(kickoff)}</p>
         <LivePrematchAudio url={settings['live.prematchAudioUrl']} />
       </header>
 
       <div>
         <div className="mb-4 flex items-center justify-center gap-3">
-          <h3 className="text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/55">{copy.lineups}</h3>
+          <h3 className="text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/75">{copy.lineups}</h3>
           {homeRows.some((row) => row.isStarter) && awayRows.some((row) => row.isStarter) && <button type="button" onClick={() => setShowAway((value) => !value)} className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/70 hover:bg-white/10">{copy.show} {displayAway ? match.homeClub?.name ?? copy.home : match.awayClub?.name ?? copy.away}</button>}
         </div>
         <div className="mx-auto max-w-xl">
@@ -181,7 +181,7 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
               {href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={sponsor.name} className="flex min-h-8 items-center justify-center">{logo ? <img src={logo} alt={sponsor.name} className="max-h-10 max-w-36 object-contain" /> : sponsor.name}</a> : <span className="flex min-h-8 items-center justify-center">{logo ? <img src={logo} alt={sponsor.name} className="max-h-10 max-w-36 object-contain" /> : sponsor.name}</span>}
             </li>;
           })}
-        </ul> : <p className="text-center text-sm text-white/40">{copy.noSponsors}</p>}
+        </ul> : <p className="text-center text-sm text-white/75">{copy.noSponsors}</p>}
       </div>
 
       <div className="flex flex-wrap justify-center gap-3">

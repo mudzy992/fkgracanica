@@ -76,7 +76,7 @@ export default function StanjePage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold">Stanje platforme</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-muted">Premium • dashboard.read · ISR off · stale 30s</p>
+        <p className="mt-1 max-w-2xl text-sm text-text-muted">Pregled statusa i dostupnosti modula platforme.</p>
         {lastUpdated ? (
           <div className="mt-3 flex items-center gap-3 text-xs text-text-muted">
             <span>Ažurirano u {lastUpdated}</span>
@@ -89,7 +89,7 @@ export default function StanjePage() {
 
       {isError ? (
         <div role="alert" className="flex flex-col items-center gap-4 rounded-2xl border border-danger/20 bg-danger/10 py-12">
-          <p className="text-text-muted">Greška — `GET /platform-status` zahtijeva `dashboard.read`</p>
+          <p className="text-text-muted">Status platforme trenutno nije dostupan.</p>
           <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
             Pokušaj ponovo
           </Button>

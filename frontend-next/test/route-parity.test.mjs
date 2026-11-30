@@ -51,9 +51,9 @@ test('legacy React Router path inventory is either served directly or redirected
   }
 });
 
-test('Next config installs every audited compatibility redirect as a temporary 307', () => {
+test('Next config installs every audited compatibility redirect as a permanent 301', () => {
   const config = readFileSync(resolve(root, 'frontend-next/next.config.mjs'), 'utf8');
-  assert.match(config, /legacyRouteRedirects\.map\(\(redirect\) => \(\{ \.\.\.redirect, permanent: false \}\)\)/);
+  assert.match(config, /legacyRouteRedirects\.map\(\(redirect\) => \(\{ \.\.\.redirect, statusCode: 301 \}\)\)/);
   for (const redirect of legacyRouteRedirects) {
     assert.ok(redirect.source.startsWith('/'), `redirect source must be an absolute path: ${redirect.source}`);
     assert.ok(routeExists(redirect.destination), `${redirect.source} points to missing Next page ${redirect.destination}`);
@@ -67,13 +67,16 @@ test('legacy tab aliases point to Next components that consume the matching tab 
   const heritage = readFileSync(resolve(root, 'frontend-next/components/admin/heritage/HeritageAdmin.tsx'), 'utf8');
 
   assert.equal(redirects.get('/admin/roles'), '/admin/korisnici?tab=roles');
-  assert.match(usersPage, /userAdminTabFor\(permissions, new URLSearchParams\(window\.location\.search\)\.get\('tab'\)\)/);
+  assert.match(
+    usersPage,
+    /userAdminTabFor\(\s*permissions,\s*new URLSearchParams\(window\.location\.search\)\.get\('tab'\),?\s*\)/,
+  );
   assert.equal(redirects.get('/admin/contact'), '/admin/komunikacije?tab=contact');
   assert.equal(redirects.get('/admin/newsletter'), '/admin/komunikacije?tab=newsletter');
-  assert.match(communications, /get\('tab'\);if\(requested==='newsletter'/);
-  assert.match(communications, /else if\(requested==='contact'/);
+  assert.match(communications, /get\('tab'\);\s*if\s*\(requested\s*===\s*'newsletter'/);
+  assert.match(communications, /else\s+if\s*\(requested\s*===\s*'contact'/);
   assert.equal(redirects.get('/admin/hall-of-fame'), '/admin/naslijede?tab=hall-of-fame');
   assert.equal(redirects.get('/admin/museum'), '/admin/naslijede?tab=museum');
-  assert.match(heritage, /get\('tab'\);if\(requested==='hall-of-fame'/);
-  assert.match(heritage, /else if\(requested==='museum'/);
+  assert.match(heritage, /get\('tab'\);\s*if\s*\(requested\s*===\s*'hall-of-fame'/);
+  assert.match(heritage, /else\s+if\s*\(requested\s*===\s*'museum'/);
 });

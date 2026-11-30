@@ -48,7 +48,7 @@ export default function AdminShopPage() {
   return (
     <main className="mx-auto max-w-6xl p-6">
       <h1 className="font-display text-2xl font-bold">Shop — admin</h1>
-      <p className="mt-1 text-xs font-mono text-text-muted">shop.manage · P-PREMIUM-05</p>
+      <p className="mt-1 text-sm text-text-muted">Upravljanje proizvodima klupskog shopa.</p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-surface p-5">
@@ -72,7 +72,7 @@ export default function AdminShopPage() {
                 <span className="text-xs font-mono text-text-muted">{p.id}</span>
               </div>
             ))}
-            {!data?.length ? <p className="text-xs text-text-muted">Nema proizvoda — fallback mock ako DB prazan.</p> : null}
+            {!data?.length ? <p className="text-xs text-text-muted">Trenutno nema proizvoda u ponudi.</p> : null}
           </div>
         </div>
       </div>

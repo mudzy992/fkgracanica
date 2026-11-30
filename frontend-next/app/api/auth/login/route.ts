@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isSameOriginMutation, setSessionCookies, type SessionTokens } from '../../../../lib/auth-cookies';
+import { applyClientIpHeaders } from '../../../../lib/bff-client-ip';
 import { getApiUrl } from '../../../../lib/media';
 
 type LoginResponse = SessionTokens & { user?: unknown };
@@ -10,11 +11,14 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  applyClientIpHeaders(headers, request.headers);
+
   let upstream: Response;
   try {
     upstream = await fetch(`${getApiUrl()}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(body),
       cache: 'no-store',
     });

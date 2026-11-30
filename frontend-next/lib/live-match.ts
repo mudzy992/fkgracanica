@@ -7,7 +7,7 @@ export interface LiveMatchLineup {
   isStarter: boolean;
   positionX?: number | null;
   positionY?: number | null;
-  player?: { firstName?: string; lastName?: string; number?: number | null; position?: string | null } | null;
+  player?: { id?: string; firstName?: string; lastName?: string; number?: number | null; position?: string | null; clubId?: string | null } | null;
 }
 
 export interface LiveSquadSlot {
@@ -26,12 +26,26 @@ export interface LiveMatchEvent {
   type: string;
   minute: number;
   description?: string | null;
-  player?: { firstName?: string; lastName?: string; clubId?: string | null } | null;
-  relatedPlayer?: { firstName?: string; lastName?: string; clubId?: string | null } | null;
+  player?: { id?: string; firstName?: string; lastName?: string; clubId?: string | null } | null;
+  relatedPlayer?: { id?: string; firstName?: string; lastName?: string; clubId?: string | null } | null;
   teamSide?: 'home' | 'away' | string | null;
   playerId?: string | null;
 }
 
+export interface LiveMatchComment {
+  id: string;
+  message: string;
+  minute?: number | null;
+  createdAt?: string | null;
+}
+
+export interface LiveMatchHighlight {
+  id: string;
+  title: string;
+  youtubeUrl: string;
+  startSeconds?: number | null;
+  sortOrder?: number;
+}
 
 export interface LiveMatchData {
   id: string;
@@ -52,13 +66,21 @@ export interface LiveMatchData {
   venue?: string | null;
   homeClubId?: string;
   awayClubId?: string;
+  reportStatus?: string | null;
   lineupConfigured?: boolean;
   lineup?: LiveMatchLineup[] | null;
   lineups?: LiveMatchLineup[] | null;
   youtubeUrl?: string | null;
   liveStreamUrl?: string | null;
-  homeClub?: { id?: string; name?: string; crestPath?: string | null; logoPath?: string | null; isOwnClub?: boolean } | null;
-  awayClub?: { id?: string; name?: string; crestPath?: string | null; logoPath?: string | null; isOwnClub?: boolean } | null;
+  highlights?: LiveMatchHighlight[] | null;
+  liveComments?: LiveMatchComment[] | null;
+  roundRel?: { id?: string; number?: number | null; name?: string | null } | null;
+  edition?: {
+    competition?: { name?: string | null } | null;
+    season?: { name?: string | null } | null;
+  } | null;
+  homeClub?: { id?: string; slug?: string | null; name?: string; crestPath?: string | null; logoPath?: string | null; isOwnClub?: boolean } | null;
+  awayClub?: { id?: string; slug?: string | null; name?: string; crestPath?: string | null; logoPath?: string | null; isOwnClub?: boolean } | null;
   events?: LiveMatchEvent[] | null;
 }
 

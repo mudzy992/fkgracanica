@@ -19,3 +19,4 @@ mobile/node_modules/
 .next/
 frontend-next/.next/
 frontend-next/node_modules/
+/migration-exports/

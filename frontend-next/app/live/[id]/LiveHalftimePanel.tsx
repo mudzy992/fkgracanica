@@ -71,27 +71,27 @@ export function LiveHalftimePanel({ match }: { match: LiveMatchData }) {
         <div className="text-center">
           <span className="rounded-full bg-amber-400 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-black">{heading}</span>
           <h2 id="halftime-title" className="sr-only">{heading} — {language === 'en' ? 'statistics and sponsors' : 'statistika i partneri'}</h2>
-          <p className="mt-3 font-display text-3xl font-bold tabular-nums">{match.homeScore ?? 0} <span className="text-white/40">:</span> {match.awayScore ?? 0}</p>
-          <p className="mt-1 text-sm text-white/60">{match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaćin')} — {match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gost')}</p>
+          <p className="mt-3 font-display text-3xl font-bold tabular-nums">{match.homeScore ?? 0} <span className="text-white/75">:</span> {match.awayScore ?? 0}</p>
+          <p className="mt-1 text-sm text-white/75">{match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaćin')} — {match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gost')}</p>
         </div>
 
         <LivePrematchAudio url={audioUrl} />
         {showStats ? <div className="mt-8">
-          <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/55">{language === 'en' ? 'Match statistics' : 'Statistika utakmice'}</h3>
+          <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/75">{language === 'en' ? 'Match statistics' : 'Statistika utakmice'}</h3>
           {loading ? <div className="h-48 animate-pulse rounded-2xl bg-white/5" aria-label={language === 'en' ? 'Loading statistics' : 'Učitavanje statistike'} /> : hasStats ? (
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
-              <div className="grid grid-cols-[1fr_auto_1fr] gap-3 border-b border-white/10 px-4 py-3 text-xs text-white/65">
+              <div className="grid grid-cols-[1fr_auto_1fr] gap-3 border-b border-white/10 px-4 py-3 text-xs text-white/75">
                 <span className="truncate text-right">{match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaći')}</span><span>{language === 'en' ? 'Statistics' : 'Statistika'}</span><span className="truncate">{match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gosti')}</span>
               </div>
               <dl className="divide-y divide-white/5">
                 {ROWS.filter(([key]) => key !== 'redCards' || home.redCards + away.redCards > 0).map(([key, bsLabel, enLabel]) => (
                   <div key={key} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2.5 text-sm">
-                    <dd className="text-right font-semibold tabular-nums">{home[key] ?? 0}</dd><dt className="text-center text-xs text-white/55">{language === 'en' ? enLabel : bsLabel}</dt><dd className="font-semibold tabular-nums">{away[key] ?? 0}</dd>
+                    <dd className="text-right font-semibold tabular-nums">{home[key] ?? 0}</dd><dt className="text-center text-xs text-white/75">{language === 'en' ? enLabel : bsLabel}</dt><dd className="font-semibold tabular-nums">{away[key] ?? 0}</dd>
                   </div>
                 ))}
               </dl>
             </div>
-          ) : <p className="rounded-2xl border border-dashed border-white/15 px-4 py-8 text-center text-sm text-white/45">{language === 'en' ? 'Statistics are temporarily unavailable.' : 'Statistika trenutno nije dostupna.'}</p>}
+          ) : <p className="rounded-2xl border border-dashed border-white/15 px-4 py-8 text-center text-sm text-white/75">{language === 'en' ? 'Statistics are temporarily unavailable.' : 'Statistika trenutno nije dostupna.'}</p>}
         </div> : finalPhase ? <p className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/5 px-4 py-6 text-center text-sm text-amber-100">{language === 'en'
             ? (match.liveBreak === 'POST_REGULATION' ? 'The score is level after regulation. Extra time follows.' : `Extra time ended level. Penalties follow${match.penaltyHomeScore != null ? ` (${match.penaltyHomeScore}:${match.penaltyAwayScore ?? 0})` : ''}.`)
             : (match.liveBreak === 'POST_REGULATION' ? 'Rezultat je neriješen nakon regularnog dijela. Slijede produžeci.' : `Produžeci su završeni neriješeno. Slijede penali${match.penaltyHomeScore != null ? ` (${match.penaltyHomeScore}:${match.penaltyAwayScore ?? 0})` : ''}.`)}</p> : null}
@@ -108,7 +108,7 @@ export function LiveHalftimePanel({ match }: { match: LiveMatchData }) {
                 </li>;
               })}
             </ul>
-          ) : <p className="text-center text-sm text-white/40">{language === 'en' ? 'Thank you to our partners.' : 'Hvala našim partnerima.'}</p>}
+          ) : <p className="text-center text-sm text-white/75">{language === 'en' ? 'Thank you to our partners.' : 'Hvala našim partnerima.'}</p>}
         </div>
       </div>
     </section>

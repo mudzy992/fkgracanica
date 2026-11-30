@@ -25,18 +25,45 @@ export function clearSessionCookies(response: NextResponse) {
   response.cookies.set('fk_refresh_token', '', { ...cookieOptions, maxAge: 0 });
 }
 
+function firstHeaderValue(value: string | null): string | undefined {
+  const first = value?.split(',')[0]?.trim();
+  return first || undefined;
+}
+
+function matchesExpectedOrigin(
+  candidate: string,
+  expectedHost: string,
+  expectedProtocol: string,
+): boolean {
+  try {
+    const parsed = new URL(candidate);
+    return parsed.host === expectedHost && parsed.protocol === `${expectedProtocol}:`;
+  } catch {
+    return false;
+  }
+}
+
 export function isSameOriginMutation(request: Request & { nextUrl?: URL }) {
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return false;
+
+  const requestUrl = new URL(request.url);
+  const expectedHost =
+    firstHeaderValue(request.headers.get('x-forwarded-host')) ??
+    firstHeaderValue(request.headers.get('host')) ??
+    requestUrl.host;
+  const expectedProtocol =
+    firstHeaderValue(request.headers.get('x-forwarded-proto')) ??
+    requestUrl.protocol.replace(':', '');
+
   const origin = request.headers.get('origin');
   if (origin) {
-    try {
-      const originUrl = new URL(origin);
-      const requestUrl = new URL(request.url);
-      const expectedHost = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? requestUrl.host;
-      const expectedProtocol = request.headers.get('x-forwarded-proto') ?? requestUrl.protocol.replace(':', '');
-      if (originUrl.host !== expectedHost || originUrl.protocol !== `${expectedProtocol}:`) return false;
-    } catch {
-      return false;
-    }
+    return matchesExpectedOrigin(origin, expectedHost, expectedProtocol);
   }
-  return request.headers.get('sec-fetch-site') !== 'cross-site';
+
+  const referer = request.headers.get('referer');
+  if (referer) {
+    return matchesExpectedOrigin(referer, expectedHost, expectedProtocol);
+  }
+
+  return true;
 }

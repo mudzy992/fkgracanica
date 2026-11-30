@@ -3,67 +3,317 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams, useRouter } from 'next/navigation';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
-import { getAuthHeader } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
-import { getApiUrl } from '../../../lib/media';
 import { hasPermission } from '../../../lib/permissions';
-import { isValidFixture, isValidRoundNumber, isValidSeasonYears, normalizeParticipantIds, toMatchIso, type CalendarSeason, type ClubOption, type CompetitionRecord, type MatchForm, type SeasonEdition } from '../../../lib/competition-admin-model';
+import type { CalendarSeason, CompetitionRecord } from '../../../lib/competition-admin-model';
+import { EntityDialog, SeasonDialog } from './CompetitionsDialogs';
+import { api, ErrorBox, LoadingRows, ROOT, type Mode } from './competitions-shared';
 
-type Round = { id: string; number: number; name?: string | null; startsAt?: string | null; endsAt?: string | null; _count?: { matches: number } };
-type MatchRecord = { id: string; homeClubId: string; awayClubId: string; homeClub?: ClubOption; awayClub?: ClubOption; venue?: string | null; scheduledAt: string; status: string; homeScore: number; awayScore: number; roundId?: string | null };
-type Mode = 'competition' | 'season' | 'edition' | 'round' | 'match' | null;
-const ROOT = ['admin', 'competitions'] as const;
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${getApiUrl()}${path}`, { ...init, headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...getAuthHeader() }, cache: 'no-store' });
-  const text = await response.text();
-  if (!response.ok) throw new Error(text || `Greška ${response.status}`);
-  return (text ? JSON.parse(text) : null) as T;
-}
-function Dialog({ title, close, children }: { title: string; close: () => void; children: React.ReactNode }) { return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"><section role="dialog" aria-modal="true" aria-labelledby="competition-dialog-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-background p-5"><header className="mb-4 flex items-center justify-between"><h2 id="competition-dialog-title" className="font-display text-xl font-semibold">{title}</h2><Button type="button" size="sm" variant="ghost" onClick={close}>Zatvori</Button></header>{children}</section></div>; }
-function ErrorBox({ children }: { children: React.ReactNode }) { return <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{children}</p>; }
+export { SeasonAdminPage } from './SeasonAdminPage';
+export { EditionAdminPage } from './EditionAdminPage';
 
 export function CompetitionsAdminPage() {
-  const { user } = useAuth(); const canManage = hasPermission(user?.permissions, 'competitions.manage'); const canRead = canManage || hasPermission(user?.permissions, 'matches.manage');
-  const qc = useQueryClient(); const [mode, setMode] = useState<Mode>(null); const [editing, setEditing] = useState<CompetitionRecord | CalendarSeason | null>(null); const [error, setError] = useState('');
-  const competitions = useQuery({ queryKey: [...ROOT, 'catalog'], enabled: canRead, queryFn: () => api<CompetitionRecord[]>('/competitions') });
-  const seasons = useQuery({ queryKey: [...ROOT, 'seasons'], enabled: canRead, queryFn: () => api<CalendarSeason[]>('/seasons') });
-  const invalidate = async () => { await qc.invalidateQueries({ queryKey: ROOT }); };
-  const saveCompetition = useMutation({ mutationFn: (body: { id?: string; name: string; isLeague: boolean }) => api(`/competitions${body.id ? `/${body.id}` : ''}`, { method: body.id ? 'PATCH' : 'POST', body: JSON.stringify({ name: body.name, isLeague: body.isLeague }) }), onSuccess: async () => { setMode(null); setError(''); await invalidate(); } });
-  const saveSeason = useMutation({ mutationFn: (body: { id?: string; name: string; yearStart: number; yearEnd: number; isActive: boolean }) => api(`/seasons${body.id ? `/${body.id}` : ''}`, { method: body.id ? 'PATCH' : 'POST', body: JSON.stringify({ name: body.name, yearStart: body.yearStart, yearEnd: body.yearEnd, isActive: body.isActive }) }), onSuccess: async () => { setMode(null); setError(''); await invalidate(); } });
-  const remove = useMutation({ mutationFn: ({ type, id }: { type: 'competitions' | 'seasons'; id: string }) => api(`/${type}/${id}`, { method: 'DELETE' }), onSuccess: invalidate });
-  const open = (next: Mode, item: CompetitionRecord | CalendarSeason | null = null) => { setError(''); setEditing(item); setMode(next); };
-  const action = async (fn: () => Promise<unknown>) => { setError(''); try { await fn(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Akcija nije uspjela.'); } };
-  if (!canRead) return <Card className="p-8 text-center"><h1 className="font-display text-xl font-bold">Pristup nije dozvoljen</h1><p className="mt-2 text-sm text-text-muted">Potrebna je dozvola competitions.manage ili matches.manage.</p></Card>;
-  return <main className="mx-auto max-w-7xl space-y-5"><header className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="font-display text-2xl font-bold">Takmičenja i sezone</h1><p className="mt-1 text-sm text-text-muted">Kalendar, katalog takmičenja i upravljanje izdanjima.</p></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => { void competitions.refetch(); void seasons.refetch(); }}>Osvježi</Button>{canManage && <><Button size="sm" variant="outline" onClick={() => open('competition')}>+ Takmičenje</Button><Button size="sm" onClick={() => open('season')}>+ Sezona</Button></>}</div></header>{error || saveCompetition.error || saveSeason.error || remove.error ? <ErrorBox>{error || saveCompetition.error?.message || saveSeason.error?.message || remove.error?.message}</ErrorBox> : null}
-    <Card className="overflow-hidden"><header className="border-b border-[var(--border-subtle)] p-4"><h2 className="font-semibold">Sezone</h2><p className="text-sm text-text-muted">Otvori sezonu da upravljaš takmičenjima, učesnicima, kolima i utakmicama.</p></header>{seasons.isLoading ? <LoadingRows/> : seasons.isError ? <ErrorBox>Sezone nisu učitane. <button className="underline" onClick={() => void seasons.refetch()}>Pokušaj ponovo</button></ErrorBox> : <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-surface/50 text-xs text-text-muted"><tr><th className="p-3">Naziv</th><th className="p-3">Period</th><th className="p-3">Takmičenja</th><th className="p-3">Aktivna</th><th className="p-3 text-right">Akcije</th></tr></thead><tbody className="divide-y divide-[var(--border-subtle)]">{(seasons.data ?? []).map((season) => <tr key={season.id}><td className="p-3 font-medium">{season.name}</td><td className="p-3">{season.yearStart}–{season.yearEnd}</td><td className="p-3">{season.competitions?.length ?? 0}</td><td className="p-3">{season.isActive ? 'Da' : 'Ne'}</td><td className="p-3"><div className="flex justify-end gap-2"><Link className="inline-flex min-h-9 items-center rounded-xl border border-[var(--border-subtle)] px-3 text-xs hover:bg-surface" href={`/admin/sezone/${season.id}`}>Otvori</Link>{canManage && <><Button size="sm" variant="outline" onClick={() => open('season', season)}>Uredi</Button><Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => { if (window.confirm(`Obrisati sezonu „${season.name}” i sva povezana izdanja?`)) void action(() => remove.mutateAsync({ type: 'seasons', id: season.id })); }}>Obriši</Button></>}</div></td></tr>)}{!seasons.data?.length && <tr><td colSpan={5} className="p-8 text-center text-text-muted">Nema sezona.</td></tr>}</tbody></table></div>}</Card>
-    <Card className="overflow-hidden"><header className="border-b border-[var(--border-subtle)] p-4"><h2 className="font-semibold">Katalog takmičenja</h2></header>{competitions.isLoading ? <LoadingRows/> : competitions.isError ? <ErrorBox>Katalog nije učitan. <button className="underline" onClick={() => void competitions.refetch()}>Pokušaj ponovo</button></ErrorBox> : <div className="overflow-x-auto"><table className="w-full min-w-[500px] text-left text-sm"><thead className="bg-surface/50 text-xs text-text-muted"><tr><th className="p-3">Naziv</th><th className="p-3">Slug</th><th className="p-3">Tip</th><th className="p-3 text-right">Akcije</th></tr></thead><tbody className="divide-y divide-[var(--border-subtle)]">{(competitions.data ?? []).map((item) => <tr key={item.id}><td className="p-3 font-medium">{item.name}</td><td className="p-3 text-text-muted">{item.slug}</td><td className="p-3">{item.isLeague ? 'Liga' : 'Kup / drugo'}</td><td className="p-3"><div className="flex justify-end gap-2">{canManage && <><Button size="sm" variant="outline" onClick={() => open('competition', item)}>Uredi</Button><Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`Obrisati takmičenje „${item.name}”?`)) void action(() => remove.mutateAsync({ type: 'competitions', id: item.id })); }}>Obriši</Button></>}</div></td></tr>)}{!competitions.data?.length && <tr><td colSpan={4} className="p-8 text-center text-text-muted">Nema takmičenja.</td></tr>}</tbody></table></div>}</Card>
-    {mode === 'competition' ? <EntityDialog title={editing ? 'Uredi takmičenje' : 'Novo takmičenje'} initial={editing as CompetitionRecord | null} pending={saveCompetition.isPending} onClose={() => setMode(null)} onSave={(body) => saveCompetition.mutate(body)} /> : null}
-    {mode === 'season' ? <SeasonDialog initial={editing as CalendarSeason | null} pending={saveSeason.isPending} onClose={() => setMode(null)} onSave={(body) => saveSeason.mutate(body)} /> : null}
-  </main>;
+  const { user } = useAuth();
+  const canManage = hasPermission(user?.permissions, 'competitions.manage');
+  const canRead = canManage || hasPermission(user?.permissions, 'matches.manage');
+  const qc = useQueryClient();
+  const [mode, setMode] = useState<Mode>(null);
+  const [editing, setEditing] = useState<CompetitionRecord | CalendarSeason | null>(null);
+  const [error, setError] = useState('');
+  const competitions = useQuery({
+    queryKey: [...ROOT, 'catalog'],
+    enabled: canRead,
+    queryFn: () => api<CompetitionRecord[]>('/competitions'),
+  });
+  const seasons = useQuery({
+    queryKey: [...ROOT, 'seasons'],
+    enabled: canRead,
+    queryFn: () => api<CalendarSeason[]>('/seasons'),
+  });
+  const invalidate = async () => {
+    await qc.invalidateQueries({ queryKey: ROOT });
+  };
+  const saveCompetition = useMutation({
+    mutationFn: (body: { id?: string; name: string; isLeague: boolean }) =>
+      api(`/competitions${body.id ? `/${body.id}` : ''}`, {
+        method: body.id ? 'PATCH' : 'POST',
+        body: JSON.stringify({ name: body.name, isLeague: body.isLeague }),
+      }),
+    onSuccess: async () => {
+      setMode(null);
+      setError('');
+      await invalidate();
+    },
+  });
+  const saveSeason = useMutation({
+    mutationFn: (body: {
+      id?: string;
+      name: string;
+      yearStart: number;
+      yearEnd: number;
+      isActive: boolean;
+    }) =>
+      api(`/seasons${body.id ? `/${body.id}` : ''}`, {
+        method: body.id ? 'PATCH' : 'POST',
+        body: JSON.stringify({
+          name: body.name,
+          yearStart: body.yearStart,
+          yearEnd: body.yearEnd,
+          isActive: body.isActive,
+        }),
+      }),
+    onSuccess: async () => {
+      setMode(null);
+      setError('');
+      await invalidate();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: ({ type, id }: { type: 'competitions' | 'seasons'; id: string }) =>
+      api(`/${type}/${id}`, { method: 'DELETE' }),
+    onSuccess: invalidate,
+  });
+  const open = (next: Mode, item: CompetitionRecord | CalendarSeason | null = null) => {
+    setError('');
+    setEditing(item);
+    setMode(next);
+  };
+  const action = async (fn: () => Promise<unknown>) => {
+    setError('');
+    try {
+      await fn();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Akcija nije uspjela.');
+    }
+  };
+  if (!canRead)
+    return (
+      <Card className="p-8 text-center">
+        <h1 className="font-display text-xl font-bold">Pristup nije dozvoljen</h1>
+        <p className="mt-2 text-sm text-text-muted">
+          Potrebna je dozvola competitions.manage ili matches.manage.
+        </p>
+      </Card>
+    );
+  return (
+    <main className="mx-auto max-w-7xl space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold">Takmičenja i sezone</h1>
+          <p className="mt-1 text-sm text-text-muted">
+            Kalendar, katalog takmičenja i upravljanje izdanjima.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void competitions.refetch();
+              void seasons.refetch();
+            }}
+          >
+            Osvježi
+          </Button>
+          {canManage && (
+            <>
+              <Button size="sm" variant="outline" onClick={() => open('competition')}>
+                + Takmičenje
+              </Button>
+              <Button size="sm" onClick={() => open('season')}>
+                + Sezona
+              </Button>
+            </>
+          )}
+        </div>
+      </header>
+      {error || saveCompetition.error || saveSeason.error || remove.error ? (
+        <ErrorBox>
+          {error ||
+            saveCompetition.error?.message ||
+            saveSeason.error?.message ||
+            remove.error?.message}
+        </ErrorBox>
+      ) : null}
+      <Card className="overflow-hidden">
+        <header className="border-b border-[var(--border-subtle)] p-4">
+          <h2 className="font-semibold">Sezone</h2>
+          <p className="text-sm text-text-muted">
+            Otvori sezonu da upravljaš takmičenjima, učesnicima, kolima i utakmicama.
+          </p>
+        </header>
+        {seasons.isLoading ? (
+          <LoadingRows />
+        ) : seasons.isError ? (
+          <ErrorBox>
+            Sezone nisu učitane.{' '}
+            <button className="underline" onClick={() => void seasons.refetch()}>
+              Pokušaj ponovo
+            </button>
+          </ErrorBox>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead className="bg-surface/50 text-xs text-text-muted">
+                <tr>
+                  <th className="p-3">Naziv</th>
+                  <th className="p-3">Period</th>
+                  <th className="p-3">Takmičenja</th>
+                  <th className="p-3">Aktivna</th>
+                  <th className="p-3 text-right">Akcije</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {(seasons.data ?? []).map((season) => (
+                  <tr key={season.id}>
+                    <td className="p-3 font-medium">{season.name}</td>
+                    <td className="p-3">
+                      {season.yearStart}–{season.yearEnd}
+                    </td>
+                    <td className="p-3">{season.competitions?.length ?? 0}</td>
+                    <td className="p-3">{season.isActive ? 'Da' : 'Ne'}</td>
+                    <td className="p-3">
+                      <div className="flex justify-end gap-2">
+                        <Link
+                          className="inline-flex min-h-9 items-center rounded-xl border border-[var(--border-subtle)] px-3 text-xs hover:bg-surface"
+                          href={`/admin/sezone/${season.id}`}
+                        >
+                          Otvori
+                        </Link>
+                        {canManage && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => open('season', season)}
+                            >
+                              Uredi
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={remove.isPending}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Obrisati sezonu „${season.name}” i sva povezana izdanja?`,
+                                  )
+                                )
+                                  void action(() =>
+                                    remove.mutateAsync({ type: 'seasons', id: season.id }),
+                                  );
+                              }}
+                            >
+                              Obriši
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!seasons.data?.length && (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-text-muted">
+                      Nema sezona.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      <Card className="overflow-hidden">
+        <header className="border-b border-[var(--border-subtle)] p-4">
+          <h2 className="font-semibold">Katalog takmičenja</h2>
+        </header>
+        {competitions.isLoading ? (
+          <LoadingRows />
+        ) : competitions.isError ? (
+          <ErrorBox>
+            Katalog nije učitan.{' '}
+            <button className="underline" onClick={() => void competitions.refetch()}>
+              Pokušaj ponovo
+            </button>
+          </ErrorBox>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[500px] text-left text-sm">
+              <thead className="bg-surface/50 text-xs text-text-muted">
+                <tr>
+                  <th className="p-3">Naziv</th>
+                  <th className="p-3">Slug</th>
+                  <th className="p-3">Tip</th>
+                  <th className="p-3 text-right">Akcije</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {(competitions.data ?? []).map((item) => (
+                  <tr key={item.id}>
+                    <td className="p-3 font-medium">{item.name}</td>
+                    <td className="p-3 text-text-muted">{item.slug}</td>
+                    <td className="p-3">{item.isLeague ? 'Liga' : 'Kup / drugo'}</td>
+                    <td className="p-3">
+                      <div className="flex justify-end gap-2">
+                        {canManage && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => open('competition', item)}
+                            >
+                              Uredi
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                if (window.confirm(`Obrisati takmičenje „${item.name}”?`))
+                                  void action(() =>
+                                    remove.mutateAsync({ type: 'competitions', id: item.id }),
+                                  );
+                              }}
+                            >
+                              Obriši
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!competitions.data?.length && (
+                  <tr>
+                    <td colSpan={4} className="p-8 text-center text-text-muted">
+                      Nema takmičenja.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      {mode === 'competition' ? (
+        <EntityDialog
+          title={editing ? 'Uredi takmičenje' : 'Novo takmičenje'}
+          initial={editing as CompetitionRecord | null}
+          pending={saveCompetition.isPending}
+          onClose={() => setMode(null)}
+          onSave={(body) => saveCompetition.mutate(body)}
+        />
+      ) : null}
+      {mode === 'season' ? (
+        <SeasonDialog
+          initial={editing as CalendarSeason | null}
+          pending={saveSeason.isPending}
+          onClose={() => setMode(null)}
+          onSave={(body) => saveSeason.mutate(body)}
+        />
+      ) : null}
+    </main>
+  );
 }
-function EntityDialog({ title, initial, pending, onClose, onSave }: { title: string; initial: CompetitionRecord | null; pending: boolean; onClose: () => void; onSave: (body: { id?: string; name: string; isLeague: boolean }) => void }) { const [name, setName] = useState(initial?.name ?? ''); const [isLeague, setLeague] = useState(initial?.isLeague ?? false); return <Dialog title={title} close={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave({ id: initial?.id, name: name.trim(), isLeague }); }}><label className="block text-sm">Naziv<input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] p-3"><input type="checkbox" checked={isLeague} onChange={(e) => setLeague(e.target.checked)}/>Liga</label><Button type="submit" disabled={pending || name.trim().length < 2}>{pending ? 'Spremanje…' : 'Sačuvaj'}</Button></form></Dialog>; }
-function SeasonDialog({ initial, pending, onClose, onSave }: { initial: CalendarSeason | null; pending: boolean; onClose: () => void; onSave: (body: { id?: string; name: string; yearStart: number; yearEnd: number; isActive: boolean }) => void }) { const [name, setName] = useState(initial?.name ?? ''); const [start, setStart] = useState(String(initial?.yearStart ?? new Date().getFullYear())); const [end, setEnd] = useState(String(initial?.yearEnd ?? new Date().getFullYear() + 1)); const [active, setActive] = useState(initial?.isActive ?? true); const valid = isValidSeasonYears(start, end); return <Dialog title={initial ? 'Uredi sezonu' : 'Nova sezona'} close={onClose}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave({ id: initial?.id, name: name.trim(), yearStart: Number(start), yearEnd: Number(end), isActive: active }); }}><label className="block text-sm">Naziv<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><div className="grid grid-cols-2 gap-3"><label className="text-sm">Početna godina<input type="number" value={start} onChange={(e) => setStart(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="text-sm">Završna godina<input type="number" value={end} onChange={(e) => setEnd(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label></div>{!valid && <p role="alert" className="text-sm text-danger">Unesite ispravan period (1800–2200) i početnu godinu prije završne.</p>}<label className="flex items-center gap-3"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)}/>Aktivna sezona</label><Button type="submit" disabled={pending || !name.trim() || !valid}>Sačuvaj</Button></form></Dialog>; }
-
-export function SeasonAdminPage() {
- const params=useParams<{id:string}>(); const seasonId=params.id; const router=useRouter(); const {user}=useAuth(); const canManage=hasPermission(user?.permissions,'competitions.manage'); const canRead=canManage||hasPermission(user?.permissions,'matches.manage'); const qc=useQueryClient(); const [mode,setMode]=useState<Mode>(null); const [selected,setSelected]=useState<SeasonEdition|null>(null); const [error,setError]=useState('');
- const season=useQuery({queryKey:[...ROOT,'season',seasonId],enabled:canRead,queryFn:()=>api<CalendarSeason>(`/seasons/${seasonId}`)}); const editions=useQuery({queryKey:[...ROOT,'season',seasonId,'editions'],enabled:canRead,queryFn:()=>api<SeasonEdition[]>(`/seasons/${seasonId}/competitions`)}); const catalog=useQuery({queryKey:[...ROOT,'catalog'],queryFn:()=>api<CompetitionRecord[]>('/competitions')}); const clubs=useQuery({queryKey:[...ROOT,'clubs'],queryFn:()=>api<ClubOption[]>('/clubs')});
- const invalidate=async()=>{await qc.invalidateQueries({queryKey:[...ROOT,'season',seasonId]});await qc.invalidateQueries({queryKey:[...ROOT,'seasons']});await qc.invalidateQueries({queryKey:[...ROOT,'season',seasonId,'editions']});};
- const saveEdition=useMutation({mutationFn:(body:{id?:string;competitionId?:string;name?:string;isLeague?:boolean;clubIds:string[]})=>api(`/seasons/${seasonId}/competitions${body.id?`/${body.id}`:''}`,{method:body.id?'PATCH':'POST',body:JSON.stringify(body.id?{clubIds:body.clubIds}:{competitionId:body.competitionId,name:body.name,isLeague:body.isLeague,clubIds:body.clubIds})}),onSuccess:async()=>{setMode(null);setError('');await invalidate();}});const removeEdition=useMutation({mutationFn:(id:string)=>api(`/seasons/${seasonId}/competitions/${id}`,{method:'DELETE'}),onSuccess:invalidate});
- if(!canRead)return <Card className="p-8 text-center"><h1 className="font-semibold">Pristup nije dozvoljen</h1></Card>;
- return <main className="mx-auto max-w-7xl space-y-5"><header className="flex flex-wrap items-center gap-3"><Button size="sm" variant="ghost" onClick={()=>router.push('/admin/takmicenja')}>← Takmičenja</Button><div className="flex-1"><h1 className="font-display text-2xl font-bold">{season.data?.name ?? 'Sezona'}</h1><p className="text-sm text-text-muted">{season.data ? `${season.data.yearStart}–${season.data.yearEnd}` : 'Pregled kalendara i izdanja'}</p></div>{canManage&&<Button size="sm" onClick={()=>{setSelected(null);setMode('edition');}}>+ Dodaj takmičenje</Button>}</header>{error||saveEdition.error||removeEdition.error?<ErrorBox>{error||saveEdition.error?.message||removeEdition.error?.message}</ErrorBox>:null}{season.isError?<Card className="p-5"><ErrorBox>Sezona nije učitana. Provjerite ID ili pokušajte ponovo.</ErrorBox><Button className="mt-3" size="sm" variant="outline" onClick={()=>void season.refetch()}>Pokušaj ponovo</Button></Card>:season.isLoading?<LoadingRows/>:<Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-surface/50 text-xs text-text-muted"><tr><th className="p-3">Takmičenje</th><th className="p-3">Tip</th><th className="p-3">Klubovi</th><th className="p-3 text-right">Akcije</th></tr></thead><tbody className="divide-y divide-[var(--border-subtle)]">{(editions.data??[]).map(ed=><tr key={ed.id}><td className="p-3 font-medium">{ed.competition?.name??'Takmičenje'}</td><td className="p-3">{ed.competition?.isLeague?'Liga':'Kup / drugo'}</td><td className="p-3">{ed.participants?.length??0}</td><td className="p-3"><div className="flex justify-end gap-2"><Link href={`/admin/sezone/${seasonId}/takmicenja/${ed.id}`} className="inline-flex min-h-9 items-center rounded-xl border border-[var(--border-subtle)] px-3 text-xs">Kola i utakmice</Link>{canManage&&<><Button size="sm" variant="outline" onClick={()=>{setSelected(ed);setMode('edition');}}>Učesnici</Button><Button size="sm" variant="ghost" onClick={()=>{if(window.confirm(`Ukloniti ${ed.competition?.name??'takmičenje'} iz sezone?`))void removeEdition.mutateAsync(ed.id);}}>Ukloni</Button></>}</div></td></tr>)}{!editions.data?.length&&<tr><td colSpan={4} className="p-8 text-center text-text-muted">U ovoj sezoni nema dodanih takmičenja.</td></tr>}</tbody></table></div></Card>}{mode==='edition'?<EditionDialog initial={selected} catalog={catalog.data??[]} clubs={clubs.data??[]} pending={saveEdition.isPending} onClose={()=>setMode(null)} onSave={body=>saveEdition.mutate(body)}/>:null}</main>;
-}
-function EditionDialog({initial,catalog,clubs,pending,onClose,onSave}:{initial:SeasonEdition|null;catalog:CompetitionRecord[];clubs:ClubOption[];pending:boolean;onClose:()=>void;onSave:(body:{id?:string;competitionId?:string;name?:string;isLeague?:boolean;clubIds:string[]})=>void}){const [competitionId,setCompetitionId]=useState(initial?.competitionId??catalog[0]?.id??'');const [name,setName]=useState('');const [league,setLeague]=useState(false);const [clubIds,setClubIds]=useState(()=>normalizeParticipantIds(initial?.participants?.map(p=>p.clubId)??clubs.map(c=>c.id)));const toggle=(id:string)=>setClubIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);return <Dialog title={initial?'Uredi učesnike':'Dodaj takmičenje u sezonu'} close={onClose}><form className="space-y-4" onSubmit={e=>{e.preventDefault();onSave({id:initial?.id,competitionId:initial?undefined:competitionId,name:!initial&&name.trim()?name.trim():undefined,isLeague:league,clubIds});}}>{!initial&&<><label className="block text-sm">Katalog<select value={competitionId} onChange={e=>setCompetitionId(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3">{catalog.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="block text-sm">Ili napravi novo<input value={name} onChange={e=>setName(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label>{name.trim()&&<label className="flex items-center gap-2"><input type="checkbox" checked={league} onChange={e=>setLeague(e.target.checked)}/>Liga</label>}</>}<div><p className="mb-2 text-sm font-medium">Učesnici ({clubIds.length})</p><div className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[var(--border-subtle)] p-3">{clubs.map(c=><label key={c.id} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" checked={clubIds.includes(c.id)} onChange={()=>toggle(c.id)}/>{c.name}{c.isOwnClub?' · naš klub':''}</label>)}</div></div><Button type="submit" disabled={pending||(!initial&&!name.trim()&&!competitionId)}>{pending?'Spremanje…':'Sačuvaj'}</Button></form></Dialog>;}
-
-export function EditionAdminPage(){const params=useParams<{id:string;editionId:string}>();const seasonId=params.id;const editionId=params.editionId;const router=useRouter();const{user}=useAuth();const canManage=hasPermission(user?.permissions,'competitions.manage');const canManageMatches=hasPermission(user?.permissions,'matches.manage');const canRead=canManage||canManageMatches;const qc=useQueryClient();const[roundId,setRoundId]=useState('');const[mode,setMode]=useState<'round'|'match'|null>(null);const[editingRound,setEditingRound]=useState<Round|null>(null);const[editingMatch,setEditingMatch]=useState<MatchRecord|null>(null);const[error,setError]=useState('');const[impact,setImpact]=useState<{round:Round;data:Record<string,number>}|null>(null);
-const season=useQuery({queryKey:[...ROOT,'season',seasonId],queryFn:()=>api<CalendarSeason>(`/seasons/${seasonId}`),enabled:canRead});const editions=useQuery({queryKey:[...ROOT,'season',seasonId,'editions'],queryFn:()=>api<SeasonEdition[]>(`/seasons/${seasonId}/competitions`),enabled:canRead});const edition=editions.data?.find(e=>e.id===editionId);const rounds=useQuery({queryKey:[...ROOT,'edition',editionId,'rounds'],queryFn:()=>api<Round[]>(`/rounds?seasonId=${encodeURIComponent(editionId)}`),enabled:canRead});const matches=useQuery({queryKey:[...ROOT,'edition',editionId,'matches',roundId],queryFn:()=>api<MatchRecord[]>(`/matches?seasonId=${encodeURIComponent(editionId)}&roundId=${encodeURIComponent(roundId)}`),enabled:canRead&&!!roundId});const clubs=useQuery({queryKey:[...ROOT,'clubs'],queryFn:()=>api<ClubOption[]>('/clubs'),enabled:canRead});
-const invalidate=async()=>{await qc.invalidateQueries({queryKey:[...ROOT,'edition',editionId,'rounds']});await qc.invalidateQueries({queryKey:[...ROOT,'edition',editionId,'matches']});};const saveRound=useMutation({mutationFn:(body:{id?:string;number:number;name?:string;startsAt?:string;endsAt?:string})=>api(`/rounds${body.id?`/${body.id}`:''}`,{method:body.id?'PATCH':'POST',body:JSON.stringify(body.id?{number:body.number,name:body.name,startsAt:body.startsAt||null,endsAt:body.endsAt||null}:{seasonId:editionId,number:body.number,name:body.name,startsAt:body.startsAt||undefined,endsAt:body.endsAt||undefined})}),onSuccess:async()=>{setMode(null);setError('');await invalidate();}});const deleteRound=useMutation({mutationFn:({id,cascade}:{id:string;cascade:boolean})=>api(`/rounds/${id}${cascade?'?cascade=true':''}`,{method:'DELETE'}),onSuccess:async(_,variables)=>{if(roundId===variables.id)setRoundId('');await invalidate();}});const saveMatch=useMutation({mutationFn:(body:{id?:string;homeClubId:string;awayClubId:string;venue:string;scheduledAt:string;homeScore:number;awayScore:number;status:string})=>api(`/matches${body.id?`/${body.id}`:''}`,{method:body.id?'PATCH':'POST',body:JSON.stringify(body.id?{homeClubId:body.homeClubId,awayClubId:body.awayClubId,venue:body.venue||null,scheduledAt:body.scheduledAt,roundId, ...(body.status==='FINISHED'?{status:body.status,homeScore:body.homeScore,awayScore:body.awayScore}:{})}:{seasonId:editionId,roundId,homeClubId:body.homeClubId,awayClubId:body.awayClubId,venue:body.venue||null,scheduledAt:body.scheduledAt,status:body.status, ...(body.status==='FINISHED'?{homeScore:body.homeScore,awayScore:body.awayScore}:{})})}),onSuccess:async()=>{setMode(null);setError('');await invalidate();}});const deleteMatch=useMutation({mutationFn:(id:string)=>api(`/matches/${id}`,{method:'DELETE'}),onSuccess:invalidate});const act=async(fn:()=>Promise<unknown>)=>{setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Akcija nije uspjela.');}};
-if(!canRead)return <Card className="p-8 text-center"><h1 className="font-semibold">Pristup nije dozvoljen</h1></Card>;const current=rounds.data?.find(r=>r.id===roundId);
-return <main className="mx-auto max-w-7xl space-y-5"><header className="flex flex-wrap items-center gap-3"><Button size="sm" variant="ghost" onClick={()=>router.push(`/admin/sezone/${seasonId}`)}>← {season.data?.name??'Sezona'}</Button><div className="flex-1"><h1 className="font-display text-2xl font-bold">{edition?.competition?.name??'Takmičenje'}</h1><p className="text-sm text-text-muted">Kola, rasporedi i utakmice · {season.data?.name}</p></div>{canManage&&<Button size="sm" onClick={()=>{setEditingRound(null);setMode('round');}}>+ Novo kolo</Button>}</header>{error||saveRound.error||deleteRound.error||saveMatch.error||deleteMatch.error?<ErrorBox>{error||saveRound.error?.message||deleteRound.error?.message||saveMatch.error?.message||deleteMatch.error?.message}</ErrorBox>:null}<div className="grid gap-5 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.4fr)]"><Card className="overflow-hidden"><header className="border-b border-[var(--border-subtle)] p-4"><h2 className="font-semibold">Kola</h2></header>{rounds.isLoading?<LoadingRows/>:rounds.isError?<ErrorBox>Kola nisu učitana.</ErrorBox>:<div className="divide-y divide-[var(--border-subtle)]">{(rounds.data??[]).map(r=><div key={r.id} className={`flex items-center gap-2 p-3 ${r.id===roundId?'bg-primary/5':''}`}><button className="min-w-0 flex-1 text-left" onClick={()=>setRoundId(r.id)}><span className="block truncate text-sm font-medium">{r.name||`Kolo ${r.number}`}</span><span className="text-xs text-text-muted">{r._count?.matches??0} utakmica</span></button>{canManage&&<><Button size="sm" variant="ghost" onClick={()=>{setEditingRound(r);setMode('round');}}>Uredi</Button><Button size="sm" variant="ghost" onClick={()=>void act(async()=>{if((r._count?.matches??0)>0){const data=await api<Record<string,number>>(`/rounds/${r.id}/delete-impact`);setImpact({round:r,data});return;}if(window.confirm(`Obrisati ${r.name||`Kolo ${r.number}`}?`))await deleteRound.mutateAsync({id:r.id,cascade:false});})}>Obriši</Button></>}</div>)}{!rounds.data?.length&&<p className="p-5 text-sm text-text-muted">Nema kola u ovom izdanju.</p>}</div>}</Card><Card className="overflow-hidden"><header className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] p-4"><div><h2 className="font-semibold">{current?.name??(current?`Kolo ${current.number}`:'Utakmice')}</h2><p className="text-xs text-text-muted">{current?'Raspored odabranog kola':'Odaberi kolo za pregled utakmica'}</p></div>{canManageMatches&&current&&<Button size="sm" onClick={()=>{setEditingMatch(null);setMode('match');}}>+ Utakmica</Button>}</header>{!roundId?<p className="p-8 text-center text-sm text-text-muted">Odaberite kolo s lijeve strane.</p>:matches.isLoading?<LoadingRows/>:matches.isError?<ErrorBox>Utakmice nisu učitane.</ErrorBox>:<div className="divide-y divide-[var(--border-subtle)]">{(matches.data??[]).map(m=><div key={m.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-medium">{m.homeClub?.name??'Domaćin'} {m.homeScore}–{m.awayScore} {m.awayClub?.name??'Gost'}</p><p className="text-sm text-text-muted">{new Date(m.scheduledAt).toLocaleString('bs-BA')} · {m.status} {m.venue?`· ${m.venue}`:''}</p></div>{canManageMatches&&m.status==='SCHEDULED'&&<div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>{setEditingMatch(m);setMode('match');}}>Uredi</Button><Button size="sm" variant="ghost" onClick={()=>{if(window.confirm('Obrisati utakmicu?'))void act(()=>deleteMatch.mutateAsync(m.id));}}>Obriši</Button></div>}</div>)}{!matches.data?.length&&<p className="p-8 text-center text-sm text-text-muted">Nema utakmica u ovom kolu.</p>}</div>}</Card></div>
-{mode==='round'?<RoundDialog initial={editingRound} pending={saveRound.isPending} onClose={()=>setMode(null)} onSave={body=>saveRound.mutate(body)}/>:null}{mode==='match'?<MatchDialog initial={editingMatch} clubs={clubs.data??[]} pending={saveMatch.isPending} onClose={()=>setMode(null)} onSave={body=>saveMatch.mutate(body)}/>:null}{impact?<Dialog title="Potvrda kaskadnog brisanja" close={()=>setImpact(null)}><p className="mb-3 text-sm">Brisanje kola ukloniće i povezane podatke:</p><ul className="mb-4 list-inside list-disc text-sm">{Object.entries(impact.data).map(([k,v])=><li key={k}>{k.replace(/Count$/,'')}: {v}</li>)}</ul><p className="mb-4 text-sm text-danger">Ova radnja je trajna i uklanja sve utakmice u kolu.</p><Button variant="danger" disabled={deleteRound.isPending} onClick={()=>void act(async()=>{await deleteRound.mutateAsync({id:impact.round.id,cascade:true});setImpact(null);})}>Obriši kolo i povezane podatke</Button></Dialog>:null}</main>;
-}
-function RoundDialog({initial,pending,onClose,onSave}:{initial:Round|null;pending:boolean;onClose:()=>void;onSave:(body:{id?:string;number:number;name?:string;startsAt?:string;endsAt?:string})=>void}){const [number,setNumber]=useState(String(initial?.number??1));const[name,setName]=useState(initial?.name??'');const[start,setStart]=useState(initial?.startsAt?.slice(0,10)??'');const[end,setEnd]=useState(initial?.endsAt?.slice(0,10)??'');const valid=isValidRoundNumber(number)&&(!start||!end||start<=end);return <Dialog title={initial?'Uredi kolo':'Novo kolo'} close={onClose}><form className="space-y-4" onSubmit={e=>{e.preventDefault();onSave({id:initial?.id,number:Number(number),name:name.trim()||undefined,startsAt:start||undefined,endsAt:end||undefined});}}><label className="block text-sm">Broj<input type="number" min={1} value={number} onChange={e=>setNumber(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="block text-sm">Naziv (opcionalno)<input value={name} onChange={e=>setName(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><div className="grid grid-cols-2 gap-3"><label className="text-sm">Početak<input type="date" value={start} onChange={e=>setStart(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="text-sm">Kraj<input type="date" value={end} onChange={e=>setEnd(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label></div><Button type="submit" disabled={pending||!valid}>Sačuvaj</Button></form></Dialog>;}
-function MatchDialog({initial,clubs,pending,onClose,onSave}:{initial:MatchRecord|null;clubs:ClubOption[];pending:boolean;onClose:()=>void;onSave:(body:{id?:string;homeClubId:string;awayClubId:string;venue:string;scheduledAt:string;homeScore:number;awayScore:number;status:string})=>void}){const toLocal=(value?:string)=>value?new Date(value).toISOString().slice(0,16):'';const[home,setHome]=useState(initial?.homeClubId??'');const[away,setAway]=useState(initial?.awayClubId??'');const[venue,setVenue]=useState(initial?.venue??'');const[date,setDate]=useState(toLocal(initial?.scheduledAt)||new Date(Date.now()+86400000).toISOString().slice(0,16));const[hs,setHs]=useState(String(initial?.homeScore??0));const[as,setAs]=useState(String(initial?.awayScore??0));const[status,setStatus]=useState(initial?.status??'SCHEDULED');const form:MatchForm={homeClubId:home,awayClubId:away,venue,scheduledAt:date,homeScore:hs,awayScore:as,status};const valid=isValidFixture(form)&&(!initial||initial.status==='SCHEDULED'||status==='FINISHED');return <Dialog title={initial?'Uredi utakmicu':'Nova utakmica'} close={onClose}><form className="space-y-4" onSubmit={e=>{e.preventDefault();const iso=toMatchIso(date);if(iso)onSave({id:initial?.id,homeClubId:home,awayClubId:away,venue,scheduledAt:iso,homeScore:Number(hs),awayScore:Number(as),status});}}><div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Domaćin<select value={home} onChange={e=>setHome(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"><option value="">Odaberi klub</option>{clubs.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="text-sm">Gost<select value={away} onChange={e=>setAway(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"><option value="">Odaberi klub</option>{clubs.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div><label className="block text-sm">Stadion / lokacija<input value={venue} onChange={e=>setVenue(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="block text-sm">Datum i vrijeme<input type="datetime-local" value={date} onChange={e=>setDate(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label>{initial&&<label className="block text-sm">Status<select value={status} onChange={e=>setStatus(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"><option value="SCHEDULED">Zakazana</option><option value="FINISHED">Završena</option></select></label>}{status==='FINISHED'&&<div className="grid grid-cols-2 gap-3"><label className="text-sm">Golovi domaćina<input type="number" min={0} value={hs} onChange={e=>setHs(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="text-sm">Golovi gosta<input type="number" min={0} value={as} onChange={e=>setAs(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label></div>}{initial&&initial.status!=='SCHEDULED'&&initial.status!=='FINISHED'?<p className="text-xs text-text-muted">Utakmica u live statusu ne može se uređivati ovim obrascem.</p>:null}<Button type="submit" disabled={pending||!valid}>Sačuvaj</Button></form></Dialog>;}
-function LoadingRows(){return <div aria-busy="true" className="space-y-3 p-4">{Array.from({length:3},(_,i)=><div key={i} className="h-12 animate-pulse rounded-xl bg-surface-deep"/>)}</div>;}

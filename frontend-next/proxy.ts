@@ -1,17 +1,33 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isPremiumFeaturePath, isPremiumModulesEnabled } from './lib/feature-flags';
 
 const PUBLIC_ADMIN_PATHS = ['/prijava', '/admin/login'];
 const ADMIN_PREFIX = '/admin';
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Q1: hide /premium/*, /admin/shop, and dead /admin/loyalty behind feature flag during migration.
+  if (isPremiumFeaturePath(pathname) && !isPremiumModulesEnabled()) {
+    return new NextResponse('Not Found', {
+      status: 404,
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+      },
+    });
+  }
+
   const isAdmin = pathname.startsWith(ADMIN_PREFIX);
   const isPublicAdmin = PUBLIC_ADMIN_PATHS.some((p) => pathname.startsWith(p));
 
   if (!isAdmin || isPublicAdmin) return NextResponse.next();
 
-  const token = request.cookies.get('fk_access_token')?.value;
-  if (token) return NextResponse.next();
+  // Allow pass-through when either access token (15m) or refresh token (7d) is present;
+  // expired access tokens are silently rotated on the first BFF request.
+  const accessToken = request.cookies.get('fk_access_token')?.value;
+  const refreshToken = request.cookies.get('fk_refresh_token')?.value;
+  if (accessToken || refreshToken) return NextResponse.next();
 
   const url = request.nextUrl.clone();
   url.pathname = '/prijava';
@@ -20,5 +36,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*'],
+  matcher: ['/admin/:path*', '/premium', '/premium/:path*'],
 };

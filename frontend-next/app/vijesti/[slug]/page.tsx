@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getPublicEnv } from '@/lib/env';
+import { buildArticleLd, serializeJsonLd } from '@/lib/seo-json-ld';
 import { mediaUrl } from '../../../lib/media';
 import { formatDate } from '../../../lib/utils';
 import { getNewsBySlug } from '../../../lib/news';
 import { SafeCmsHtml } from '../../../lib/safe-cms-html';
+import { toSafeVideoEmbedUrl } from '../../../lib/security';
 import { PublicText } from '../../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
@@ -25,15 +30,34 @@ export async function generateMetadata({
   const item = await getLocalizedNews(slug);
   if (!item) {
     const language = await getRequestPublicLanguage();
-    return { title: language === 'en' ? 'News story not found — FK Gračanica' : 'Vijest nije pronađena — FK Gračanica' };
+    return {
+      title: language === 'en' ? 'News story not found — FK Gračanica' : 'Vijest nije pronađena — FK Gračanica',
+      robots: { index: false, follow: true },
+    };
   }
+  const title = item.seoTitle ?? item.title;
+  const description = item.seoDesc ?? item.excerpt ?? undefined;
+  const canonical = `/vijesti/${encodeURIComponent(item.slug)}`;
+  const image = item.coverPath ? mediaUrl(item.coverPath, 'medium') : undefined;
   return {
-    title: item.seoTitle ?? item.title,
-    description: item.seoDesc ?? item.excerpt ?? undefined,
+    title,
+    description,
+    alternates: { canonical },
     openGraph: {
-      title: item.seoTitle ?? item.title,
-      description: item.seoDesc ?? item.excerpt ?? undefined,
-      images: item.coverPath ? [mediaUrl(item.coverPath, 'medium') ?? ''] : undefined,
+      type: 'article',
+      locale: 'bs_BA',
+      siteName: 'FK Gračanica',
+      url: canonical,
+      title,
+      description,
+      images: image ? [image] : undefined,
+      publishedTime: item.publishedAt ?? undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: image ? [image] : undefined,
     },
   };
 }
@@ -46,32 +70,33 @@ export default async function NewsDetailPage({
   const { slug } = await params;
   const [data, language] = await Promise.all([getLocalizedNews(slug), getRequestPublicLanguage()]);
 
-  if (!data) {
-    return (
-      <main className="min-h-screen bg-background text-text">
-        <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-          <h1 className="font-display text-h1 font-bold"><PublicText bs="Vijest nije pronađena" en="News story not found" /></h1>
-          <p className="mt-4 text-text-muted"><PublicText bs="Tražena vijest nije dostupna." en="The requested news story is not available." /></p>
-          <Link href="/vijesti" className="mt-8 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">
-            ← <PublicText bs="Natrag na vijesti" en="Back to news" />
-          </Link>
-        </div>
-      </main>
-    );
-  }
+  if (!data) notFound();
 
   const cover = mediaUrl(data.coverPath, 'medium');
   const galleryPhotos = data.gallery?.photos ?? [];
+  const safeVideoEmbedUrl = toSafeVideoEmbedUrl(data.videoUrl);
+  const articleJsonLd = serializeJsonLd(
+    buildArticleLd({
+      headline: data.title,
+      description: data.seoDesc ?? data.excerpt ?? undefined,
+      path: `/vijesti/${encodeURIComponent(data.slug)}`,
+      siteUrl: getPublicEnv().siteUrl,
+      image: cover,
+      datePublished: data.publishedAt,
+    }),
+  );
 
   return (
-    <article className="min-h-screen bg-background pb-16 text-text">
+    <main className="min-h-screen bg-background pb-16 text-text">
+      <article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: articleJsonLd }} />
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         {cover ? (
-          <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
+          <Image src={cover} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
         <div className="relative mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
-          <Link href="/vijesti" className="mb-6 inline-flex text-xs text-text-muted hover:text-white">
+          <Link href="/vijesti" className="mb-6 inline-flex text-xs text-text-muted hover:text-text">
             ← <PublicText bs="Sve vijesti" en="All news" />
           </Link>
           {data.category?.name ? (
@@ -79,25 +104,28 @@ export default async function NewsDetailPage({
               {data.category.name}
             </p>
           ) : null}
-          <h1 className="font-display text-h1 font-bold leading-tight text-white md:text-display">
+          <h1 className="font-display text-h1 font-bold leading-tight text-text md:text-display">
             {data.title}
           </h1>
           {data.publishedAt ? (
-            <p className="mt-4 flex items-center gap-2 text-sm text-white/60">
-              <span>🕒</span> {formatDate(data.publishedAt, language)}
+            <p className="mt-4 flex items-center gap-2 text-sm text-text-muted">
+              <span aria-hidden="true">🕒</span> {formatDate(data.publishedAt, language)}
             </p>
           ) : null}
         </div>
       </div>
 
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
-        {data.videoUrl ? (
+        {safeVideoEmbedUrl ? (
           <div className="mb-10 overflow-hidden rounded-2xl border border-border bg-surface">
             <div className="aspect-video">
               <iframe
-                src={data.videoUrl}
+                src={safeVideoEmbedUrl}
                 title={data.title}
                 className="h-full w-full"
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
@@ -106,7 +134,7 @@ export default async function NewsDetailPage({
         ) : null}
 
         <div className="glass-premium rounded-2xl border border-border bg-surface p-6 sm:p-8 md:p-10">
-          <div className="prose max-w-none prose-invert text-base leading-relaxed sm:text-lg">
+          <div className="prose max-w-none dark:prose-invert text-base leading-relaxed text-text sm:text-lg">
             <SafeCmsHtml html={data.content} />
           </div>
         </div>
@@ -118,12 +146,14 @@ export default async function NewsDetailPage({
               {galleryPhotos.map((p) => {
                 const url = mediaUrl(p.path, 'medium');
                 return (
-                  <div key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
+                  <figure key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
                     {url ? (
-                                  <img src={url} alt={p.caption ?? ''} className="h-48 w-full object-cover" />
+                      <div className="relative h-48 w-full">
+                        <Image src={url} alt={p.caption ?? ''} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover" />
+                      </div>
                     ) : null}
-                    {p.caption ? <p className="p-3 text-xs text-text-muted">{p.caption}</p> : null}
-                  </div>
+                    {p.caption ? <figcaption className="p-3 text-xs text-text-muted">{p.caption}</figcaption> : null}
+                  </figure>
                 );
               })}
             </div>
@@ -153,6 +183,7 @@ export default async function NewsDetailPage({
           </Link>
         </div>
       </div>
-    </article>
+      </article>
+    </main>
   );
 }

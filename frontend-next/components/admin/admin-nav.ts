@@ -1,5 +1,20 @@
-export type AdminNavLeaf = { to: string; label: string; perms: string[]; external?: boolean };
+export type AdminNavLeaf = {
+  to: string;
+  label: string;
+  perms: string[];
+  external?: boolean;
+  featureFlag?: 'premium';
+};
 export type AdminNavGroup = { label: string; items: AdminNavLeaf[] };
+
+export function isAdminNavItemVisible(
+  item: AdminNavLeaf,
+  options: { premiumEnabled: boolean },
+): boolean {
+  if (!NEXT_ADMIN_ROUTES.has(item.to)) return false;
+  if (item.featureFlag === 'premium' && !options.premiumEnabled) return false;
+  return true;
+}
 
 // Never expose a navigation link until its destination is implemented in the
 // Next app. Remove this allowlist as each audited route is migrated.
@@ -75,8 +90,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { to: '/admin/finance', label: 'Finansije', perms: ['finance.read'] },
       { to: '/admin/clanstvo-admin', label: 'Članstvo', perms: ['membership.manage'] },
       { to: '/admin/ulaznice-admin', label: 'Ulaznice', perms: ['ticketing.manage'] },
-      { to: '/admin/shop', label: 'Shop', perms: ['shop.manage'] },
-      { to: '/admin/loyalty', label: 'Loyalty', perms: ['shop.manage'] },
+      { to: '/admin/shop', label: 'Shop', perms: ['shop.manage'], featureFlag: 'premium' },
+      { to: '/admin/loyalty', label: 'Loyalty', perms: ['shop.manage'], featureFlag: 'premium' },
     ],
   },
   {

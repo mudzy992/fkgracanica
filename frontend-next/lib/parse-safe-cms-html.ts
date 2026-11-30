@@ -1,81 +1,235 @@
-export type SafeHtmlNode = { tag?: string; text?: string; href?: string; children: SafeHtmlNode[] };
+import { toSafeVideoEmbedUrl } from './video-embed.mjs';
+
+export type SafeHtmlNode =
+  | { text: string }
+  | {
+      tag: string;
+      href?: string;
+      src?: string;
+      alt?: string;
+      title?: string;
+      width?: number;
+      height?: number;
+      sandbox?: string;
+      children: SafeHtmlNode[];
+    };
+
+export const SAFE_IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-presentation';
 
 const ALLOWED_TAGS = new Set([
-  'p', 'br', 'hr', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'strong', 'b', 'em', 'i', 'u', 's', 'del', 'mark', 'small', 'sub', 'sup',
-  'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  'p',
+  'br',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  's',
+  'ul',
+  'ol',
+  'li',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'blockquote',
+  'hr',
+  'a',
+  'span',
+  'div',
+  'img',
+  'iframe',
 ]);
-const VOID_TAGS = new Set(['br', 'hr']);
-const DROP_CONTENT_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'form', 'svg', 'math', 'template']);
-const SAFE_HREF = /^(?:https?:\/\/|mailto:|tel:|\/|#)/i;
+
+const VOID_TAGS = new Set(['br', 'hr', 'img']);
+const DROP_CONTENT_TAGS = new Set(['script', 'style', 'object', 'embed', 'svg', 'math', 'noscript', 'template']);
+const TOKEN_RE = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^<>'"=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>|([^<]+)/g;
+const ATTR_RE = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+};
 
 function decodeEntities(value: string): string {
-  return value.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (entity, body: string) => {
-    if (body[0] === '#') {
-      const hex = body[1]?.toLowerCase() === 'x';
-      const code = Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
-      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+  return value.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (match, entity: string) => {
+    if (entity.startsWith('#x') || entity.startsWith('#X')) {
+      const code = Number.parseInt(entity.slice(2), 16);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
     }
-    return ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' })[body.toLowerCase()] ?? entity;
+    if (entity.startsWith('#')) {
+      const code = Number.parseInt(entity.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    }
+    return NAMED_ENTITIES[entity.toLowerCase()] ?? match;
   });
 }
 
-function safeHref(tag: string, source: string): string | undefined {
-  if (tag !== 'a') return undefined;
-  const match = source.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-  const href = decodeEntities(match?.[1] ?? match?.[2] ?? match?.[3] ?? '').trim();
-  if (!href || href.startsWith('//') || href.startsWith('/\\') || !SAFE_HREF.test(href)) return undefined;
-  return href;
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+function parseAttributes(rawAttrs: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  ATTR_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = ATTR_RE.exec(rawAttrs))) {
+    const name = match[1].toLowerCase();
+    const rawValue = match[2] ?? match[3] ?? match[4] ?? '';
+    attrs[name] = decodeEntities(rawValue).trim();
+  }
+  return attrs;
+}
+
+function parseDimension(raw?: string): number | undefined {
+  if (!raw) return undefined;
+  if (!/^\d{1,4}$/.test(raw)) return undefined;
+  const parsed = Number.parseInt(raw, 10);
+  return parsed >= 1 && parsed <= 4096 ? parsed : undefined;
+}
+
+export function sanitizeHref(raw: string): string | undefined {
+  const value = raw.trim();
+  if (!value || hasControlChar(value)) return undefined;
+  if (value.startsWith('#')) return value;
+  if (value.startsWith('/')) {
+    if (value.startsWith('//') || value.includes('\\')) return undefined;
+    return value;
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'mailto:' || parsed.protocol === 'tel:') {
+      return parsed.toString();
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
 }
 
 /**
- * Small allow-list parser for server-rendered CMS rich text. It discards styles,
- * event handlers, arbitrary attributes and executable/embed content.
+ * Allows only safe HTTPS image URLs or single-slash relative paths (blocking
+ * HTTP, protocol-relative //, javascript:, data:, and control characters).
  */
+export function sanitizeImageUrl(raw: string): string | undefined {
+  const value = raw.trim();
+  if (!value || hasControlChar(value)) return undefined;
+  if (value.startsWith('/')) {
+    if (value.startsWith('//') || value.includes('\\')) return undefined;
+    return value;
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'https:') return parsed.toString();
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 export function parseSafeCmsHtml(html: string): SafeHtmlNode[] {
-  const root: SafeHtmlNode = { children: [] };
-  const stack: SafeHtmlNode[] = [root];
-  let dropping: { tag: string; depth: number } | null = null;
-  const tokens = html.match(/<!--[\s\S]*?-->|<![^>]*>|<\/?[a-zA-Z][^>]*>|[^<]+|</g) ?? [];
+  const root: { tag: string; children: SafeHtmlNode[] } = { tag: 'root', children: [] };
+  const stack: Array<{ tag: string; children: SafeHtmlNode[] }> = [root];
+  let droppedTag: string | null = null;
+  let droppedDepth = 0;
 
-  for (const token of tokens) {
-    if (token.startsWith('<!--') || token.startsWith('<!')) continue;
-    const match = token.match(/^<(\/)?\s*([a-zA-Z][\w:-]*)\b([^>]*)>$/);
-    if (!match) {
-      if (!dropping) stack.at(-1)?.children.push({ text: decodeEntities(token), children: [] });
-      continue;
-    }
-
-    const closing = Boolean(match[1]);
-    const tag = match[2].toLowerCase();
-    const source = match[3] ?? '';
-    if (dropping) {
-      if (tag === dropping.tag) {
-        if (closing) dropping.depth -= 1;
-        else if (!source.endsWith('/')) dropping.depth += 1;
-        if (dropping.depth === 0) dropping = null;
+  TOKEN_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = TOKEN_RE.exec(html))) {
+    const [full, rawTag, rawAttrs = '', rawText] = match;
+    if (rawText !== undefined) {
+      if (!droppedTag) {
+        const text = decodeEntities(rawText);
+        if (text) stack[stack.length - 1].children.push({ text });
       }
       continue;
     }
-    if (DROP_CONTENT_TAGS.has(tag)) {
-      if (!closing && !source.endsWith('/')) dropping = { tag, depth: 1 };
+    if (!rawTag) continue;
+
+    const tag = rawTag.toLowerCase();
+    const isClosing = full.startsWith('</');
+    const isSelfClosing = full.endsWith('/>') || VOID_TAGS.has(tag);
+
+    if (droppedTag) {
+      if (tag === droppedTag) {
+        if (isClosing) {
+          droppedDepth -= 1;
+          if (droppedDepth <= 0) droppedTag = null;
+        } else if (!isSelfClosing) {
+          droppedDepth += 1;
+        }
+      }
       continue;
     }
+
+    if (DROP_CONTENT_TAGS.has(tag)) {
+      if (!isClosing && !isSelfClosing) {
+        droppedTag = tag;
+        droppedDepth = 1;
+      }
+      continue;
+    }
+
     if (!ALLOWED_TAGS.has(tag)) continue;
 
-    if (closing) {
-      for (let index = stack.length - 1; index > 0; index -= 1) {
-        if (stack[index].tag === tag) {
-          stack.length = index;
+    if (isClosing) {
+      for (let i = stack.length - 1; i > 0; i -= 1) {
+        if (stack[i].tag === tag) {
+          stack.length = i;
           break;
         }
       }
       continue;
     }
 
-    const node: SafeHtmlNode = { tag, href: safeHref(tag, source), children: [] };
-    stack.at(-1)?.children.push(node);
-    if (!VOID_TAGS.has(tag) && !source.endsWith('/')) stack.push(node);
+    const attrs = parseAttributes(rawAttrs);
+
+    if (tag === 'img') {
+      const safeSrc = attrs.src ? sanitizeImageUrl(attrs.src) : undefined;
+      if (!safeSrc) continue;
+      const imgNode: SafeHtmlNode = {
+        tag: 'img',
+        src: safeSrc,
+        alt: attrs.alt ?? '',
+        ...(attrs.title ? { title: attrs.title } : {}),
+        ...(parseDimension(attrs.width) ? { width: parseDimension(attrs.width) } : {}),
+        ...(parseDimension(attrs.height) ? { height: parseDimension(attrs.height) } : {}),
+        children: [],
+      };
+      stack[stack.length - 1].children.push(imgNode);
+      continue;
+    }
+
+    if (tag === 'iframe') {
+      const safeSrc = attrs.src && !attrs.srcdoc ? toSafeVideoEmbedUrl(attrs.src) : null;
+      if (safeSrc) {
+        stack[stack.length - 1].children.push({
+          tag: 'iframe',
+          src: safeSrc,
+          ...(attrs.title ? { title: attrs.title } : {}),
+          sandbox: SAFE_IFRAME_SANDBOX,
+          children: [],
+        });
+      }
+      if (!isSelfClosing) {
+        droppedTag = 'iframe';
+        droppedDepth = 1;
+      }
+      continue;
+    }
+
+    const href = tag === 'a' && attrs.href ? sanitizeHref(attrs.href) : undefined;
+    const node: SafeHtmlNode = { tag, ...(href ? { href } : {}), children: [] };
+    stack[stack.length - 1].children.push(node);
+    if (!isSelfClosing) stack.push(node);
   }
 
   return root.children;

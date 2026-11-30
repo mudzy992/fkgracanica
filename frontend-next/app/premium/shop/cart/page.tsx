@@ -1,13 +1,14 @@
-import { publicMetadata } from '@/lib/public-metadata';
+import { staticPublicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import CartClient from './CartClient';
 import { PublicText } from '../../../../components/public/PublicText';
 
 export const revalidate = 60;
 
-export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Korpa', en: 'FK Gračanica — Cart' }, { bs: 'Pregled proizvoda u korpi.', en: 'Review the items in your cart.' });
-}
+export const metadata = staticPublicMetadata(
+  { bs: 'FK Gračanica — Korpa', en: 'FK Gračanica — Cart' },
+  { bs: 'Pregled proizvoda u korpi.', en: 'Review the items in your cart.' },
+);
 
 export default function CartPage() {
   return (

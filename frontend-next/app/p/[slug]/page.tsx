@@ -39,7 +39,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title,
     description: page.seoDesc || undefined,
     alternates: { canonical: `/p/${encodeURIComponent(page.slug)}` },
-    openGraph: { type: 'website', title, description: page.seoDesc || undefined },
+    openGraph: { type: 'website', locale: 'bs_BA', siteName: 'FK Gračanica', url: `/p/${encodeURIComponent(page.slug)}`, title, description: page.seoDesc || undefined },
+    twitter: { card: 'summary_large_image', title, description: page.seoDesc || undefined },
   };
 }
 

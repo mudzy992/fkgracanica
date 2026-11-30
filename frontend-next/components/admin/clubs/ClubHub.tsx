@@ -5,121 +5,885 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
-import { getAuthHeader } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
-import { getApiUrl, mediaUrl } from '../../../lib/media';
+import { mediaUrl } from '../../../lib/media';
 import { hasPermission } from '../../../lib/permissions';
-import { clubBodyFromForm, clubRecordToForm, EMPTY_CLUB_FORM, EMPTY_PLAYER_FORM, isValidFormation, isValidShirtNumber, playerBodyFromForm, type ClubForm, type ClubRecord, type PlayerForm } from '../../../lib/club-admin-model';
+import {
+  clubBodyFromForm,
+  clubRecordToForm,
+  EMPTY_CLUB_FORM,
+  EMPTY_PLAYER_FORM,
+  isValidFormation,
+  isValidShirtNumber,
+  playerBodyFromForm,
+  type ClubForm,
+  type PlayerForm,
+} from '../../../lib/club-admin-model';
+import {
+  api,
+  ImagePathField,
+  POSITION_LABELS,
+  SlotGroup,
+  type Club,
+  type Player,
+  type Squad,
+  type Stadium,
+  type Stats,
+  type Tab,
+} from './club-hub-shared';
 
-type Club = ClubRecord & { players?: Player[]; stadiumRel?: Stadium | null };
-type Player = { id: string; firstName: string; lastName: string; position?: string | null; number?: number | null; photoPath?: string | null; bio?: string | null; isActive: boolean; clubId?: string | null };
-type Stadium = { id?: string; name: string; address?: string | null; city?: string | null; capacity?: number | null; description?: string | null; imagePath?: string | null };
-type Slot = { id: string; slotIndex: number; lineRole: string; isBench: boolean; playerId?: string | null; player?: Player | null; benchOrder?: number | null };
-type Squad = { formation: { def: number; mid: number; fwd: number }; slots: Slot[] };
-type Stats = { season?: { id: string; name: string } | null; standing?: { played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number; points: number; form?: string } | null; totals?: { appearances: number; goals: number; assists: number; yellowCards: number; redCards: number }; players?: { id: string; firstName: string; lastName: string; number?: number | null; position?: string | null; stats?: { appearances: number; goals: number; assists: number; minutes: number } | null }[] };
-type Asset = { id: string; filename: string; originalPath: string; thumbPath?: string | null };
-type Tab = 'basic' | 'stadium' | 'players' | 'formation' | 'stats';
-const CLUBS_KEY = ['admin', 'clubs'] as const;
-const POSITION_LABELS: Record<string, string> = { GK: 'Golman', DEF: 'Odbrana', MID: 'Vezni red', FWD: 'Napad' };
-
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${getApiUrl()}${path}`, { ...init, headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...getAuthHeader() }, cache: 'no-store' });
-  if (!response.ok) throw new Error(await response.text().catch(() => `Greška ${response.status}`));
-  return response.json() as Promise<T>;
-}
-
-export function ImagePathField({ label, value, onChange, canBrowse }: { label: string; value: string; onChange: (path: string) => void; canBrowse: boolean }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const assets = useQuery({ queryKey: ['club-image-picker', search], enabled: open && canBrowse, queryFn: async () => {
-    const query = new URLSearchParams({ page: '1', limit: '48' });
-    if (search.trim()) query.set('search', search.trim());
-    const response = await fetch(`${getApiUrl()}/media/assets?${query}`, { headers: getAuthHeader(), cache: 'no-store' });
-    if (!response.ok) throw new Error('Medijska biblioteka nije dostupna. Putanju možete unijeti ručno.');
-    const result = await response.json();
-    return (Array.isArray(result) ? result : result.data ?? result.items ?? []) as Asset[];
-  } });
-  return <div className="space-y-2"><label className="block text-sm font-medium">{label}<div className="mt-1 flex gap-2"><input value={value} onChange={(event) => onChange(event.target.value)} placeholder="Putanja ili URL slike" className="min-h-10 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/>{canBrowse ? <Button type="button" size="sm" variant="outline" onClick={() => { setSearch(''); setOpen(true); }}>Mediji</Button> : null}{value ? <Button type="button" size="sm" variant="ghost" onClick={() => onChange('')}>Ukloni</Button> : null}</div></label>{value ? <img src={mediaUrl(value, 'medium')} alt={`Pregled: ${label}`} className="max-h-40 w-full rounded-xl bg-surface-deep object-contain p-2"/> : null}{open ? <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3"><section role="dialog" aria-modal="true" aria-labelledby="club-media-title" className="flex max-h-[85dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-background"><header className="flex items-center justify-between border-b border-[var(--border-subtle)] p-4"><h2 id="club-media-title" className="font-semibold">Odaberi sliku</h2><Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Zatvori</Button></header><div className="space-y-3 overflow-y-auto p-4"><input type="search" aria-label="Pretraži medije" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pretraži fajlove…" className="min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/>{assets.isError ? <p role="alert" className="text-sm text-danger">{assets.error.message}</p> : assets.isLoading ? <p className="py-5 text-sm text-text-muted">Učitavanje…</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{(assets.data ?? []).map((asset) => <button key={asset.id} type="button" onClick={() => { onChange(asset.originalPath); setOpen(false); }} className="overflow-hidden rounded-xl border border-[var(--border-subtle)] text-left hover:border-primary"><img src={mediaUrl(asset.thumbPath ?? asset.originalPath, 'thumb')} alt={asset.filename} className="aspect-square w-full object-contain p-2"/><span className="block truncate p-2 text-xs">{asset.filename}</span></button>)}</div>}</div></section></div> : null}</div>;
-}
-
-export function ClubsAdminList() {
-  const { user } = useAuth();
-  const canManageClubs = hasPermission(user?.permissions, 'clubs.manage');
-  const canManagePlayers = hasPermission(user?.permissions, 'players.manage');
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: '', city: '', crestPath: '' });
-  const [error, setError] = useState('');
-  const client = useQueryClient();
-  const router = useRouter();
-  const query = useQuery({ queryKey: CLUBS_KEY, queryFn: () => api<(Club & { _count?: { players: number } })[]>('/clubs') });
-  const create = useMutation({ mutationFn: () => api<Club>('/clubs', { method: 'POST', body: JSON.stringify({ name: createForm.name.trim(), city: createForm.city.trim() || null, crestPath: createForm.crestPath.trim() || null, isOwnClub: false }) }), onSuccess: async (club) => { await client.invalidateQueries({ queryKey: CLUBS_KEY }); setCreateOpen(false); setCreateForm({ name: '', city: '', crestPath: '' }); router.push(`/admin/klub/${club.id}`); } });
-  const remove = useMutation({ mutationFn: (id: string) => api(`/clubs/${id}`, { method: 'DELETE' }), onSuccess: async () => { setError(''); await client.invalidateQueries({ queryKey: CLUBS_KEY }); } });
-  const act = async (action: () => Promise<unknown>) => { setError(''); try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Akcija nije uspjela.'); } };
-  if (!canManageClubs && !canManagePlayers) return <Card className="p-8 text-center"><h1 className="font-display text-xl font-bold">Pristup nije dozvoljen</h1><p className="mt-2 text-sm text-text-muted">Za ovaj modul potrebna je dozvola clubs.manage ili players.manage.</p></Card>;
-  return <div className="mx-auto max-w-7xl space-y-5"><header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="font-display text-2xl font-bold">Klubovi i sastav</h1><p className="mt-1 text-sm text-text-muted">Klubovi, igrači, stadion i taktička postavka.</p></div><div className="flex gap-2"><Button size="sm" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>Osvježi</Button>{canManageClubs ? <Button size="sm" onClick={() => { setError(''); setCreateOpen(true); }}>+ Novi klub</Button> : null}</div></header>{error || create.error || remove.error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error || create.error?.message || remove.error?.message}</p> : null}{query.isLoading ? <div aria-busy="true" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-surface-deep" />)}</div> : query.isError ? <Card className="p-8 text-center"><p role="alert" className="text-sm text-danger">Klubovi nisu učitani.</p><Button className="mt-3" size="sm" variant="outline" onClick={() => void query.refetch()}>Pokušaj ponovo</Button></Card> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{(query.data ?? []).map((club) => <Card key={club.id} className="flex flex-col overflow-hidden"><div className="flex items-center gap-4 p-4"><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-surface-deep">{club.crestPath ? <img src={mediaUrl(club.crestPath, 'thumb')} alt={`Grb ${club.name}`} className="h-full w-full object-contain p-2"/> : <span aria-hidden="true" className="text-3xl">⚽</span>}</div><div className="min-w-0"><h2 className="truncate font-semibold">{club.name}</h2><p className="text-sm text-text-muted">{club.city || 'Grad nije naveden'} · {club._count?.players ?? 0} igrača</p>{club.isOwnClub ? <span className="mt-1 inline-block rounded-full bg-green-500/10 px-2 py-0.5 text-xs text-green-700">Naš klub</span> : null}</div></div><div className="mt-auto flex justify-end gap-2 border-t border-[var(--border-subtle)] p-3"><Button size="sm" variant="outline" onClick={() => router.push(`/admin/klub/${club.id}`)}>Otvori hub</Button>{canManageClubs && !club.isOwnClub ? <Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => { if (window.confirm(`Trajno obrisati klub „${club.name}”?`)) void act(() => remove.mutateAsync(club.id)); }}>Obriši</Button> : null}</div></Card>)}{!(query.data ?? []).length ? <Card className="p-10 text-center text-sm text-text-muted sm:col-span-2 xl:col-span-3">Nema klubova.</Card> : null}</div>}{createOpen ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"><section role="dialog" aria-modal="true" aria-labelledby="club-create-title" className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-background p-5"><header className="flex items-center justify-between"><h2 id="club-create-title" className="font-display text-xl font-semibold">Novi klub</h2><Button type="button" size="sm" variant="ghost" onClick={() => setCreateOpen(false)}>Zatvori</Button></header><form className="mt-4 space-y-4" onSubmit={(event) => { event.preventDefault(); setError(''); create.mutate(); }}><label className="block text-sm font-medium">Naziv<input required minLength={2} maxLength={120} value={createForm.name} onChange={(event) => setCreateForm((current) => ({ ...current, name: event.target.value }))} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="block text-sm font-medium">Grad<input value={createForm.city} onChange={(event) => setCreateForm((current) => ({ ...current, city: event.target.value }))} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><ImagePathField label="Grb kluba" value={createForm.crestPath} onChange={(crestPath) => setCreateForm((current) => ({ ...current, crestPath }))} canBrowse={hasPermission(user?.permissions, 'media.read') || hasPermission(user?.permissions, 'media.manage')}/><footer className="flex justify-end gap-2 border-t border-[var(--border-subtle)] pt-4"><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Odustani</Button><Button type="submit" disabled={create.isPending || createForm.name.trim().length < 2}>{create.isPending ? 'Kreiranje…' : 'Kreiraj i otvori hub'}</Button></footer></form></section></div> : null}</div>;
-}
+export { ImagePathField } from './club-hub-shared';
+export { ClubsAdminList } from './ClubsAdminList';
 
 export function ClubAdminHub({ clubId }: { clubId: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const canManageClubs = hasPermission(user?.permissions, 'clubs.manage');
   const canManagePlayers = hasPermission(user?.permissions, 'players.manage');
-  const canReadMedia = hasPermission(user?.permissions, 'media.read') || hasPermission(user?.permissions, 'media.manage');
+  const canReadMedia =
+    hasPermission(user?.permissions, 'media.read') ||
+    hasPermission(user?.permissions, 'media.manage');
   const client = useQueryClient();
   const [tab, setTab] = useState<Tab>(canManageClubs ? 'basic' : 'players');
   const [error, setError] = useState('');
-  const clubQuery = useQuery({ queryKey: ['admin', 'club', clubId], queryFn: () => api<Club>(`/clubs/${clubId}`) });
+  const clubQuery = useQuery({
+    queryKey: ['admin', 'club', clubId],
+    queryFn: () => api<Club>(`/clubs/${clubId}`),
+  });
   const [clubForm, setClubForm] = useState<ClubForm>(EMPTY_CLUB_FORM);
   const [clubDirty, setClubDirty] = useState(false);
-  useEffect(() => { if (clubQuery.data && !clubDirty) setClubForm(clubRecordToForm(clubQuery.data)); }, [clubQuery.data, clubDirty]);
-  const stadiumQuery = useQuery({ queryKey: ['admin', 'club', clubId, 'stadium'], enabled: tab === 'stadium' && canManageClubs, queryFn: () => api<Stadium | null>(`/clubs/${clubId}/stadium`) });
-  const playersQuery = useQuery({ queryKey: ['admin', 'club', clubId, 'players'], enabled: tab === 'players', queryFn: () => api<Player[]>(`/players?clubId=${encodeURIComponent(clubId)}`) });
-  const squadQuery = useQuery({ queryKey: ['admin', 'club', clubId, 'squad'], enabled: tab === 'formation' && canManageClubs, queryFn: () => api<Squad>(`/clubs/${clubId}/squad`) });
-  const statsQuery = useQuery({ queryKey: ['admin', 'club', clubId, 'stats'], enabled: tab === 'stats', queryFn: () => api<Stats>(`/clubs/${clubId}/stats`) });
-  const [stadiumForm, setStadiumForm] = useState({ name: '', address: '', city: '', capacity: '', description: '', imagePath: '' });
+  useEffect(() => {
+    if (clubQuery.data && !clubDirty) setClubForm(clubRecordToForm(clubQuery.data));
+  }, [clubQuery.data, clubDirty]);
+  const stadiumQuery = useQuery({
+    queryKey: ['admin', 'club', clubId, 'stadium'],
+    enabled: tab === 'stadium' && canManageClubs,
+    queryFn: () => api<Stadium | null>(`/clubs/${clubId}/stadium`),
+  });
+  const playersQuery = useQuery({
+    queryKey: ['admin', 'club', clubId, 'players'],
+    enabled: tab === 'players',
+    queryFn: () => api<Player[]>(`/players?clubId=${encodeURIComponent(clubId)}`),
+  });
+  const squadQuery = useQuery({
+    queryKey: ['admin', 'club', clubId, 'squad'],
+    enabled: tab === 'formation' && canManageClubs,
+    queryFn: () => api<Squad>(`/clubs/${clubId}/squad`),
+  });
+  const statsQuery = useQuery({
+    queryKey: ['admin', 'club', clubId, 'stats'],
+    enabled: tab === 'stats',
+    queryFn: () => api<Stats>(`/clubs/${clubId}/stats`),
+  });
+  const [stadiumForm, setStadiumForm] = useState({
+    name: '',
+    address: '',
+    city: '',
+    capacity: '',
+    description: '',
+    imagePath: '',
+  });
   const [stadiumDirty, setStadiumDirty] = useState(false);
-  useEffect(() => { if (stadiumQuery.data && !stadiumDirty) setStadiumForm({ name: stadiumQuery.data.name ?? '', address: stadiumQuery.data.address ?? '', city: stadiumQuery.data.city ?? '', capacity: stadiumQuery.data.capacity == null ? '' : String(stadiumQuery.data.capacity), description: stadiumQuery.data.description ?? '', imagePath: stadiumQuery.data.imagePath ?? '' }); }, [stadiumQuery.data, stadiumDirty]);
+  useEffect(() => {
+    if (stadiumQuery.data && !stadiumDirty)
+      setStadiumForm({
+        name: stadiumQuery.data.name ?? '',
+        address: stadiumQuery.data.address ?? '',
+        city: stadiumQuery.data.city ?? '',
+        capacity: stadiumQuery.data.capacity == null ? '' : String(stadiumQuery.data.capacity),
+        description: stadiumQuery.data.description ?? '',
+        imagePath: stadiumQuery.data.imagePath ?? '',
+      });
+  }, [stadiumQuery.data, stadiumDirty]);
   const [formation, setFormation] = useState({ def: '4', mid: '3', fwd: '3' });
-  useEffect(() => { if (squadQuery.data) setFormation({ def: String(squadQuery.data.formation.def), mid: String(squadQuery.data.formation.mid), fwd: String(squadQuery.data.formation.fwd) }); }, [squadQuery.data]);
+  useEffect(() => {
+    if (squadQuery.data)
+      setFormation({
+        def: String(squadQuery.data.formation.def),
+        mid: String(squadQuery.data.formation.mid),
+        fwd: String(squadQuery.data.formation.fwd),
+      });
+  }, [squadQuery.data]);
   const [playerOpen, setPlayerOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [playerForm, setPlayerForm] = useState<PlayerForm>(EMPTY_PLAYER_FORM);
   const club = clubQuery.data;
 
-  const invalidateClub = async () => { await client.invalidateQueries({ queryKey: ['admin', 'club', clubId] }); await client.invalidateQueries({ queryKey: ['admin', 'clubs'] }); await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'players'] }); await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] }); };
-  const updateClub = useMutation({ mutationFn: () => api(`/clubs/${clubId}`, { method: 'PATCH', body: JSON.stringify(clubBodyFromForm(clubForm)) }), onSuccess: async () => { setError(''); setClubDirty(false); await invalidateClub(); } });
-  const saveStadium = useMutation({ mutationFn: () => api(`/clubs/${clubId}/stadium`, { method: 'PUT', body: JSON.stringify({ name: stadiumForm.name.trim() || 'Stadion', address: stadiumForm.address.trim() || null, city: stadiumForm.city.trim() || null, capacity: stadiumForm.capacity ? Number(stadiumForm.capacity) : null, description: stadiumForm.description.trim() || null, imagePath: stadiumForm.imagePath.trim() || null }) }), onSuccess: async () => { setError(''); setStadiumDirty(false); await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'stadium'] }); await invalidateClub(); } });
-  const saveFormation = useMutation({ mutationFn: () => api(`/clubs/${clubId}/formation`, { method: 'PUT', body: JSON.stringify({ def: Number(formation.def), mid: Number(formation.mid), fwd: Number(formation.fwd) }) }), onSuccess: async () => { setError(''); await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] }); } });
-  const assignSlot = useMutation({ mutationFn: ({ slotIndex, isBench, playerId }: { slotIndex: number; isBench: boolean; playerId: string | null }) => api(`/clubs/${clubId}/squad`, { method: 'PUT', body: JSON.stringify({ assignments: [{ slotIndex, isBench, playerId }] }) }), onSuccess: async () => { await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] }); await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'players'] }); } });
-  const savePlayer = useMutation({ mutationFn: () => api(editingPlayer ? `/players/${editingPlayer.id}` : '/players', { method: editingPlayer ? 'PATCH' : 'POST', body: JSON.stringify(playerBodyFromForm(playerForm, clubId)) }), onSuccess: async () => { setError(''); setPlayerOpen(false); await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'players'] }); await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] }); await invalidateClub(); } });
-  const removePlayer = useMutation({ mutationFn: (id: string) => api(`/players/${id}`, { method: 'DELETE' }), onSuccess: async () => { await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'players'] }); await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] }); await invalidateClub(); } });
-  const act = async (action: () => Promise<unknown>) => { setError(''); try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Akcija nije uspjela.'); } };
-  const openPlayer = (player?: Player) => { setEditingPlayer(player ?? null); setPlayerForm(player ? { firstName: player.firstName, lastName: player.lastName, position: player.position ?? 'MID', number: player.number == null ? '' : String(player.number), photoPath: player.photoPath ?? '', bio: player.bio ?? '', isActive: player.isActive } : EMPTY_PLAYER_FORM); setError(''); setPlayerOpen(true); };
-  const savePlayerForm = (event: FormEvent) => { event.preventDefault(); if (!playerForm.firstName.trim() || !playerForm.lastName.trim() || !isValidShirtNumber(playerForm.number)) { setError('Unesite ime, prezime i ispravan broj dresa (1–99).'); return; } savePlayer.mutate(); };
-  const mutateClubForm = <K extends keyof ClubForm>(key: K, value: ClubForm[K]) => { setClubDirty(true); setClubForm((current) => ({ ...current, [key]: value })); };
-  const currentTabs: { id: Tab; label: string }[] = [...(canManageClubs ? [{ id: 'basic' as const, label: 'Osnovno' }, { id: 'stadium' as const, label: 'Stadion' }, { id: 'formation' as const, label: 'Formacija' }] : []), ...(canManagePlayers ? [{ id: 'players' as const, label: 'Igrači' }] : []), { id: 'stats', label: 'Statistike' }];
+  const invalidateClub = async () => {
+    await client.invalidateQueries({ queryKey: ['admin', 'club', clubId] });
+    await client.invalidateQueries({ queryKey: ['admin', 'clubs'] });
+    await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'players'] });
+    await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] });
+  };
+  const updateClub = useMutation({
+    mutationFn: () =>
+      api(`/clubs/${clubId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(clubBodyFromForm(clubForm)),
+      }),
+    onSuccess: async () => {
+      setError('');
+      setClubDirty(false);
+      await invalidateClub();
+    },
+  });
+  const saveStadium = useMutation({
+    mutationFn: () =>
+      api(`/clubs/${clubId}/stadium`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          name: stadiumForm.name.trim() || 'Stadion',
+          address: stadiumForm.address.trim() || null,
+          city: stadiumForm.city.trim() || null,
+          capacity: stadiumForm.capacity ? Number(stadiumForm.capacity) : null,
+          description: stadiumForm.description.trim() || null,
+          imagePath: stadiumForm.imagePath.trim() || null,
+        }),
+      }),
+    onSuccess: async () => {
+      setError('');
+      setStadiumDirty(false);
+      await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'stadium'] });
+      await invalidateClub();
+    },
+  });
+  const saveFormation = useMutation({
+    mutationFn: () =>
+      api(`/clubs/${clubId}/formation`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          def: Number(formation.def),
+          mid: Number(formation.mid),
+          fwd: Number(formation.fwd),
+        }),
+      }),
+    onSuccess: async () => {
+      setError('');
+      await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] });
+    },
+  });
+  const assignSlot = useMutation({
+    mutationFn: ({
+      slotIndex,
+      isBench,
+      playerId,
+    }: {
+      slotIndex: number;
+      isBench: boolean;
+      playerId: string | null;
+    }) =>
+      api(`/clubs/${clubId}/squad`, {
+        method: 'PUT',
+        body: JSON.stringify({ assignments: [{ slotIndex, isBench, playerId }] }),
+      }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] });
+      await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'players'] });
+    },
+  });
+  const savePlayer = useMutation({
+    mutationFn: () =>
+      api(editingPlayer ? `/players/${editingPlayer.id}` : '/players', {
+        method: editingPlayer ? 'PATCH' : 'POST',
+        body: JSON.stringify(playerBodyFromForm(playerForm, clubId)),
+      }),
+    onSuccess: async () => {
+      setError('');
+      setPlayerOpen(false);
+      await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'players'] });
+      await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] });
+      await invalidateClub();
+    },
+  });
+  const removePlayer = useMutation({
+    mutationFn: (id: string) => api(`/players/${id}`, { method: 'DELETE' }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'players'] });
+      await client.invalidateQueries({ queryKey: ['admin', 'club', clubId, 'squad'] });
+      await invalidateClub();
+    },
+  });
+  const act = async (action: () => Promise<unknown>) => {
+    setError('');
+    try {
+      await action();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Akcija nije uspjela.');
+    }
+  };
+  const openPlayer = (player?: Player) => {
+    setEditingPlayer(player ?? null);
+    setPlayerForm(
+      player
+        ? {
+            firstName: player.firstName,
+            lastName: player.lastName,
+            position: player.position ?? 'MID',
+            number: player.number == null ? '' : String(player.number),
+            photoPath: player.photoPath ?? '',
+            bio: player.bio ?? '',
+            isActive: player.isActive,
+          }
+        : EMPTY_PLAYER_FORM,
+    );
+    setError('');
+    setPlayerOpen(true);
+  };
+  const savePlayerForm = (event: FormEvent) => {
+    event.preventDefault();
+    if (
+      !playerForm.firstName.trim() ||
+      !playerForm.lastName.trim() ||
+      !isValidShirtNumber(playerForm.number)
+    ) {
+      setError('Unesite ime, prezime i ispravan broj dresa (1–99).');
+      return;
+    }
+    savePlayer.mutate();
+  };
+  const mutateClubForm = <K extends keyof ClubForm>(key: K, value: ClubForm[K]) => {
+    setClubDirty(true);
+    setClubForm((current) => ({ ...current, [key]: value }));
+  };
+  const currentTabs: { id: Tab; label: string }[] = [
+    ...(canManageClubs
+      ? [
+          { id: 'basic' as const, label: 'Osnovno' },
+          { id: 'stadium' as const, label: 'Stadion' },
+          { id: 'formation' as const, label: 'Formacija' },
+        ]
+      : []),
+    ...(canManagePlayers ? [{ id: 'players' as const, label: 'Igrači' }] : []),
+    { id: 'stats', label: 'Statistike' },
+  ];
 
-  if (!canManageClubs && !canManagePlayers) return <Card className="p-8 text-center"><h1 className="font-display text-xl font-bold">Pristup nije dozvoljen</h1><Button className="mt-3" size="sm" variant="outline" onClick={() => router.push('/admin/klub')}>Nazad</Button></Card>;
-  if (clubQuery.isLoading) return <div aria-busy="true" className="mx-auto max-w-7xl animate-pulse space-y-4"><div className="h-10 w-1/3 rounded bg-surface-deep"/><div className="h-72 rounded-2xl bg-surface-deep"/></div>;
-  if (clubQuery.isError || !club) return <Card className="mx-auto max-w-3xl p-8 text-center"><p role="alert" className="text-sm text-danger">Klub nije pronađen ili nije moguće učitati podatke.</p><Button className="mt-3" size="sm" variant="outline" onClick={() => void clubQuery.refetch()}>Pokušaj ponovo</Button><Button className="ml-2 mt-3" size="sm" variant="ghost" onClick={() => router.push('/admin/klub')}>Nazad</Button></Card>;
+  if (!canManageClubs && !canManagePlayers)
+    return (
+      <Card className="p-8 text-center">
+        <h1 className="font-display text-xl font-bold">Pristup nije dozvoljen</h1>
+        <Button
+          className="mt-3"
+          size="sm"
+          variant="outline"
+          onClick={() => router.push('/admin/klub')}
+        >
+          Nazad
+        </Button>
+      </Card>
+    );
+  if (clubQuery.isLoading)
+    return (
+      <div aria-busy="true" className="mx-auto max-w-7xl animate-pulse space-y-4">
+        <div className="h-10 w-1/3 rounded bg-surface-deep" />
+        <div className="h-72 rounded-2xl bg-surface-deep" />
+      </div>
+    );
+  if (clubQuery.isError || !club)
+    return (
+      <Card className="mx-auto max-w-3xl p-8 text-center">
+        <p role="alert" className="text-sm text-danger">
+          Klub nije pronađen ili nije moguće učitati podatke.
+        </p>
+        <Button
+          className="mt-3"
+          size="sm"
+          variant="outline"
+          onClick={() => void clubQuery.refetch()}
+        >
+          Pokušaj ponovo
+        </Button>
+        <Button
+          className="ml-2 mt-3"
+          size="sm"
+          variant="ghost"
+          onClick={() => router.push('/admin/klub')}
+        >
+          Nazad
+        </Button>
+      </Card>
+    );
   const slots = squadQuery.data?.slots ?? [];
   const players = playersQuery.data ?? [];
-  return <div className="mx-auto max-w-7xl space-y-5"><header className="flex flex-wrap items-center gap-3"><Button size="sm" variant="ghost" onClick={() => router.push('/admin/klub')}>← Klubovi</Button>{club.crestPath ? <img src={mediaUrl(club.crestPath, 'thumb')} alt="" className="h-12 w-12 rounded-full bg-surface-deep object-contain p-1"/> : null}<div className="min-w-0 flex-1"><h1 className="truncate font-display text-2xl font-bold">{club.name}</h1><p className="text-sm text-text-muted">{club.city || 'Grad nije naveden'}{club.isOwnClub ? ' · Naš klub' : ''}</p></div></header>{error || updateClub.error || saveStadium.error || saveFormation.error || assignSlot.error || savePlayer.error || removePlayer.error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error || updateClub.error?.message || saveStadium.error?.message || saveFormation.error?.message || assignSlot.error?.message || savePlayer.error?.message || removePlayer.error?.message}</p> : null}<Card className="flex flex-wrap gap-2 p-3" role="tablist" aria-label="Sekcije klupskog huba">{currentTabs.map((entry) => <Button key={entry.id} role="tab" aria-selected={tab === entry.id} size="sm" variant={tab === entry.id ? 'default' : 'outline'} onClick={() => setTab(entry.id)}>{entry.label}</Button>)}</Card>
+  return (
+    <div className="mx-auto max-w-7xl space-y-5">
+      <header className="flex flex-wrap items-center gap-3">
+        <Button size="sm" variant="ghost" onClick={() => router.push('/admin/klub')}>
+          ← Klubovi
+        </Button>
+        {club.crestPath ? (
+          <img
+            src={mediaUrl(club.crestPath, 'thumb')}
+            alt=""
+            className="h-12 w-12 rounded-full bg-surface-deep object-contain p-1"
+          />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-display text-2xl font-bold">{club.name}</h1>
+          <p className="text-sm text-text-muted">
+            {club.city || 'Grad nije naveden'}
+            {club.isOwnClub ? ' · Naš klub' : ''}
+          </p>
+        </div>
+      </header>
+      {error ||
+      updateClub.error ||
+      saveStadium.error ||
+      saveFormation.error ||
+      assignSlot.error ||
+      savePlayer.error ||
+      removePlayer.error ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
+        >
+          {error ||
+            updateClub.error?.message ||
+            saveStadium.error?.message ||
+            saveFormation.error?.message ||
+            assignSlot.error?.message ||
+            savePlayer.error?.message ||
+            removePlayer.error?.message}
+        </p>
+      ) : null}
+      <Card className="flex flex-wrap gap-2 p-3" role="tablist" aria-label="Sekcije klupskog huba">
+        {currentTabs.map((entry) => (
+          <Button
+            key={entry.id}
+            role="tab"
+            aria-selected={tab === entry.id}
+            size="sm"
+            variant={tab === entry.id ? 'default' : 'outline'}
+            onClick={() => setTab(entry.id)}
+          >
+            {entry.label}
+          </Button>
+        ))}
+      </Card>
 
-    {tab === 'basic' && canManageClubs ? <Card className="max-w-3xl space-y-4 p-5"><h2 className="font-semibold">Osnovni podaci</h2><label className="block text-sm">Puni naziv<input value={clubForm.name} onChange={(event) => mutateClubForm('name', event.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="block text-sm">Kratki naziv<input maxLength={8} value={clubForm.shortName} onChange={(event) => mutateClubForm('shortName', event.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="block text-sm">Grad<input value={clubForm.city} onChange={(event) => mutateClubForm('city', event.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="block text-sm">Opis<textarea rows={4} value={clubForm.description} onChange={(event) => mutateClubForm('description', event.target.value)} className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 py-2"/></label><ImagePathField label="Grb" value={clubForm.crestPath} onChange={(crestPath) => mutateClubForm('crestPath', crestPath)} canBrowse={canReadMedia}/><label className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] p-3"><input type="checkbox" checked={clubForm.isOwnClub} onChange={(event) => mutateClubForm('isOwnClub', event.target.checked)} className="accent-primary"/><span className="text-sm">Ovo je naš klub <span className="block text-xs text-text-muted">Označavanje ovog kluba uklanja tu oznaku s prethodnog.</span></span></label><Button disabled={!clubForm.name.trim() || updateClub.isPending} onClick={() => updateClub.mutate()}>{updateClub.isPending ? 'Spremanje…' : 'Sačuvaj osnovne podatke'}</Button></Card> : null}
+      {tab === 'basic' && canManageClubs ? (
+        <Card className="max-w-3xl space-y-4 p-5">
+          <h2 className="font-semibold">Osnovni podaci</h2>
+          <label className="block text-sm">
+            Puni naziv
+            <input
+              value={clubForm.name}
+              onChange={(event) => mutateClubForm('name', event.target.value)}
+              className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+            />
+          </label>
+          <label className="block text-sm">
+            Kratki naziv
+            <input
+              maxLength={8}
+              value={clubForm.shortName}
+              onChange={(event) => mutateClubForm('shortName', event.target.value)}
+              className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+            />
+          </label>
+          <label className="block text-sm">
+            Grad
+            <input
+              value={clubForm.city}
+              onChange={(event) => mutateClubForm('city', event.target.value)}
+              className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+            />
+          </label>
+          <label className="block text-sm">
+            Opis
+            <textarea
+              rows={4}
+              value={clubForm.description}
+              onChange={(event) => mutateClubForm('description', event.target.value)}
+              className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 py-2"
+            />
+          </label>
+          <ImagePathField
+            label="Grb"
+            value={clubForm.crestPath}
+            onChange={(crestPath) => mutateClubForm('crestPath', crestPath)}
+            canBrowse={canReadMedia}
+          />
+          <label className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
+            <input
+              type="checkbox"
+              checked={clubForm.isOwnClub}
+              onChange={(event) => mutateClubForm('isOwnClub', event.target.checked)}
+              className="accent-primary"
+            />
+            <span className="text-sm">
+              Ovo je naš klub{' '}
+              <span className="block text-xs text-text-muted">
+                Označavanje ovog kluba uklanja tu oznaku s prethodnog.
+              </span>
+            </span>
+          </label>
+          <Button
+            disabled={!clubForm.name.trim() || updateClub.isPending}
+            onClick={() => updateClub.mutate()}
+          >
+            {updateClub.isPending ? 'Spremanje…' : 'Sačuvaj osnovne podatke'}
+          </Button>
+        </Card>
+      ) : null}
 
-    {tab === 'stadium' && canManageClubs ? <Card className="max-w-3xl space-y-4 p-5"><div><h2 className="font-semibold">Stadion</h2><p className="text-sm text-text-muted">Podaci stadiona prikazuju se na javnom profilu kluba.</p></div>{stadiumQuery.isLoading ? <p className="text-sm text-text-muted">Učitavanje…</p> : <><label className="block text-sm">Naziv<input value={stadiumForm.name} onChange={(event) => { setStadiumDirty(true); setStadiumForm((current) => ({ ...current, name: event.target.value })); }} placeholder="Naziv stadiona" className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">Adresa<input value={stadiumForm.address} onChange={(event) => { setStadiumDirty(true); setStadiumForm((current) => ({ ...current, address: event.target.value })); }} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="block text-sm">Grad<input value={stadiumForm.city} onChange={(event) => { setStadiumDirty(true); setStadiumForm((current) => ({ ...current, city: event.target.value })); }} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label></div><label className="block text-sm">Kapacitet<input type="number" min={0} step={1} value={stadiumForm.capacity} onChange={(event) => { setStadiumDirty(true); setStadiumForm((current) => ({ ...current, capacity: event.target.value })); }} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="block text-sm">Opis<textarea rows={3} value={stadiumForm.description} onChange={(event) => { setStadiumDirty(true); setStadiumForm((current) => ({ ...current, description: event.target.value })); }} className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 py-2"/></label><ImagePathField label="Fotografija stadiona" value={stadiumForm.imagePath} onChange={(imagePath) => { setStadiumDirty(true); setStadiumForm((current) => ({ ...current, imagePath })); }} canBrowse={canReadMedia}/><Button disabled={saveStadium.isPending || (stadiumForm.capacity !== '' && (!Number.isInteger(Number(stadiumForm.capacity)) || Number(stadiumForm.capacity) < 0))} onClick={() => saveStadium.mutate()}>{saveStadium.isPending ? 'Spremanje…' : 'Sačuvaj stadion'}</Button></>}</Card> : null}
+      {tab === 'stadium' && canManageClubs ? (
+        <Card className="max-w-3xl space-y-4 p-5">
+          <div>
+            <h2 className="font-semibold">Stadion</h2>
+            <p className="text-sm text-text-muted">
+              Podaci stadiona prikazuju se na javnom profilu kluba.
+            </p>
+          </div>
+          {stadiumQuery.isLoading ? (
+            <p className="text-sm text-text-muted">Učitavanje…</p>
+          ) : (
+            <>
+              <label className="block text-sm">
+                Naziv
+                <input
+                  value={stadiumForm.name}
+                  onChange={(event) => {
+                    setStadiumDirty(true);
+                    setStadiumForm((current) => ({ ...current, name: event.target.value }));
+                  }}
+                  placeholder="Naziv stadiona"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm">
+                  Adresa
+                  <input
+                    value={stadiumForm.address}
+                    onChange={(event) => {
+                      setStadiumDirty(true);
+                      setStadiumForm((current) => ({ ...current, address: event.target.value }));
+                    }}
+                    className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                  />
+                </label>
+                <label className="block text-sm">
+                  Grad
+                  <input
+                    value={stadiumForm.city}
+                    onChange={(event) => {
+                      setStadiumDirty(true);
+                      setStadiumForm((current) => ({ ...current, city: event.target.value }));
+                    }}
+                    className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                  />
+                </label>
+              </div>
+              <label className="block text-sm">
+                Kapacitet
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={stadiumForm.capacity}
+                  onChange={(event) => {
+                    setStadiumDirty(true);
+                    setStadiumForm((current) => ({ ...current, capacity: event.target.value }));
+                  }}
+                  className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                />
+              </label>
+              <label className="block text-sm">
+                Opis
+                <textarea
+                  rows={3}
+                  value={stadiumForm.description}
+                  onChange={(event) => {
+                    setStadiumDirty(true);
+                    setStadiumForm((current) => ({ ...current, description: event.target.value }));
+                  }}
+                  className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 py-2"
+                />
+              </label>
+              <ImagePathField
+                label="Fotografija stadiona"
+                value={stadiumForm.imagePath}
+                onChange={(imagePath) => {
+                  setStadiumDirty(true);
+                  setStadiumForm((current) => ({ ...current, imagePath }));
+                }}
+                canBrowse={canReadMedia}
+              />
+              <Button
+                disabled={
+                  saveStadium.isPending ||
+                  (stadiumForm.capacity !== '' &&
+                    (!Number.isInteger(Number(stadiumForm.capacity)) ||
+                      Number(stadiumForm.capacity) < 0))
+                }
+                onClick={() => saveStadium.mutate()}
+              >
+                {saveStadium.isPending ? 'Spremanje…' : 'Sačuvaj stadion'}
+              </Button>
+            </>
+          )}
+        </Card>
+      ) : null}
 
-    {tab === 'players' && canManagePlayers ? <Card className="overflow-hidden p-0"><header className="flex flex-wrap items-center justify-between gap-3 p-4"><div><h2 className="font-semibold">Igrači</h2><p className="text-sm text-text-muted">{players.length} u rosteru</p></div><Button size="sm" onClick={() => openPlayer()}>+ Novi igrač</Button></header>{playersQuery.isLoading ? <p className="p-4 text-sm text-text-muted">Učitavanje rostera…</p> : playersQuery.isError ? <p role="alert" className="p-4 text-sm text-danger">Roster nije dostupan.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-surface/50 text-xs text-text-muted"><tr><th className="px-4 py-3">Igrač</th><th className="px-4 py-3">Pozicija</th><th className="px-4 py-3">Broj</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Akcije</th></tr></thead><tbody className="divide-y divide-[var(--border-subtle)]">{players.map((player) => <tr key={player.id}><td className="px-4 py-3 font-medium">{player.firstName} {player.lastName}</td><td className="px-4 py-3">{POSITION_LABELS[player.position ?? ''] ?? player.position ?? '—'}</td><td className="px-4 py-3">{player.number ?? '—'}</td><td className="px-4 py-3">{player.isActive ? 'Aktivan' : 'Neaktivan'}</td><td className="px-4 py-3"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => openPlayer(player)}>Uredi</Button><Button size="sm" variant="ghost" disabled={removePlayer.isPending} onClick={() => { if (window.confirm(`Obrisati igrača ${player.firstName} ${player.lastName}?`)) void act(() => removePlayer.mutateAsync(player.id)); }}>Obriši</Button></div></td></tr>)}{!players.length ? <tr><td colSpan={5} className="p-8 text-center text-text-muted">Nema igrača u rosteru.</td></tr> : null}</tbody></table></div>}</Card> : null}
+      {tab === 'players' && canManagePlayers ? (
+        <Card className="overflow-hidden p-0">
+          <header className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+              <h2 className="font-semibold">Igrači</h2>
+              <p className="text-sm text-text-muted">{players.length} u rosteru</p>
+            </div>
+            <Button size="sm" onClick={() => openPlayer()}>
+              + Novi igrač
+            </Button>
+          </header>
+          {playersQuery.isLoading ? (
+            <p className="p-4 text-sm text-text-muted">Učitavanje rostera…</p>
+          ) : playersQuery.isError ? (
+            <p role="alert" className="p-4 text-sm text-danger">
+              Roster nije dostupan.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[650px] text-left text-sm">
+                <thead className="bg-surface/50 text-xs text-text-muted">
+                  <tr>
+                    <th className="px-4 py-3">Igrač</th>
+                    <th className="px-4 py-3">Pozicija</th>
+                    <th className="px-4 py-3">Broj</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Akcije</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {players.map((player) => (
+                    <tr key={player.id}>
+                      <td className="px-4 py-3 font-medium">
+                        {player.firstName} {player.lastName}
+                      </td>
+                      <td className="px-4 py-3">
+                        {POSITION_LABELS[player.position ?? ''] ?? player.position ?? '—'}
+                      </td>
+                      <td className="px-4 py-3">{player.number ?? '—'}</td>
+                      <td className="px-4 py-3">{player.isActive ? 'Aktivan' : 'Neaktivan'}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" variant="outline" onClick={() => openPlayer(player)}>
+                            Uredi
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={removePlayer.isPending}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Obrisati igrača ${player.firstName} ${player.lastName}?`,
+                                )
+                              )
+                                void act(() => removePlayer.mutateAsync(player.id));
+                            }}
+                          >
+                            Obriši
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {!players.length ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-text-muted">
+                        Nema igrača u rosteru.
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      ) : null}
 
-    {tab === 'formation' && canManageClubs ? <div className="space-y-4"><Card className="space-y-4 p-5"><div><h2 className="font-semibold">Formacija</h2><p className="text-sm text-text-muted">Tri linije moraju ukupno imati 10 igrača, pored golmana.</p></div><div className="grid gap-3 sm:grid-cols-3">{(['def', 'mid', 'fwd'] as const).map((key) => <label key={key} className="text-sm">{key === 'def' ? 'Odbrana' : key === 'mid' ? 'Vezni red' : 'Napad'}<input type="number" min={1} max={8} value={formation[key]} onChange={(event) => setFormation((current) => ({ ...current, [key]: event.target.value }))} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label>)}</div><p className="text-sm font-semibold">Formacija: {formation.def}-{formation.mid}-{formation.fwd}</p><Button disabled={!isValidFormation(formation.def, formation.mid, formation.fwd) || saveFormation.isPending} onClick={() => saveFormation.mutate()}>{saveFormation.isPending ? 'Primjena…' : 'Primijeni formaciju'}</Button></Card><Card className="space-y-4 p-5"><div><h2 className="font-semibold">Sastav i klupa</h2><p className="text-sm text-text-muted">Izborom igrača na novom mjestu uklanja ga se s prethodne pozicije.</p></div>{squadQuery.isLoading ? <p className="text-sm text-text-muted">Učitavanje formacije…</p> : squadQuery.isError ? <p role="alert" className="text-sm text-danger">Sastav nije učitan.</p> : <div className="grid gap-5 lg:grid-cols-2"><SlotGroup title="Početnih jedanaest" slots={slots.filter((slot) => !slot.isBench)} players={players} pending={assignSlot.isPending} onAssign={(slot, playerId) => assignSlot.mutate({ slotIndex: slot.slotIndex, isBench: slot.isBench, playerId })}/><SlotGroup title="Klupa" slots={slots.filter((slot) => slot.isBench).sort((a, b) => (a.benchOrder ?? a.slotIndex) - (b.benchOrder ?? b.slotIndex))} players={players} pending={assignSlot.isPending} onAssign={(slot, playerId) => assignSlot.mutate({ slotIndex: slot.slotIndex, isBench: slot.isBench, playerId })}/></div>}</Card></div> : null}
+      {tab === 'formation' && canManageClubs ? (
+        <div className="space-y-4">
+          <Card className="space-y-4 p-5">
+            <div>
+              <h2 className="font-semibold">Formacija</h2>
+              <p className="text-sm text-text-muted">
+                Tri linije moraju ukupno imati 10 igrača, pored golmana.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(['def', 'mid', 'fwd'] as const).map((key) => (
+                <label key={key} className="text-sm">
+                  {key === 'def' ? 'Odbrana' : key === 'mid' ? 'Vezni red' : 'Napad'}
+                  <input
+                    type="number"
+                    min={1}
+                    max={8}
+                    value={formation[key]}
+                    onChange={(event) =>
+                      setFormation((current) => ({ ...current, [key]: event.target.value }))
+                    }
+                    className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="text-sm font-semibold">
+              Formacija: {formation.def}-{formation.mid}-{formation.fwd}
+            </p>
+            <Button
+              disabled={
+                !isValidFormation(formation.def, formation.mid, formation.fwd) ||
+                saveFormation.isPending
+              }
+              onClick={() => saveFormation.mutate()}
+            >
+              {saveFormation.isPending ? 'Primjena…' : 'Primijeni formaciju'}
+            </Button>
+          </Card>
+          <Card className="space-y-4 p-5">
+            <div>
+              <h2 className="font-semibold">Sastav i klupa</h2>
+              <p className="text-sm text-text-muted">
+                Izborom igrača na novom mjestu uklanja ga se s prethodne pozicije.
+              </p>
+            </div>
+            {squadQuery.isLoading ? (
+              <p className="text-sm text-text-muted">Učitavanje formacije…</p>
+            ) : squadQuery.isError ? (
+              <p role="alert" className="text-sm text-danger">
+                Sastav nije učitan.
+              </p>
+            ) : (
+              <div className="grid gap-5 lg:grid-cols-2">
+                <SlotGroup
+                  title="Početnih jedanaest"
+                  slots={slots.filter((slot) => !slot.isBench)}
+                  players={players}
+                  pending={assignSlot.isPending}
+                  onAssign={(slot, playerId) =>
+                    assignSlot.mutate({
+                      slotIndex: slot.slotIndex,
+                      isBench: slot.isBench,
+                      playerId,
+                    })
+                  }
+                />
+                <SlotGroup
+                  title="Klupa"
+                  slots={slots
+                    .filter((slot) => slot.isBench)
+                    .sort((a, b) => (a.benchOrder ?? a.slotIndex) - (b.benchOrder ?? b.slotIndex))}
+                  players={players}
+                  pending={assignSlot.isPending}
+                  onAssign={(slot, playerId) =>
+                    assignSlot.mutate({
+                      slotIndex: slot.slotIndex,
+                      isBench: slot.isBench,
+                      playerId,
+                    })
+                  }
+                />
+              </div>
+            )}
+          </Card>
+        </div>
+      ) : null}
 
-    {tab === 'stats' ? <Card className="space-y-4 p-5"><h2 className="font-semibold">Statistike kluba</h2>{statsQuery.isLoading ? <p className="text-sm text-text-muted">Učitavanje statistike…</p> : statsQuery.isError ? <p role="alert" className="text-sm text-danger">Statistike nisu dostupne.</p> : statsQuery.data?.season ? <><p className="text-sm text-text-muted">Sezona: {statsQuery.data.season.name}</p>{statsQuery.data.standing ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[['Odigrano', statsQuery.data.standing.played], ['Pobjede', statsQuery.data.standing.won], ['Neriješeno', statsQuery.data.standing.drawn], ['Porazi', statsQuery.data.standing.lost], ['Gol razlika', `${statsQuery.data.standing.goalsFor}:${statsQuery.data.standing.goalsAgainst}`], ['Bodovi', statsQuery.data.standing.points]].map(([label, value]) => <div key={label} className="rounded-xl border border-[var(--border-subtle)] p-3"><p className="text-xs text-text-muted">{label}</p><p className="mt-1 text-lg font-semibold">{value}</p></div>)}</div> : <p className="text-sm text-text-muted">Nema plasmana za sezonu.</p>}<div className="overflow-x-auto"><table className="w-full min-w-[580px] text-left text-sm"><thead className="text-xs text-text-muted"><tr><th className="py-2">Igrač</th><th>Utakmice</th><th>Golovi</th><th>Asistencije</th><th>Minute</th></tr></thead><tbody className="divide-y divide-[var(--border-subtle)]">{(statsQuery.data.players ?? []).map((player) => <tr key={player.id}><td className="py-2">{player.firstName} {player.lastName}</td><td>{player.stats?.appearances ?? 0}</td><td>{player.stats?.goals ?? 0}</td><td>{player.stats?.assists ?? 0}</td><td>{player.stats?.minutes ?? 0}</td></tr>)}</tbody></table></div></> : <p className="text-sm text-text-muted">Nema aktivne sezone ni dostupnih statistika.</p>}</Card> : null}
+      {tab === 'stats' ? (
+        <Card className="space-y-4 p-5">
+          <h2 className="font-semibold">Statistike kluba</h2>
+          {statsQuery.isLoading ? (
+            <p className="text-sm text-text-muted">Učitavanje statistike…</p>
+          ) : statsQuery.isError ? (
+            <p role="alert" className="text-sm text-danger">
+              Statistike nisu dostupne.
+            </p>
+          ) : statsQuery.data?.season ? (
+            <>
+              <p className="text-sm text-text-muted">Sezona: {statsQuery.data.season.name}</p>
+              {statsQuery.data.standing ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {[
+                    ['Odigrano', statsQuery.data.standing.played],
+                    ['Pobjede', statsQuery.data.standing.won],
+                    ['Neriješeno', statsQuery.data.standing.drawn],
+                    ['Porazi', statsQuery.data.standing.lost],
+                    [
+                      'Gol razlika',
+                      `${statsQuery.data.standing.goalsFor}:${statsQuery.data.standing.goalsAgainst}`,
+                    ],
+                    ['Bodovi', statsQuery.data.standing.points],
+                  ].map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="rounded-xl border border-[var(--border-subtle)] p-3"
+                    >
+                      <p className="text-xs text-text-muted">{label}</p>
+                      <p className="mt-1 text-lg font-semibold">{value}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-text-muted">Nema plasmana za sezonu.</p>
+              )}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[580px] text-left text-sm">
+                  <thead className="text-xs text-text-muted">
+                    <tr>
+                      <th className="py-2">Igrač</th>
+                      <th>Utakmice</th>
+                      <th>Golovi</th>
+                      <th>Asistencije</th>
+                      <th>Minute</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {(statsQuery.data.players ?? []).map((player) => (
+                      <tr key={player.id}>
+                        <td className="py-2">
+                          {player.firstName} {player.lastName}
+                        </td>
+                        <td>{player.stats?.appearances ?? 0}</td>
+                        <td>{player.stats?.goals ?? 0}</td>
+                        <td>{player.stats?.assists ?? 0}</td>
+                        <td>{player.stats?.minutes ?? 0}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-text-muted">Nema aktivne sezone ni dostupnih statistika.</p>
+          )}
+        </Card>
+      ) : null}
 
-    {playerOpen ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"><section role="dialog" aria-modal="true" aria-labelledby="player-form-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-background p-5"><header className="flex items-center justify-between"><h2 id="player-form-title" className="font-display text-xl font-semibold">{editingPlayer ? 'Uredi igrača' : 'Novi igrač'}</h2><Button type="button" size="sm" variant="ghost" onClick={() => setPlayerOpen(false)}>Zatvori</Button></header><form onSubmit={savePlayerForm} className="mt-4 space-y-4"><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm">Ime<input required value={playerForm.firstName} onChange={(event) => setPlayerForm((current) => ({ ...current, firstName: event.target.value }))} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="text-sm">Prezime<input required value={playerForm.lastName} onChange={(event) => setPlayerForm((current) => ({ ...current, lastName: event.target.value }))} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label><label className="text-sm">Pozicija<select value={playerForm.position} onChange={(event) => setPlayerForm((current) => ({ ...current, position: event.target.value }))} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3">{Object.entries(POSITION_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="text-sm">Broj dresa<input type="number" min={1} max={99} value={playerForm.number} onChange={(event) => setPlayerForm((current) => ({ ...current, number: event.target.value }))} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"/></label></div><ImagePathField label="Fotografija igrača" value={playerForm.photoPath} onChange={(photoPath) => setPlayerForm((current) => ({ ...current, photoPath }))} canBrowse={canReadMedia}/><label className="block text-sm">Biografija<textarea rows={4} value={playerForm.bio} onChange={(event) => setPlayerForm((current) => ({ ...current, bio: event.target.value }))} className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 py-2"/></label><label className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] p-3"><input type="checkbox" checked={playerForm.isActive} onChange={(event) => setPlayerForm((current) => ({ ...current, isActive: event.target.checked }))} className="accent-primary"/><span className="text-sm">Aktivan igrač</span></label>{error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}<footer className="flex justify-end gap-2 border-t border-[var(--border-subtle)] pt-4"><Button type="button" variant="outline" onClick={() => setPlayerOpen(false)}>Odustani</Button><Button type="submit" disabled={savePlayer.isPending || !playerForm.firstName.trim() || !playerForm.lastName.trim() || !isValidShirtNumber(playerForm.number)}>{savePlayer.isPending ? 'Spremanje…' : editingPlayer ? 'Sačuvaj' : 'Kreiraj'}</Button></footer></form></section></div> : null}
-  </div>;
-}
-
-function SlotGroup({ title, slots, players, pending, onAssign }: { title: string; slots: Slot[]; players: Player[]; pending: boolean; onAssign: (slot: Slot, playerId: string | null) => void }) {
-  return <div className="space-y-2"><h3 className="text-sm font-semibold">{title}</h3>{slots.map((slot) => <label key={slot.id} className="grid grid-cols-[5rem_1fr] items-center gap-2 text-xs"><span className="text-text-muted">{slot.isBench ? `Klupa ${((slot.benchOrder ?? slot.slotIndex) + 1)}` : `${POSITION_LABELS[slot.lineRole] ?? slot.lineRole} ${slot.slotIndex + 1}`}</span><select aria-label={`${title} ${slot.slotIndex + 1}`} value={slot.playerId ?? ''} disabled={pending} onChange={(event) => onAssign(slot, event.target.value || null)} className="min-h-9 rounded-lg border border-[var(--border-subtle)] bg-surface-deep px-2 text-sm"><option value="">Slobodno</option>{players.filter((player) => player.isActive || player.id === slot.playerId).map((player) => <option key={player.id} value={player.id}>{player.number ? `#${player.number} ` : ''}{player.firstName} {player.lastName}</option>)}</select></label>)}</div>;
+      {playerOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="player-form-title"
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-background p-5"
+          >
+            <header className="flex items-center justify-between">
+              <h2 id="player-form-title" className="font-display text-xl font-semibold">
+                {editingPlayer ? 'Uredi igrača' : 'Novi igrač'}
+              </h2>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setPlayerOpen(false)}>
+                Zatvori
+              </Button>
+            </header>
+            <form onSubmit={savePlayerForm} className="mt-4 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="text-sm">
+                  Ime
+                  <input
+                    required
+                    value={playerForm.firstName}
+                    onChange={(event) =>
+                      setPlayerForm((current) => ({ ...current, firstName: event.target.value }))
+                    }
+                    className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                  />
+                </label>
+                <label className="text-sm">
+                  Prezime
+                  <input
+                    required
+                    value={playerForm.lastName}
+                    onChange={(event) =>
+                      setPlayerForm((current) => ({ ...current, lastName: event.target.value }))
+                    }
+                    className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                  />
+                </label>
+                <label className="text-sm">
+                  Pozicija
+                  <select
+                    value={playerForm.position}
+                    onChange={(event) =>
+                      setPlayerForm((current) => ({ ...current, position: event.target.value }))
+                    }
+                    className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                  >
+                    {Object.entries(POSITION_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-sm">
+                  Broj dresa
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={playerForm.number}
+                    onChange={(event) =>
+                      setPlayerForm((current) => ({ ...current, number: event.target.value }))
+                    }
+                    className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                  />
+                </label>
+              </div>
+              <ImagePathField
+                label="Fotografija igrača"
+                value={playerForm.photoPath}
+                onChange={(photoPath) => setPlayerForm((current) => ({ ...current, photoPath }))}
+                canBrowse={canReadMedia}
+              />
+              <label className="block text-sm">
+                Biografija
+                <textarea
+                  rows={4}
+                  value={playerForm.bio}
+                  onChange={(event) =>
+                    setPlayerForm((current) => ({ ...current, bio: event.target.value }))
+                  }
+                  className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 py-2"
+                />
+              </label>
+              <label className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
+                <input
+                  type="checkbox"
+                  checked={playerForm.isActive}
+                  onChange={(event) =>
+                    setPlayerForm((current) => ({ ...current, isActive: event.target.checked }))
+                  }
+                  className="accent-primary"
+                />
+                <span className="text-sm">Aktivan igrač</span>
+              </label>
+              {error ? (
+                <p role="alert" className="text-sm text-danger">
+                  {error}
+                </p>
+              ) : null}
+              <footer className="flex justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+                <Button type="button" variant="outline" onClick={() => setPlayerOpen(false)}>
+                  Odustani
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={
+                    savePlayer.isPending ||
+                    !playerForm.firstName.trim() ||
+                    !playerForm.lastName.trim() ||
+                    !isValidShirtNumber(playerForm.number)
+                  }
+                >
+                  {savePlayer.isPending ? 'Spremanje…' : editingPlayer ? 'Sačuvaj' : 'Kreiraj'}
+                </Button>
+              </footer>
+            </form>
+          </section>
+        </div>
+      ) : null}
+    </div>
+  );
 }

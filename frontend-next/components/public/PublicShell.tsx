@@ -1,14 +1,16 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, Search, X } from 'lucide-react';
 import { mediaUrl } from '@/lib/media';
 import { AuthProvider } from '@/lib/auth';
 import { buildPublicNav, isPublicModuleEnabled, shouldUsePublicShell, type CmsMenuItem, type PublicNavItem } from '@/lib/public-site';
 import { PublicAccountMenu } from './PublicAccountMenu';
 import { PwaInstallBanner } from './PwaInstallBanner';
+import { ThemeToggle } from './ThemeToggle';
 import { usePublicLanguage } from './PublicLanguageProvider';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
@@ -77,6 +79,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
 
 function PublicShellContent({ children, pathname }: { children: React.ReactNode; pathname: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const { language, toggleLanguage } = usePublicLanguage();
   const shellText = language === 'en'
     ? { skip: 'Skip to content', search: 'Search', tickets: 'Tickets', openMenu: 'Open navigation', closeMenu: 'Close navigation', join: 'Become a member', clubTagline: 'Official club website', quickLinks: ['About the club', 'Museum', 'Membership', 'Tickets', 'Contact'], rights: 'All rights reserved.' }
@@ -124,6 +127,18 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
     icon.href = href;
   }, [crestUrl]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
   return (
     <div className="flex min-h-dvh flex-col bg-background text-text">
       <a href="#sadrzaj" className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
@@ -133,7 +148,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label={`${clubName} — ${language === 'en' ? 'home' : 'početna'}`} className="flex shrink-0 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             {crestUrl ? (
-              <img src={mediaUrl(crestUrl, 'thumb')} alt="" className="h-10 w-10 rounded-xl object-contain" />
+              <Image src={mediaUrl(crestUrl, 'thumb') ?? ''} alt="" width={40} height={40} priority className="h-10 w-10 rounded-xl object-contain" />
             ) : (
               <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl border border-primary/30 bg-primary/15 font-display text-lg font-black text-primary-light">G</span>
             )}
@@ -164,11 +179,12 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
             <button type="button" onClick={toggleLanguage} aria-label={language === 'bs' ? 'Change language to English' : 'Promijeni jezik na bosanski'} aria-pressed={language === 'en'} className="hidden h-11 min-w-11 items-center justify-center rounded-xl px-2 text-xs font-bold tracking-wide text-text-muted hover:bg-surface-deep hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:inline-flex">
               {language === 'bs' ? 'EN' : 'BS'}
             </button>
+            <ThemeToggle compact className="hidden sm:inline-flex" />
             <Link href="/pretraga" aria-label={shellText.search} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-muted hover:bg-surface-deep hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               <Search aria-hidden className="h-5 w-5" />
             </Link>
             <div className="hidden lg:block"><PublicAccountMenu /></div>
-            <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary xl:hidden"
+            <button ref={menuButtonRef} type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary xl:hidden"
               aria-label={menuOpen ? shellText.closeMenu : shellText.openMenu} aria-expanded={menuOpen} aria-controls="public-mobile-navigation"
               onClick={() => setMenuOpen((open) => !open)}>
               {menuOpen ? <X aria-hidden className="h-5 w-5" /> : <Menu aria-hidden className="h-5 w-5" />}
@@ -193,6 +209,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
               <button type="button" onClick={toggleLanguage} aria-label={language === 'bs' ? 'Change language to English' : 'Promijeni jezik na bosanski'} aria-pressed={language === 'en'} className="min-h-11 rounded-lg px-3 py-3 text-left text-sm font-semibold text-text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:hidden">
                 {language === 'bs' ? 'English' : 'Bosanski'}
               </button>
+              <ThemeToggle className="sm:hidden" />
             </div>
             <div className="mx-auto mt-3 max-w-7xl border-t border-[var(--border-subtle)] pt-3 lg:hidden">
               <PublicAccountMenu mobile onNavigate={() => setMenuOpen(false)} />
@@ -201,7 +218,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
         ) : null}
       </header>
 
-      <div id="sadrzaj" className="min-w-0 flex-1">{children}</div>
+      <div id="sadrzaj" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">{children}</div>
 
       <footer className="border-t border-[var(--border-subtle)] bg-surface-deep">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto] md:items-end">

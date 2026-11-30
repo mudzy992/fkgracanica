@@ -6,8 +6,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { LayoutDashboard, Menu, LogOut, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { hasAnyPermission } from '../../lib/permissions';
-import { ADMIN_NAV_GROUPS, NEXT_ADMIN_ROUTES } from './admin-nav';
+import { isPremiumModulesEnabled } from '../../lib/feature-flags';
+import { ADMIN_NAV_GROUPS, isAdminNavItemVisible } from './admin-nav';
 import { getAdminRouteRule } from '../../lib/admin-route-permissions';
+import { ThemeToggle } from '../public/ThemeToggle';
 import { Button } from '../ui/button';
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +19,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const premiumEnabled = isPremiumModulesEnabled();
 
   const visibleGroups = useMemo(
     () =>
@@ -24,12 +27,12 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         ...group,
         items: group.items.filter(
           (item) =>
-            NEXT_ADMIN_ROUTES.has(item.to) &&
+            isAdminNavItemVisible(item, { premiumEnabled }) &&
             !!user &&
             (item.perms.length === 0 || hasAnyPermission(user.permissions, item.perms)),
         ),
       })).filter((group) => group.items.length > 0),
-    [user],
+    [premiumEnabled, user],
   );
 
   const accessiblePaths = useMemo(
@@ -96,13 +99,11 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           <Link href="/admin" className="flex items-center gap-2 font-display font-bold text-primary-light">
             <LayoutDashboard className="h-5 w-5" />
             FK Admin
-            <span className="hidden rounded-full bg-primary/20 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary-light sm:inline">
-              premium
-            </span>
           </Link>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {logoutError ? <span role="alert" className="text-xs text-danger">{logoutError}</span> : null}
+          <ThemeToggle compact />
           <span className="hidden text-xs text-text-muted sm:inline">
             {`${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email}
           </span>
@@ -150,8 +151,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="mt-auto pt-6">
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-surface-deep p-4">
-              <p className="text-xs font-semibold">Aktivni rad</p>
-              <p className="mt-1 text-xs text-text-muted">Migracija na Next.js · dashboardi po rolama</p>
+              <p className="text-xs font-semibold">FK Gračanica</p>
+              <p className="mt-1 text-xs text-text-muted">Administracijski panel kluba</p>
             </div>
           </div>
         </aside>

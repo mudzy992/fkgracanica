@@ -1,15 +1,16 @@
-import { publicMetadata } from '@/lib/public-metadata';
+import { staticPublicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { getApiUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
-import { getRequestPublicLanguage } from '../../lib/public-language-server';
 import { localizeCmsValue } from '../../lib/cms-localization';
 
 export const revalidate = 60;
 
-export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Liga', en: 'FK Gračanica — League' }, { bs: 'Tabela i rezultati lige', en: 'League standings and results' });
-}
+export const metadata = staticPublicMetadata(
+  { bs: 'FK Gračanica — Liga', en: 'FK Gračanica — League' },
+  { bs: 'Tabela i rezultati lige', en: 'League standings and results' },
+  { alternates: { canonical: '/liga' } },
+);
 
 type StandingRow = { clubId: string; clubName: string; points: number; played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number };
 type Season = { id: string; name: string };
@@ -38,10 +39,10 @@ async function getStandings(seasonId: string): Promise<StandingRow[]> {
 }
 
 export default async function LigaPage() {
-  const [seasonsData, language] = await Promise.all([getSeasons(), getRequestPublicLanguage()]);
-  const seasons = localizeCmsValue(seasonsData, language) as Season[];
+  const seasonsData = await getSeasons();
+  const seasons = localizeCmsValue(seasonsData, 'bs') as Season[];
   const season = seasons[0];
-  const standings = season ? localizeCmsValue(await getStandings(season.id), language) as StandingRow[] : [];
+  const standings = season ? localizeCmsValue(await getStandings(season.id), 'bs') as StandingRow[] : [];
 
   return (
     <main className="min-h-screen bg-background pb-16 text-text">
@@ -58,14 +59,14 @@ export default async function LigaPage() {
             <PublicText bs="Tabela trenutno nije dostupna." en="The standings are temporarily unavailable." />
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+            <table className="w-full min-w-[20rem] text-sm">
               <thead className="bg-surface-deep text-xs uppercase text-text-muted">
                 <tr>
-                  <th className="p-3 text-left">#</th>
-                  <th className="p-3 text-left"><PublicText bs="Klub" en="Club" /></th>
-                  <th className="p-3 text-center"><PublicText bs="UT" en="MP" /></th>
-                  <th className="p-3 text-center"><PublicText bs="BOD" en="PTS" /></th>
+                  <th scope="col" className="p-3 text-left">#</th>
+                  <th scope="col" className="p-3 text-left"><PublicText bs="Klub" en="Club" /></th>
+                  <th scope="col" className="p-3 text-center"><PublicText bs="UT" en="MP" /></th>
+                  <th scope="col" className="p-3 text-center"><PublicText bs="BOD" en="PTS" /></th>
                 </tr>
               </thead>
               <tbody>

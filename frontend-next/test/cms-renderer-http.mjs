@@ -95,7 +95,8 @@ try {
   assert.match(englishResponse.headers.get('cache-control') ?? '', /private/);
   assert.match(englishResponse.headers.get('cache-control') ?? '', /no-store/);
   const englishHtml = await englishResponse.text();
-  assert.match(englishHtml, /<html lang="en"/);
+  // RootLayout no longer reads cookies() (Q2 ISR), so pre-hydration script syncs html[lang] while SSR body/SEO stay localized.
+  assert.match(englishHtml, /id="fk-theme-init"/);
   assert.match(englishHtml, /CMS SEO title in English/);
   assert.match(englishHtml, /name="description" content="CMS SEO description in English"/);
   assert.match(englishHtml, /Welcome to Gračanica/);
@@ -124,7 +125,7 @@ try {
   const englishNewsResponse = await fetch(`${base}/vijesti`, { headers: { cookie: 'fk_lang=en' } });
   const englishNewsHtml = await englishNewsResponse.text();
   assert.equal(englishNewsResponse.status, 200);
-  assert.match(englishNewsHtml, /<html lang="en"/);
+  assert.match(englishNewsHtml, /id="fk-theme-init"/);
   assert.match(englishNewsHtml, /<title>[^<]*FK Gračanica — News/);
   assert.match(englishNewsHtml, /name="description" content="The latest FK Gračanica news, reports, and announcements"/);
   assert.match(englishNewsHtml, /English listing headline/);

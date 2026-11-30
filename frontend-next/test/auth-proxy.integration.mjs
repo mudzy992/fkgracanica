@@ -693,7 +693,7 @@ try {
   ];
   for (const [legacyPath, nextPath] of routeAliases) {
     const response = await fetch(`${base}${legacyPath}`, { redirect: 'manual' });
-    assert.equal(response.status, 307, `${legacyPath} should redirect temporarily during the migration`);
+    assert.equal(response.status, 301, `${legacyPath} should return permanent 301 redirect`);
     const location = new URL(response.headers.get('location'), base);
     assert.equal(location.pathname + location.search, nextPath);
   }

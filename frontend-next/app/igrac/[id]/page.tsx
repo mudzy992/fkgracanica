@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
@@ -26,25 +28,39 @@ async function getPlayer(id: string): Promise<Player | null> {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const p = await getPlayer(id);
-  if (!p) return { title: (await getRequestPublicLanguage()) === 'en' ? 'Player — FK Gračanica' : 'Igrač — FK Gračanica' };
-  return { title: `${p.firstName} ${p.lastName} — FK Gračanica`, description: p.bio ?? undefined };
+  if (!p) {
+    return {
+      title: (await getRequestPublicLanguage()) === 'en' ? 'Player not found — FK Gračanica' : 'Igrač nije pronađen — FK Gračanica',
+      robots: { index: false, follow: true },
+    };
+  }
+  const title = `${p.firstName} ${p.lastName} — FK Gračanica`;
+  const canonical = `/igrac/${encodeURIComponent(p.id)}`;
+  return {
+    title,
+    description: p.bio ?? undefined,
+    alternates: { canonical },
+    openGraph: {
+      type: 'profile',
+      locale: 'bs_BA',
+      siteName: 'FK Gračanica',
+      url: canonical,
+      title,
+      description: p.bio ?? undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description: p.bio ?? undefined,
+    },
+  };
 }
 
 export default async function IgracPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const data = await getPlayer(id);
 
-  if (!data) {
-    return (
-      <main className="min-h-screen bg-background p-12 text-center text-text">
-        <h1 className="font-display text-h1 font-bold"><PublicText bs="Igrač nije pronađen" en="Player not found" /></h1>
-        <p className="mt-4 text-text-muted"><PublicText bs="Traženi igrač nije dostupan." en="The requested player is not available." /></p>
-        <Link href="/tim" className="mt-6 inline-block text-primary-light">
-          ← <PublicText bs="Nazad na tim" en="Back to team" />
-        </Link>
-      </main>
-    );
-  }
+  if (!data) notFound();
 
   const photo = data.photoPath ? mediaUrl(data.photoPath, 'medium') : undefined;
 
@@ -53,24 +69,24 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
         <div className="relative mx-auto max-w-3xl px-4 py-12 sm:px-6">
-          <Link href="/tim" className="mb-4 inline-block text-xs text-white/60">
+          <Link href="/tim" className="mb-4 inline-block text-xs text-text-muted hover:text-text">
             ← <PublicText bs="Tim" en="Team" />
           </Link>
-          <div className="flex gap-6">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             {photo ? (
-                  <img src={photo} alt="" className="h-32 w-32 rounded-2xl object-cover" />
+              <Image src={photo} alt="" width={128} height={128} priority className="h-32 w-32 shrink-0 rounded-2xl object-cover" />
             ) : (
-              <div className="flex h-32 w-32 items-center justify-center rounded-2xl bg-primary/20 text-2xl text-primary-light">
+              <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-2xl bg-primary/20 text-2xl text-primary-light">
                 {data.firstName[0]}
                 {data.lastName[0]}
               </div>
             )}
-            <div>
-              <h1 className="font-display text-display font-bold text-white">
+            <div className="min-w-0">
+              <h1 className="font-display text-display font-bold text-text">
                 {data.firstName} {data.lastName}
               </h1>
-              {data.number ? <p className="text-white/60">#{data.number} · {data.position ?? '—'}</p> : null}
-              {data.bio ? <p className="mt-4 text-white/80">{data.bio}</p> : null}
+              {data.number ? <p className="text-text-muted">#{data.number} · {data.position ?? '—'}</p> : null}
+              {data.bio ? <p className="mt-4 text-text/90">{data.bio}</p> : null}
             </div>
           </div>
         </div>

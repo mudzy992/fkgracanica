@@ -1,0 +1,168 @@
+# 03 — Matrica pariteta ruta (Vite → Next.js)
+
+**Datum:** 2026-11-29  
+**Status:** `VERIFIKOVANO (dokaz: pregled svih ruta u frontend/src/App.tsx i frontend-next/app/; ažurirano nakon F3)`  
+**Sažetak:** Popis svih 70 legacy Vite ruta (27 javnih + 43 admin) mapiranih 1:1 na Next.js App Router rute, uz status iz obaveznog vokabulara (§1.3), konkretan dokaz i rizik. Uključene su i Next-only rute te mrtvi navigacijski linkovi. Po strogom kriteriju `VERIFIKOVANO` iz §4.3 procenat je **`15,7%` (`11/70`)**, dok ponderisani pokazatelj napretka koda iznosi **`70,4%` (`49,30/70`)**, sa **`0` `NIJE POČETO`** ruta.
+
+---
+
+## 1. Formula za procenat dovršenosti (§4.3)
+
+Koriste se isključivo 4 statusa iz §1.3:
+- `VERIFIKOVANO` = **1,00** (funkcionalni paritet + test/dokaz + bez otvorenih blokera)
+- `IMPLEMENTIRANO (neverifikovano)` = **0,75** (glavna logika postoji u kodu, ali nedostaje funkcionalna/E2E verifikacija ili postoje P1/P2 nedostaci)
+- `U TOKU` = **0,40** (postojeća parcijalna stranica / fali ključni tok, CMS widgeti, Tiptap, live ili RBAC usklađenost)
+- `NIJE POČETO` = **0,00** (statična ljuska / stub bez stvarnog toka)
+
+**Dvije metrike (obavezno obje prikazivati u `STATUS.md`):**
+1. **Strogi procenat dovršenosti (§4.3):** `broj(VERIFIKOVANO) / 70` = **`11 / 70 = 15,7%`**
+2. **Ponderisani napredak koda (informativno):** `(1.0×V + 0.75×I + 0.40×T + 0.0×N) / 70`
+
+| Segment | Ukupno | `VERIFIKOVANO` (1.0) | `IMPLEMENTIRANO (neverifikovano)` (0.75) | `U TOKU` (0.40) | `NIJE POČETO` (0.0) | Strogi % | Ponderisani % |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Javne rute | 27 | 11 | 15 | 1 | 0 | **40,7%** | **83,9%** (`22,65/27`) |
+| Admin / role rute | 43 | 0 | 27 | 16 | 0 | **0,0%** | **62,0%** (`26,65/43`) |
+| **UKUPNO (Vite paritet)** | **70** | **11** | **42** | **17** | **0** | **15,7%** | **70,4%** (`49,30/70`) |
+
+---
+
+## 2. Javne rute (27 Vite ruta)
+
+| Vite ruta | Next ruta | Uloga / dozvola | Status | Dokaz | Rizik |
+|---|---|---|---|---|---|
+| `/` | `/` | Javno | `VERIFIKOVANO` | `F3-2` (`3645be1`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): svih 17 CMS widgeta sanitizirano, `SportsOrganization` JSON-LD, `canonical`, `next/image` hero `priority` (`test:f3-cms`, `test:f3-seo` PASS) | NISKI |
+| `/vijesti` | `/vijesti` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/vijesti/page.tsx`; paginacija, kategorije, `canonical`/OG/Twitter, `error.tsx`; fali browser E2E (`F5`) | NISKI |
+| `/vijesti/:slug` | `/vijesti/[slug]` | Javno | `VERIFIKOVANO` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, `Article` JSON-LD, OG/Twitter/canonical, `<main>`, `next/image` `priority`, `SafeCmsHtml` + iframe allowlist (`test:f3-not-found`, `test:f3-seo` PASS) | NISKI |
+| `/utakmice` | `/liga` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/liga/page.tsx` (ISR `60s`), `overflow-x-auto` + `<th scope="col">`, `canonical`/OG/Twitter, `loading.tsx`/`error.tsx`; fali browser E2E (`F5`) | NISKI |
+| `/utakmice/:id` | `/utakmice/[id]` | Javno | `VERIFIKOVANO` | `F2-1` (`70c331f`) + `F3-1` (`1f33f40`) + `F3-4` (`6b172e6`): puni Match Centar + real HTTP `404`, `/realtime` sa foreign `matchId` zaštitom, `<h1>`, OG/Twitter/canonical (`test:f2-match`, `test:f3-not-found` PASS) | NISKI |
+| `/utakmice/uzivo` | `/live/[id]` | Javno | `VERIFIKOVANO` | `F2-1` + `F3-0` + `F3-1` + `F3-3` + `F3-4`: Socket.IO `/realtime` + foreign `matchId` zaštita, real HTTP `404`/`200`, `<h1>` + WCAG AA kontrast, `error.tsx`, OG/Twitter/canonical (`test:f3-not-found`, `test:auth-proxy` PASS) | NISKI |
+| `/tabela` | `/liga` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/liga/page.tsx` (ISR `60s`); tabela + mobile `overflow-x-auto` + `<th scope="col">`, `canonical`/OG/Twitter; fali browser E2E (`F5`) | NISKI |
+| `/ekipa` | `/tim` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/tim/page.tsx` (ISR `60s`); `next/image`, light-mode kontrast, `canonical`/OG/Twitter, `loading.tsx`/`error.tsx`; fali browser E2E (`F5`) | NISKI |
+| `/igraci/:id` | `/igrac/[id]` | Javno | `VERIFIKOVANO` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, OG/Twitter/canonical, light-mode kontrast, `flex-col sm:flex-row`, `next/image` `priority` (`test:f3-not-found` PASS) | NISKI |
+| `/klub` | `/o-klubu` (+ `/klub/[slug]`) | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/o-klubu/page.tsx` + `app/o-klubu/kuca-slavnih/page.tsx` (ISR `60s`, `/hall-of-fame` → `301` → `/o-klubu`) + `/klub/[slug]` real HTTP `404` (`test:f3-not-found`, `test:f3-seo` PASS); fali browser E2E (`F5`) | NISKI |
+| `/historija` | `/muzej` + `/trofeji` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/muzej/page.tsx` + `app/trofeji/page.tsx` (ISR `60s`); `next/image`, light-mode kontrast, `<h2>` hijerarhija, `canonical`/OG/Twitter, `loading.tsx`; fali browser E2E (`F5`) | NISKI |
+| `/stadion` | `/o-klubu` | Javno | `IMPLEMENTIRANO (neverifikovano)` | Pokriveno unutar `/o-klubu` i `/klub/[slug]` (`canonical`/OG/Twitter, ISR `60s`); fali browser E2E (`F5`) | NISKI |
+| `/omladinski-pogon` | `/p/[slug]` (CMS) | Javno | `IMPLEMENTIRANO (neverifikovano)` | Dinamička CMS stranica `/p/[slug]` sa svih 17 widgeta i real `404`; fali browser E2E (`F5`) | NISKI |
+| `/galerija` | `/galerija` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/galerija/page.tsx` (ISR `60s`); `canonical`/OG/Twitter, `error.tsx`; fali browser E2E (`F5`) | NISKI |
+| `/galerija/:id` | `/galerija/[slug]` | Javno | `VERIFIKOVANO` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, `<main>`, light-mode kontrast, `next/image` `priority`, OG/Twitter/canonical (`test:f3-not-found` PASS) | NISKI |
+| `/sponzori` | `/sponzori` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/sponzori/page.tsx` (ISR `60s`); `next/image`, light-mode kontrast, sigurni eksterni linkovi, `canonical`/OG/Twitter, `loading.tsx`; fali browser E2E (`F5`) | NISKI |
+| `/clanstvo` | `/clanstvo` | Javno | `VERIFIKOVANO` | `F2-2` (`c47c925`) + `F3-0` (`fd4d6fc`) + `F3-3` + `F3-4`: `/api/auth/join-membership` BFF hardening, Monri checkout, QR kartica, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-membership` PASS) | NISKI |
+| `/clanstvo/uspjeh` | `/clanstvo?paid=1` + `/placanje/monri` | Javno | `VERIFIKOVANO` | `F2-2` (`c47c925`): potvrda isključivo putem `/payments/membership/confirm-session`, pokriveni success/cancel/failure/expired-session (401) i refresh idempotencija | NISKI |
+| `/ulaznice` | `/ulaznice` | Javno | `VERIFIKOVANO` | `F2-3` + `F3-3`: rezervacija/kupovina bez klijentske cijene, Monri checkout + sezonska karta, QR ulaznica, 128-bit entropija + `404` zaštita tuđih narudžbi, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-ticketing` PASS) | NISKI |
+| `/ulaznice/uspjeh` | `/ulaznice?paid=1` + `/placanje/monri` | Javno | `VERIFIKOVANO` | `F2-3`: potvrda isključivo putem `/payments/tickets/confirm-session`, pokriveni success+QR/cancel/failure/expired-session (401) i refresh idempotencija | NISKI |
+| `/kontakt` | `/kontakt` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/kontakt/page.tsx` (ISR `60s`); BFF kontakt forma, `canonical`/OG/Twitter, `loading.tsx`; fali browser E2E (`F5`) | NISKI |
+| `/pretraga` | `/pretraga` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/pretraga/page.tsx`; `robots: noindex, follow`, `canonical`, `loading.tsx` (`test:f3-seo` PASS); fali browser E2E (`F5`) | NISKI |
+| `/stranica/:slug` | `/p/[slug]` | Javno | `VERIFIKOVANO` | `F3-1` (`1f33f40`) + `F3-2` (`3645be1`) + `F3-3` (`7d76f85`): real HTTP `404`/`200`, svih 17 CMS widgeta sanitizirano, `error.tsx`, OG/Twitter/canonical (`test:f3-not-found`, `test:f3-cms` PASS) | NISKI |
+| `/aplikacija` | `/aplikacija` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/aplikacija/page.tsx`; `F-B-001` relativni `/api/backend` APK link + `canonical`/OG/Twitter (`test:f0-bff` PASS), fali browser E2E (`F5`) | NISKI |
+| `/prijava` | `/prijava` | Javno | `U TOKU` | `app/prijava/page.tsx`; `F-SEC-005` Open Redirect zatvoren (`F0-3`), `<h1>` + `htmlFor`/`id` (`F3-4`), `noindex`; ostaje role redirect za `Član` → `/moj-racun` (`F4-6`, `Q4`) | SREDNJI |
+| `/privatnost` | `/p/privatnost` (CMS) | Javno | `IMPLEMENTIRANO (neverifikovano)` | CMS sadržaj preko verifikovanog `/p/[slug]` renderera + `SafeCmsHtml`; fali browser E2E (`F5`) | NISKI |
+| `/uslovi` | `/p/uslovi` (CMS) | Javno | `IMPLEMENTIRANO (neverifikovano)` | CMS sadržaj preko verifikovanog `/p/[slug]` renderera + `SafeCmsHtml`; fali browser E2E (`F5`) | NISKI |
+
+---
+
+## 3. Admin i role rute (43 Vite rute)
+
+| Vite ruta | Next ruta | Uloga / dozvola | Status | Dokaz | Rizik |
+|---|---|---|---|---|---|
+| `/admin` | `/admin` | Auth (svi osim `Član`) | `U TOKU` | `app/admin/page.tsx`; nedostaju role-specific dashboardi (Moderator/Writer/Komentator) (`F-RBAC-001`) | VISOK |
+| `/admin/analitika` | `/admin/analitika` | `analytics.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/analitika/page.tsx`; grafikoni postoje, fali E2E i RBAC gate | SREDNJI |
+| `/admin/vijesti` | `/admin/vijesti` | `news.read` | `U TOKU` | `app/admin/vijesti/page.tsx`; fali Tiptap WYSIWYG i media picker (`F-PAR-004`) | VISOK |
+| `/admin/vijesti/nova` | `/admin/vijesti/nova` | `news.create` | `U TOKU` | `app/admin/vijesti/nova/page.tsx`; samo `<textarea>`, bez Tiptap editora (`F-PAR-004`) | VISOK |
+| `/admin/vijesti/:id` | `/admin/vijesti/[id]` | `news.update` | `U TOKU` | `app/admin/vijesti/[id]/page.tsx`; bez Tiptap editora, rizik 502 na 401 refresh (`F-SEC-003`) | VISOK |
+| `/admin/kategorije` | `/admin/kategorije` | `categories.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/kategorije/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/utakmice` | `/admin/utakmice` | `matches.read` | `U TOKU` | `app/admin/utakmice/page.tsx`; code-golfed 8.697 chars/line (`F-B-002`) | VISOK |
+| `/admin/utakmice/:id` | `/admin/utakmice/[id]` | `matches.update` | `U TOKU` | `app/admin/utakmice/[id]/page.tsx`; parcijalni sastavi i događaji | VISOK |
+| `/admin/utakmice/:id/uzivo` | `/admin/utakmice/[id]/uzivo` | `matches.live` | `U TOKU` | `app/admin/utakmice/[id]/uzivo/page.tsx`; fali puna komentatorska konzola + realtime sync (`F-PAR-003`) | VISOK |
+| `/admin/klubovi` | `/admin/klubovi` | `clubs.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/klubovi/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/takmicenja` | `/admin/takmicenja` | `competitions.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/takmicenja/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/sezone` | `/admin/sezone` | `seasons.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/sezone/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/tabela` | `/admin/tabela` | `standings.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/tabela/page.tsx`; pregled/recalc postoji, neverifikovan | SREDNJI |
+| `/admin/igraci` | `/admin/igraci` | `players.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/igraci/page.tsx`; CRUD postoji, code-golfed provjera | SREDNJI |
+| `/admin/igraci/:id` | `/admin/igraci/[id]` | `players.update` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/igraci/[id]/page.tsx`; detalj/edit postoji, neverifikovan | SREDNJI |
+| `/admin/ekipe` | `/admin/ekipe` | `squads.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/ekipe/page.tsx`; selekcije/roster postoje, neverifikovan | SREDNJI |
+| `/admin/osoblje` | `/admin/osoblje` | `staff.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/osoblje/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/galerija` | `/admin/galerija` | `gallery.read` | `U TOKU` | `app/admin/galerija/page.tsx`; fali multi-file drag&drop upload sa progresom (`F-PAR-005`) | SREDNJI |
+| `/admin/galerija/:id` | `/admin/galerija/[id]` | `gallery.update` | `U TOKU` | `app/admin/galerija/[id]/page.tsx`; parcijalni upload/reorder fotografija | SREDNJI |
+| `/admin/mediji` | `/admin/mediji` | `uploads.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/mediji/page.tsx`; biblioteka postoji, `no-store` problem na slikama (`F-SEC-002`) | SREDNJI |
+| `/admin/stranice` | `/admin/stranice` | `pages.read` | `U TOKU` | `app/admin/stranice/page.tsx`; fali puni widget builder i Tiptap (`F-PAR-002`, `F-PAR-004`) | VISOK |
+| `/admin/stranice/:id` | `/admin/stranice/[id]` | `pages.update` | `U TOKU` | `app/admin/stranice/[id]/page.tsx`; parcijalno uređivanje sekcija | VISOK |
+| `/admin/navigacija` | `/admin/navigacija` | `navigation.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/navigacija/page.tsx`; reorder/edit postoji, neverifikovan | SREDNJI |
+| `/admin/sponzori` | `/admin/sponzori` | `sponsors.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/sponzori/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/trofeji` | `/admin/trofeji` | `trophies.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/trofeji/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/historija` | `/admin/historija` | `timeline.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/historija/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/stadion` | `/admin/stadion` | `stadium.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/stadion/page.tsx`; forma postoji, neverifikovana | NISKI |
+| `/admin/clanstvo` | `/admin/clanstvo` | `membership.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/clanstvo/page.tsx`; lista/paketi postoje, fali CSV eksport i E2E | SREDNJI |
+| `/admin/clanovi` | `/admin/clanovi` | `membership.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/clanovi/page.tsx`; pregled članova postoji, neverifikovan | SREDNJI |
+| `/admin/ulaznice` | `/admin/ulaznice` | `tickets.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/ulaznice/page.tsx`; eventi/narudžbe postoje, neverifikovano | SREDNJI |
+| `/admin/ulaznice/skener` | `/admin/ulaznice/skener` | `tickets.scan` (`Redar`) | `U TOKU` | `app/admin/ulaznice/skener/page.tsx`; samo ručni unos, fali kamera QR skener (`F-RBAC-004`) | VISOK |
+| `/admin/newsletter` | `/admin/newsletter` | `newsletter.read` | `U TOKU` | `app/admin/newsletter/page.tsx`; puca za Moderatora zbog `/settings` poziva (`F-RBAC-003`) i fali `EmailLogPanel` | VISOK |
+| `/admin/poruke` | `/admin/poruke` | `contact.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/poruke/page.tsx`; inbox postoji, neverifikovan | NISKI |
+| `/admin/ankete` | `/admin/ankete` | `polls.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/ankete/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/video` | `/admin/video` | `videos.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/video/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/audio` | `/admin/audio` | `audio.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/audio/page.tsx`; CRUD postoji, neverifikovan | NISKI |
+| `/admin/korisnici` | `/admin/korisnici` | `users.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/korisnici/page.tsx`; CRUD postoji, neverifikovan | SREDNJI |
+| `/admin/uloge` | `/admin/uloge` | `roles.read` | `U TOKU` | `app/admin/uloge/page.tsx`; matrica 42 dozvole nepregledna (`F-RBAC-006`) | SREDNJI |
+| `/admin/postavke` | `/admin/postavke` | `settings.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/postavke/page.tsx` (202L); fali E2E i verifikacija Monri/SMTP tabova | SREDNJI |
+| `/admin/obavijesti` | `/admin/obavijesti` | `notifications.read` | `U TOKU` | `app/admin/obavijesti/page.tsx`; fali `NotificationBell` i realtime/polling osvježavanje (`F-PAR-005`) | SREDNJI |
+| `/admin/aplikacija` | `/admin/aplikacija` | `app_releases.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/aplikacija/page.tsx`; upravljanje APK izdanjima postoji, neverifikovano | SREDNJI |
+| `/admin/audit` | `/admin/audit` | `audit.read` | `IMPLEMENTIRANO (neverifikovano)` | `app/admin/audit/page.tsx`; pregled logova postoji, neverifikovan | NISKI |
+| `/admin/profil` | `/admin/profil` | Auth (svi) | `U TOKU` | `app/admin/profil/page.tsx`; miješa staff profil sa `Član` portalom (`F-RBAC-005`) | SREDNJI |
+
+---
+
+## 4. Next-only rute i mrtvi linkovi (van 70 Vite ruta)
+
+| Next ruta / link | Status | Dokaz | Akcija |
+|---|---|---|---|
+| `/admin/loyalty` (stavka u `admin-nav.ts`) | **`VERIFIKOVANO` (sakriveno iza `FEATURE_PREMIUM_MODULES` flaga; nije obrisano)** | Grep dokaz (`frontend/`, `frontend-next/`, `mobile/`, `backend/`) da je ruta mrtva; `proxy.ts` vraća 404 + `admin-nav.ts` `featureFlag: 'premium'` (`test/theme-and-flags.test.mjs`, `test:f1`) | Predloženo brisanje u `F8` (`P-F8-01` u `08-DECISIONS-AND-OPEN-QUESTIONS.md`). |
+| `/premium/*`, `/admin/shop` | **`VERIFIKOVANO` (sakriveno iza `FEATURE_PREMIUM_MODULES` flaga)** | `lib/feature-flags.ts`, `proxy.ts` (404 kad je flag off; 200/307 kad je on), `admin-nav.ts` (`test:f1`) | Odluka `Q1` zatvorena i verifikovana u `F1-2`. |
+| `/moj-racun` (predloženo za `Član`) | `NIJE POČETO` | Dizajnirano u `04-ROLE-PERMISSION-MATRIX.md` (`F-RBAC-005`) | Implementirati u fazi `F4` (`Q4`). |
+| `/api/health` | `VERIFIKOVANO (dokaz: F0-3, test/f0-bff-security.integration.mjs 200 ok + no-store)` | `frontend-next/app/api/health/route.ts` | Spremno za Docker/Coolify healthcheck u `F7-1`. |
+
+---
+
+## 5. `F3-3` Revizija javnih URL-ova, `301` redirect mapa i SEO paritet (`frontend/src` + `backend/src/seo`)
+
+### 5.1 Kompletna tabela svih javnih URL-ova iz Vite (`frontend/src/router/public-layout-routes.tsx` i `app-routes.tsx`)
+
+| Stari Vite URL (i indeksabilne/funkcionalne query varijante) | Novi Next URL | HTTP status | Kanonički & robots tretman |
+|---|---|---|---|
+| `/` | `/` | `200` | `canonical: /`, `index, follow`, `SportsOrganization` JSON-LD |
+| `/o-klubu` | `/o-klubu` | `200` | `canonical: /o-klubu`, `index, follow` |
+| `/o-klubu/kuca-slavnih` | `/o-klubu/kuca-slavnih` | `200` | `canonical: /o-klubu/kuca-slavnih`, `index, follow` |
+| `/hall-of-fame` *(promijenjena / legacy alias)* | `/o-klubu` | **`301`** (`next.config.mjs`) → `200` | `301 Moved Permanently` (bez 404); isključeno iz `sitemap.xml` |
+| `/vijesti` | `/vijesti` | `200` | `canonical: /vijesti`, `index, follow` |
+| `/vijesti/:slug` | `/vijesti/[slug]` | `200` (`404` ako ne postoji) | `canonical: /vijesti/<slug>`, `Article` JSON-LD, `noindex` na `404` |
+| `/galerija` | `/galerija` | `200` | `canonical: /galerija`, `index, follow` |
+| `/galerija/:slug` | `/galerija/[slug]` | `200` (`404` ako ne postoji) | `canonical: /galerija/<slug>`, `noindex` na `404` |
+| `/sponzori` | `/sponzori` | `200` | `canonical: /sponzori`, `index, follow` |
+| `/trofeji` | `/trofeji` | `200` | `canonical: /trofeji`, `index, follow` |
+| `/tim` | `/tim` | `200` | `canonical: /tim`, `index, follow` |
+| `/klub/:slug` | `/klub/[slug]` | `200` (`404` ako ne postoji) | `canonical: /klub/<slug>`, `noindex` na `404` |
+| `/igrac/:id` | `/igrac/[id]` | `200` (`404` ako ne postoji) | `canonical: /igrac/<id>`, `noindex` na `404` |
+| `/liga` | `/liga` | `200` | `canonical: /liga`, `index, follow` |
+| `/utakmice/:id` | `/utakmice/[id]` | `200` (`404` ako ne postoji) | `canonical: /utakmice/<id>`, `noindex` na `404` |
+| `/live/:id` | `/live/[id]` | `200` (`404` ako ne postoji) | `canonical: /live/<id>`, `noindex` na `404` |
+| `/kontakt` | `/kontakt` | `200` | `canonical: /kontakt`, `index, follow` |
+| `/muzej` | `/muzej` | `200` | `canonical: /muzej`, `index, follow` |
+| `/clanstvo` (+ `?paid=1&provider=&session_id=`, `?cancelled=1`) | `/clanstvo` | `200` | `canonical: /clanstvo` (query povrata ne stvara dupli indeks) |
+| `/ulaznice` (+ `?paid=1&provider=&session_id=&kind=season`, `?cancelled=1`) | `/ulaznice` | `200` | `canonical: /ulaznice` (query povrata ne stvara dupli indeks) |
+| `/aplikacija` | `/aplikacija` | `200` | `canonical: /aplikacija`, `index, follow` |
+| `/p/:slug` | `/p/[slug]` | `200` (`404` ako ne postoji) | `canonical: /p/<slug>`, `noindex` na `404` |
+| `/pretraga` (+ `?q=...`) | `/pretraga` | `200` | `canonical: /pretraga`, `robots: noindex, follow` |
+| `/prijava` (+ `?next=...`) | `/prijava` | `200` | `robots: noindex, nofollow`, zabranjeno u `robots.txt` |
+| `/placanje/monri` (+ `?sid=...`) | `/placanje/monri` | `200` | `robots: noindex, nofollow`, zabranjeno u `robots.txt` |
+| `/newsletter/unsubscribe` (+ `?token=...`) | `/newsletter/unsubscribe` | `200` | `robots: noindex, nofollow`, zabranjeno u `robots.txt` |
+| `/platforma` | `/platforma` | `200` | `canonical: /platforma` |
+| *Svih 33 promijenjene admin legacy rute* (`/admin/login`, `/admin/news`, ...) | *Kanonske BS admin rute* | **`301`** (`next.config.mjs`) | Permanentni `301` redirect; `/admin/` blokirano u `robots.txt` |
+
+### 5.2 SEO, JSON-LD, `sitemap.xml` i `robots.txt` — poređenje i dokumentovane razlike vs Vite i `backend/src/seo`
+
+| Element | Vite (`frontend/src/components/seo`) + `backend/src/seo` | Next.js (`frontend-next/app`) | Razlike i obrazloženje |
+|---|---|---|---|
+| Metadata (`title`, `description`, `canonical`, OG, Twitter) | Klijentski `useEffect` (`Seo.tsx`) + backend `/seo/share` za crawlere | SSR `<head>` (`metadataBase`, `alternates.canonical`, `openGraph` `bs_BA`, `twitter: summary_large_image`) | **Poboljšanje bez regresije:** Next servira potpun SSR `<head>` na prvom odgovoru za sve crawlere i društvene mreže bez potrebe za klijentskom hidratacijom. |
+| JSON-LD | `SportsOrganization` na `/`; `Article` na `/vijesti/:slug` | Identičan `SportsOrganization` na `/` i `Article` na `/vijesti/[slug]` (`lib/seo-json-ld.ts` sa `serializeJsonLd` XSS escapeom) | **100% paritet** + dodatna zaštita od `</script>` izlaza u JSON-LD payloadu. |
+| `sitemap.xml` | `backend/src/seo/seo-sitemap.util.ts` (`/api/v1/sitemap.xml`): statičke + news + galleries + players + `#id` fragmenti + `/hall-of-fame` | `frontend-next/app/sitemap.ts` (`/sitemap.xml`): statičke + published news + published galleries + aktivni igrači + objavljene CMS `/p/[slug]` stranice | **Namjerne SEO ispravke:** (1) `/hall-of-fame` uklonjen iz sitemapa jer je `301` redirect; (2) `#id` fragmenti za timeline/HoF/muzej nisu uključeni jer ih Google ignoriše kao zasebne URL-ove; (3) dodane `/aplikacija` i objavljene CMS `/p/[slug]` stranice; backend `/api/v1/sitemap.xml` ostaje netaknut. |
+| `robots.txt` | `backend/src/seo/seo.service.ts` (`Allow: /` + `Sitemap: .../api/v1/sitemap.xml`; ili `Disallow: /` ako `seo.robotsIndex === 'false'`) | `frontend-next/app/robots.ts` (`/robots.txt`): poštuje `seo.robotsIndex === 'false'`, inače `Allow: /`, eksplicitni `Disallow` za `/admin/`, `/api/`, `/prijava`, `/placanje/`, `/newsletter/unsubscribe`, i `Sitemap: <siteUrl>/sitemap.xml` | **Poboljšanje:** sprečava crawl admin/API/auth/payment putanja i pokazuje na root `/sitemap.xml` na istom domenu; poštuje isto `seo.robotsIndex` podešavanje iz backenda. |
+| Jezički model (`bs`/`en`) | Cookie/localStorage bez `/[lang]` prefiksa | Identično Vite-u (bez `/[lang]`; prijedlog `/[lang]` ostaje u `09-BACKLOG-OUT-OF-SCOPE.md`) | **100% paritet** prema korisničkom zahtjevu. |
+

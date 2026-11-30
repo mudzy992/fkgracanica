@@ -1,14 +1,16 @@
-import { publicMetadata } from '@/lib/public-metadata';
+import Image from 'next/image';
+import { staticPublicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
-import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
 
-export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Muzej', en: 'FK Gračanica — Museum' }, { bs: 'Muzej i eksponati FK Gračanica', en: 'The FK Gračanica museum and its exhibits' });
-}
+export const metadata = staticPublicMetadata(
+  { bs: 'FK Gračanica — Muzej', en: 'FK Gračanica — Museum' },
+  { bs: 'Muzej i eksponati FK Gračanica', en: 'The FK Gračanica museum and its exhibits' },
+  { alternates: { canonical: '/muzej' } },
+);
 
 type MuseumItem = { id: string; title: string; description?: string | null; year?: number | null; imagePath?: string | null; category?: string };
 
@@ -24,8 +26,8 @@ async function getMuseum(): Promise<MuseumItem[]> {
 }
 
 export default async function MuzejPage() {
-  const [itemsData, language] = await Promise.all([getMuseum(), getRequestPublicLanguage()]);
-  const items = localizeCmsValue(itemsData, language) as MuseumItem[];
+  const itemsData = await getMuseum();
+  const items = localizeCmsValue(itemsData, 'bs') as MuseumItem[];
 
   return (
     <main className="min-h-screen bg-background pb-16 text-text">
@@ -47,7 +49,9 @@ export default async function MuzejPage() {
               return (
                 <div key={it.id} className="glass-premium overflow-hidden rounded-2xl border border-border bg-surface">
                   {img ? (
-                              <img src={img} alt="" className="h-48 w-full object-cover" />
+                    <div className="relative h-48 w-full">
+                      <Image src={img} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+                    </div>
                   ) : (
                     <div className="flex h-48 items-center justify-center bg-surface-deep text-text-muted">{it.title}</div>
                   )}
@@ -55,7 +59,7 @@ export default async function MuzejPage() {
                     <p className="text-xs text-text-muted">
                       {it.year ?? '—'} {it.category ? `· ${it.category}` : ''}
                     </p>
-                    <h3 className="font-display mt-1 font-bold text-white">{it.title}</h3>
+                    <h2 className="font-display mt-1 text-lg font-bold text-text">{it.title}</h2>
                     {it.description ? <p className="mt-2 line-clamp-3 text-sm text-text-muted">{it.description}</p> : null}
                   </div>
                 </div>

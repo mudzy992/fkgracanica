@@ -65,7 +65,7 @@ try {
     const source = resolvePattern(rule.source);
     const destination = new URL(resolvePattern(rule.destination), baseUrl);
     const response = await fetch(`${baseUrl}${source}`, { redirect: 'manual' });
-    assert.equal(response.status, 307, `${source} should return a temporary compatibility redirect`);
+    assert.equal(response.status, 301, `${source} should return a permanent 301 redirect`);
     const location = new URL(response.headers.get('location'), baseUrl);
     assert.equal(location.pathname, destination.pathname, `${source} should redirect to ${destination.pathname}`);
     assert.equal(location.search, destination.search, `${source} should preserve the configured destination query`);

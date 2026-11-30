@@ -1,14 +1,16 @@
-import { publicMetadata } from '@/lib/public-metadata';
+import Image from 'next/image';
+import { staticPublicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
-import { getRequestPublicLanguage } from '../../lib/public-language-server';
 import { localizeCmsValue } from '../../lib/cms-localization';
 
 export const revalidate = 60;
 
-export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Prvi tim', en: 'FK Gračanica — First Team' }, { bs: 'Sastav prvog tima FK Gračanica', en: 'FK Gračanica first-team squad' });
-}
+export const metadata = staticPublicMetadata(
+  { bs: 'FK Gračanica — Prvi tim', en: 'FK Gračanica — First Team' },
+  { bs: 'Sastav prvog tima FK Gračanica', en: 'FK Gračanica first-team squad' },
+  { alternates: { canonical: '/tim' } },
+);
 
 type SquadSlot = { player?: { id: string; firstName: string; lastName: string; number?: number | null; photoPath?: string | null } | null; isBench?: boolean };
 
@@ -16,7 +18,7 @@ async function getOwnClub(): Promise<{ id: string; name: string; stadium?: strin
   try {
     const res = await fetch(`${getApiUrl()}/clubs/own`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
-    return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as { id: string; name: string; stadium?: string | null };
+    return localizeCmsValue(await res.json(), 'bs') as { id: string; name: string; stadium?: string | null };
   } catch { return null; }
 }
 
@@ -25,7 +27,7 @@ async function getSquad(clubId: string): Promise<{ slots: SquadSlot[] } | null> 
   try {
     const res = await fetch(`${getApiUrl()}/clubs/${clubId}/squad`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
-    return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as { slots: SquadSlot[] };
+    return localizeCmsValue(await res.json(), 'bs') as { slots: SquadSlot[] };
   } catch { return null; }
 }
 
@@ -56,14 +58,14 @@ export default async function TimPage() {
               return (
                 <div key={p.id} className="glass-premium rounded-2xl border border-border bg-surface p-5 text-center">
                   {photo ? (
-                              <img src={photo} alt="" className="mx-auto h-20 w-20 rounded-full object-cover" />
+                    <Image src={photo} alt="" width={80} height={80} className="mx-auto h-20 w-20 rounded-full object-cover" />
                   ) : (
                     <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/20 text-primary-light">
                       {p.firstName[0]}
                       {p.lastName[0]}
                     </div>
                   )}
-                  <p className="mt-3 font-semibold text-white">
+                  <p className="mt-3 font-semibold text-text">
                     {p.firstName} {p.lastName}
                   </p>
                   {p.number ? <p className="text-sm text-text-muted">#{p.number}</p> : null}

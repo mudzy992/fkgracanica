@@ -13,6 +13,7 @@ type BridgeState = 'loading' | 'ready' | 'unauthenticated' | 'error';
 export function MonriBridgeClient({ sessionId }: { sessionId: string }) {
   const [state, setState] = useState<BridgeState>('loading');
   const [form, setForm] = useState<MonriFormPayload | null>(null);
+  const [submitted, setSubmitted] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const returnPath = `/placanje/monri?sid=${encodeURIComponent(sessionId)}`;
   const backPath = sessionId.startsWith('m-') ? '/clanstvo' : '/ulaznice';
@@ -29,6 +30,7 @@ export function MonriBridgeClient({ sessionId }: { sessionId: string }) {
         const query = new URLSearchParams({ sessionId, origin: window.location.origin });
         const response = await fetch(`${getApiUrl()}/payments/monri/form?${query}`, {
           cache: 'no-store',
+          credentials: 'same-origin',
           signal: controller.signal,
         });
         if (response.status === 401 || response.status === 403) {
@@ -50,10 +52,13 @@ export function MonriBridgeClient({ sessionId }: { sessionId: string }) {
   }, [sessionId]);
 
   useEffect(() => {
-    if (state !== 'ready' || !form) return;
-    const timer = window.setTimeout(() => formRef.current?.requestSubmit(), 250);
+    if (state !== 'ready' || !form || submitted) return;
+    const timer = window.setTimeout(() => {
+      setSubmitted(true);
+      formRef.current?.requestSubmit();
+    }, 250);
     return () => window.clearTimeout(timer);
-  }, [form, state]);
+  }, [form, state, submitted]);
 
   if (state === 'unauthenticated') {
     return (
@@ -82,9 +87,21 @@ export function MonriBridgeClient({ sessionId }: { sessionId: string }) {
       <p className="mt-2 text-sm text-text-muted"><PublicText bs="Ne zatvarajte ovu stranicu. Ako se preusmjeravanje ne pokrene, nastavite ručno." en="Do not close this page. If the redirect does not start, continue manually." /></p>
       {state === 'loading' ? <Skeleton className="mx-auto mt-6 h-2 w-full" /> : null}
       {form ? (
-        <form ref={formRef} action={form.action} method="post" className="mt-6">
+        <form
+          ref={formRef}
+          action={form.action}
+          method="post"
+          className="mt-6"
+          onSubmit={() => setSubmitted(true)}
+        >
           {Object.entries(form.fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-          <button type="submit" className="min-h-11 rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><PublicText bs="Nastaviti ručno" en="Continue manually" /></button>
+          <button
+            type="submit"
+            disabled={submitted}
+            className="min-h-11 rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+          >
+            <PublicText bs="Nastaviti ručno" en="Continue manually" />
+          </button>
         </form>
       ) : null}
       {state === 'loading' ? <div aria-busy="true" className="mt-6"><Skeleton className="h-11 w-full" /></div> : null}

@@ -33,6 +33,17 @@
     "test:live-admin": "node --experimental-strip-types --test test/live-admin-model.test.mjs",
     "test:monri": "node --experimental-strip-types --test test/monri.test.mjs",
     "test:live-match": "node --experimental-strip-types --test test/live-*.test.mjs",
+    "test:bff-client-ip": "node --experimental-strip-types --test test/bff-client-ip.test.mjs",
+    "test:security": "node --experimental-strip-types --test test/security.test.mjs",
+    "test:theme-flags": "node --experimental-strip-types --test test/theme-and-flags.test.mjs",
+    "test:f0-bff": "node test/f0-bff-security.integration.mjs",
+    "test:f1": "node --experimental-strip-types test/f1-features.integration.mjs",
+    "test:f2-match": "node test/f2-match-center.integration.mjs",
+    "test:f2-membership": "node test/f2-membership.integration.mjs",
+    "test:f2-ticketing": "node --experimental-strip-types test/f2-ticketing.integration.mjs",
+    "test:f3-not-found": "node test/f3-not-found.integration.mjs",
+    "test:f3-cms": "node test/f3-cms-17-widgets.integration.mjs",
+    "test:f3-seo": "node test/f3-seo-and-redirects.integration.mjs",
     "test:auth-proxy": "node test/auth-proxy.integration.mjs"
   },
   "dependencies": {

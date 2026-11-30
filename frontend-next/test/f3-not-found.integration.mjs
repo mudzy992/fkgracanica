@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+
+function startMockBackend() {
+  const server = http.createServer((req, res) => {
+    const url = req.url ?? '/';
+    res.setHeader('Content-Type', 'application/json');
+
+    if (url.startsWith('/api/v1/settings/public') || url.startsWith('/api/v1/cms/menus')) {
+      res.end(JSON.stringify({}));
+      return;
+    }
+    if (url === '/api/v1/matches/m-ok') {
+      res.end(JSON.stringify({
+        id: 'm-ok',
+        status: 'FINISHED',
+        homeScore: 2,
+        awayScore: 1,
+        scheduledAt: '2026-11-29T14:00:00.000Z',
+        homeClub: { id: 'c1', name: 'FK Gračanica', slug: 'fk-gracanica' },
+        awayClub: { id: 'c2', name: 'NK Bratstvo', slug: 'nk-bratstvo' },
+        events: [],
+        liveComments: [],
+        lineup: [],
+      }));
+      return;
+    }
+    if (url === '/api/v1/statistics/matches/m-ok/overview') {
+      res.end(JSON.stringify({ team: { home: {}, away: {} }, players: { home: [], away: [] } }));
+      return;
+    }
+    if (url === '/api/v1/news/published') {
+      res.end(JSON.stringify([]));
+      return;
+    }
+    if (url === '/api/v1/clubs/slug/fk-gracanica') {
+      res.end(JSON.stringify({ id: 'c1', name: 'FK Gračanica', slug: 'fk-gracanica', city: 'Gračanica' }));
+      return;
+    }
+    if (url === '/api/v1/players/p-ok') {
+      res.end(JSON.stringify({ id: 'p-ok', firstName: 'Amar', lastName: 'Karić', number: 9, position: 'FW' }));
+      return;
+    }
+    if (url === '/api/v1/news/slug/ok-vijest') {
+      res.end(JSON.stringify({
+        id: 'n-ok',
+        slug: 'ok-vijest',
+        title: 'Testna vijest',
+        content: '<p>Sadržaj vijesti</p>',
+        publishedAt: '2026-11-29T10:00:00.000Z',
+      }));
+      return;
+    }
+    if (url === '/api/v1/cms/pages/ok-stranica') {
+      res.end(JSON.stringify({
+        id: 'page-ok',
+        slug: 'ok-stranica',
+        title: 'Testna CMS stranica',
+        sections: [],
+      }));
+      return;
+    }
+    if (url === '/api/v1/gallery/slug/ok-album') {
+      res.end(JSON.stringify({
+        id: 'gal-ok',
+        slug: 'ok-album',
+        title: 'Testni album',
+        photos: [],
+      }));
+      return;
+    }
+    res.statusCode = 404;
+    res.end(JSON.stringify({ statusCode: 404, message: 'Not found' }));
+  });
+
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+  });
+}
+
+async function waitForHealth(port) {
+  const deadline = Date.now() + 20_000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/health`);
+      if (res.ok) return;
+    } catch { /* wait */ }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error('Next standalone server failed to start');
+}
+
+const { server: backend, port: backendPort } = await startMockBackend();
+const nextPort = 3424;
+const origin = `http://127.0.0.1:${nextPort}`;
+const serverJs = join(ROOT, '.next/standalone/frontend-next/server.js');
+const child = spawn(process.execPath, [serverJs], {
+  cwd: join(ROOT, '.next/standalone/frontend-next'),
+  env: {
+    ...process.env,
+    PORT: String(nextPort),
+    HOSTNAME: '127.0.0.1',
+    NODE_ENV: 'production',
+    INTERNAL_API_URL: `http://127.0.0.1:${backendPort}/api/v1`,
+    NEXT_PUBLIC_SITE_URL: origin,
+  },
+  stdio: 'pipe',
+});
+
+const DYNAMIC_ROUTES = [
+  { name: '/utakmice/[id]', missing: '/utakmice/nepostojeca-utakmica', ok: '/utakmice/m-ok', okMatch: /FK Gračanica/ },
+  { name: '/klub/[slug]', missing: '/klub/nepostojeci-klub', ok: '/klub/fk-gracanica', okMatch: /FK Gračanica/ },
+  { name: '/igrac/[id]', missing: '/igrac/nepostojeci-igrac', ok: '/igrac/p-ok', okMatch: /Amar Karić/ },
+  { name: '/vijesti/[slug]', missing: '/vijesti/nepostojeca-vijest', ok: '/vijesti/ok-vijest', okMatch: /Testna vijest/ },
+  { name: '/p/[slug]', missing: '/p/nepostojeca-stranica', ok: '/p/ok-stranica', okMatch: /Testna CMS stranica/ },
+  { name: '/live/[id]', missing: '/live/nepostojeci-live', ok: '/live/m-ok', okMatch: /FK Gračanica/ },
+  { name: '/galerija/[slug]', missing: '/galerija/nepostojeci-album', ok: '/galerija/ok-album', okMatch: /Testni album/ },
+];
+
+try {
+  await waitForHealth(nextPort);
+
+  for (const route of DYNAMIC_ROUTES) {
+    const missingRes = await fetch(`${origin}${route.missing}`);
+    const missingHtml = await missingRes.text();
+    assert.equal(
+      missingRes.status,
+      404,
+      `Expected HTTP 404 (not soft-404 200) for missing ${route.name} (${route.missing}), got ${missingRes.status}`,
+    );
+    assert.match(missingHtml, /404|nije pronađen|not found/i);
+
+    const okRes = await fetch(`${origin}${route.ok}`);
+    const okHtml = await okRes.text();
+    assert.equal(okRes.status, 200, `Expected HTTP 200 for valid ${route.name} (${route.ok}), got ${okRes.status}`);
+    assert.match(okHtml, route.okMatch);
+    console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
+  }
+
+  console.log('F3-1 dynamic routes real HTTP 404 check passed (7/7 routes).');
+} finally {
+  child.kill('SIGTERM');
+  backend.close();
+}

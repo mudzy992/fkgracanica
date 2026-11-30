@@ -23,7 +23,7 @@ function Club({ name, crest, language }: { name?: string; crest?: string | null;
   const image = crestUrl(crest);
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center">
-      {image ? <img src={image} alt="" className="h-16 w-16 rounded-full object-contain sm:h-20 sm:w-20" /> : <div aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full border border-white/15 bg-white/5 text-2xl font-bold text-white/50 sm:h-20 sm:w-20">{name?.slice(0, 1) ?? '—'}</div>}
+      {image ? <img src={image} alt="" className="h-16 w-16 rounded-full object-contain sm:h-20 sm:w-20" /> : <div aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full border border-white/15 bg-white/5 text-2xl font-bold text-white/75 sm:h-20 sm:w-20">{name?.slice(0, 1) ?? '—'}</div>}
       <span className="max-w-full truncate text-sm font-semibold sm:text-base">{name ?? (language === 'en' ? 'Club' : 'Klub')}</span>
     </div>
   );
@@ -86,7 +86,10 @@ export function LiveMatchClient({ initialMatch }: { initialMatch: LiveMatchData 
             {liveStatusLabel(match.status, language)}{match.status === 'LIVE' ? ` · ${match.matchPeriod === 'PENALTIES' ? 'PEN' : formatLiveClock(clock, match.minute ?? 0)}` : ''}
           </span>
         </header>
-        <p role="status" className="mb-3 text-right text-xs text-white/45">
+        <h1 className="sr-only">
+          {`${match.homeClub?.name ?? copy.home} vs ${match.awayClub?.name ?? copy.away}`}
+        </h1>
+        <p role="status" className="mb-3 text-right text-xs text-white/75">
           {realtimeConnected ? copy.connection : copy.connecting}
         </p>
 
@@ -104,9 +107,9 @@ export function LiveMatchClient({ initialMatch }: { initialMatch: LiveMatchData 
               </div>
               <Club name={match.awayClub?.name} crest={match.awayClub?.crestPath ?? match.awayClub?.logoPath} language={language} />
             </div>
-            <p className="mt-6 text-sm text-white/55">{dateLabel(match.scheduledAt, language)}{match.venue ? ` · ${match.venue}` : ''}</p>
+            <p className="mt-6 text-sm text-white/75">{dateLabel(match.scheduledAt, language)}{match.venue ? ` · ${match.venue}` : ''}</p>
             {match.matchPeriod === 'PENALTIES' && <p className="mt-2 text-sm font-mono text-amber-200">{copy.penalties} {match.homeClub?.name ?? copy.home} {match.penaltyHomeScore ?? 0}:{match.penaltyAwayScore ?? 0} {match.awayClub?.name ?? copy.away}</p>}
-            {clock && <p className="mt-2 text-xs text-white/45">{clock.periodLabel}</p>}
+            {clock && <p className="mt-2 text-xs text-white/75">{clock.periodLabel}</p>}
             {match.status === 'SCHEDULED' && <p className="mt-3 text-sm font-medium text-amber-300">{copy.scheduled}</p>}
             {match.status === 'HALFTIME' && <p className="mt-3 text-sm font-semibold text-amber-300">{copy.halftime}</p>}
             {refreshError && <p role="status" className="mt-4 text-xs text-amber-200/80">{copy.stale}</p>}
@@ -118,18 +121,18 @@ export function LiveMatchClient({ initialMatch }: { initialMatch: LiveMatchData 
 
         {(isLive || events.length > 0) && (
           <section aria-labelledby="events-heading" className="mt-8">
-            <h2 id="events-heading" className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.25em] text-white/55">{copy.events}</h2>
+            <h2 id="events-heading" className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.25em] text-white/75">{copy.events}</h2>
             {events.length ? (
               <ol className="space-y-2">
                 {events.map((event) => {
                   const people = liveEventPeople(event);
                   return <li key={event.id} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm">
                     <span className="shrink-0 font-mono font-bold tabular-nums text-amber-300">{event.minute}′</span>
-                    <div className="min-w-0"><p className="font-medium">{liveEventLabel(event.type, language)}</p>{people && <p className="mt-0.5 text-white/80">{people}</p>}{event.description && <p className="mt-0.5 text-white/60">{event.description}</p>}</div>
+                    <div className="min-w-0"><p className="font-medium">{liveEventLabel(event.type, language)}</p>{people && <p className="mt-0.5 text-white/80">{people}</p>}{event.description && <p className="mt-0.5 text-white/75">{event.description}</p>}</div>
                   </li>;
                 })}
               </ol>
-            ) : <p className="rounded-2xl border border-dashed border-white/15 py-8 text-center text-sm text-white/45">{copy.noEvents}</p>}
+            ) : <p className="rounded-2xl border border-dashed border-white/15 py-8 text-center text-sm text-white/75">{copy.noEvents}</p>}
           </section>
         )}
 

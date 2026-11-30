@@ -24,6 +24,6 @@ async function getShowcase(): Promise<ShowcasePayload | null> {
 export default async function ShowcasePage() {
   const language = await getRequestPublicLanguage();
   const payload = localizeCmsValue(await getShowcase(), language) as ShowcasePayload | null;
-  if (!payload) return <main className="grid min-h-[70vh] place-items-center bg-slate-950 px-5 text-center text-white"><div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">FK Gračanica</p><h1 className="mt-3 font-display text-3xl font-bold"><PublicText bs="Prezentacija trenutno nije dostupna" en="The presentation is temporarily unavailable" /></h1><p className="mt-3 text-sm text-white/60"><PublicText bs="Pokušajte ponovo za nekoliko trenutaka." en="Please try again in a few moments." /></p></div></main>;
+  if (!payload) return <main className="grid min-h-[70vh] place-items-center bg-slate-950 px-5 text-center text-white"><div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">FK Gračanica</p><h1 className="mt-3 font-display text-3xl font-bold"><PublicText bs="Prezentacija trenutno nije dostupna" en="The presentation is temporarily unavailable" /></h1><p className="mt-3 text-sm text-white/75"><PublicText bs="Pokušajte ponovo za nekoliko trenutaka." en="Please try again in a few moments." /></p></div></main>;
   return <ShowcaseClient payload={payload} />;
 }

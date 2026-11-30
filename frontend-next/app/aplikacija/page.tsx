@@ -7,7 +7,11 @@ import { localizeCmsValue } from '@/lib/cms-localization';
 export const revalidate = 60;
 
 export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Aplikacija', en: 'FK Gračanica — App' }, { bs: 'Preuzmi mobilnu aplikaciju FK Gračanica', en: 'Download the FK Gračanica mobile app' });
+  return publicMetadata(
+    { bs: 'FK Gračanica — Aplikacija', en: 'FK Gračanica — App' },
+    { bs: 'Preuzmi mobilnu aplikaciju FK Gračanica', en: 'Download the FK Gračanica mobile app' },
+    { alternates: { canonical: '/aplikacija' } },
+  );
 }
 
 type LatestRelease = { version: string; apkSizeBytes: number; releaseNotes?: string | null };
@@ -23,7 +27,7 @@ async function getLatest(): Promise<LatestRelease | null> {
 export default async function AplikacijaPage() {
   const [latestData, language] = await Promise.all([getLatest(), getRequestPublicLanguage()]);
   const latest = latestData ? localizeCmsValue(latestData, language) as LatestRelease : null;
-  const downloadUrl = `${getApiUrl()}/public/app-releases/android/latest/download`;
+  const downloadUrl = '/api/backend/public/app-releases/android/latest/download';
 
   return (
     <main className="min-h-screen bg-background pb-16 text-text">

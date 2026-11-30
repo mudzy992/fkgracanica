@@ -1,4 +1,4 @@
-import { publicMetadata } from '@/lib/public-metadata';
+import { staticPublicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { AddToCart } from './ShopClient';
 import { SHOP_PRODUCTS } from '@/lib/shop-products';
@@ -6,9 +6,10 @@ import { PublicText } from '../../../components/public/PublicText';
 
 export const revalidate = 60;
 
-export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Shop', en: 'FK Gračanica — Shop' }, { bs: 'Klupski dresovi, šalovi i suveniri.', en: 'Official club shirts, scarves, and souvenirs.' });
-}
+export const metadata = staticPublicMetadata(
+  { bs: 'FK Gračanica — Shop', en: 'FK Gračanica — Shop' },
+  { bs: 'Klupski dresovi, šalovi i suveniri.', en: 'Official club shirts, scarves, and souvenirs.' },
+);
 
 export default function ShopPage() {
   return (

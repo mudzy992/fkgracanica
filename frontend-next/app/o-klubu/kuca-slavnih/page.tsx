@@ -1,14 +1,16 @@
-import { publicMetadata } from '@/lib/public-metadata';
+import Image from 'next/image';
+import { staticPublicMetadata } from '@/lib/public-metadata';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
-import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
 
-export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Kuća slavnih', en: 'FK Gračanica — Hall of Fame' }, { bs: 'Legende FK Gračanica', en: 'FK Gračanica legends' });
-}
+export const metadata = staticPublicMetadata(
+  { bs: 'FK Gračanica — Kuća slavnih', en: 'FK Gračanica — Hall of Fame' },
+  { bs: 'Legende FK Gračanica', en: 'FK Gračanica legends' },
+  { alternates: { canonical: '/o-klubu/kuca-slavnih' } },
+);
 
 type HofEntry = { id: string; name: string; years?: string | null; bio?: string | null; photoPath?: string | null; imagePath?: string | null };
 
@@ -24,8 +26,8 @@ async function getHof(): Promise<HofEntry[]> {
 }
 
 export default async function KucaSlavnihPage() {
-  const [entriesData, language] = await Promise.all([getHof(), getRequestPublicLanguage()]);
-  const entries = localizeCmsValue(entriesData, language) as HofEntry[];
+  const entriesData = await getHof();
+  const entries = localizeCmsValue(entriesData, 'bs') as HofEntry[];
 
   return (
     <main className="min-h-screen bg-background pb-16 text-text">
@@ -48,12 +50,14 @@ export default async function KucaSlavnihPage() {
               return (
                 <div key={e.id} className="glass-premium overflow-hidden rounded-2xl border border-border bg-surface">
                   {url ? (
-                              <img src={url} alt={e.name} className="h-48 w-full object-cover" />
+                    <div className="relative h-48 w-full">
+                      <Image src={url} alt={e.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+                    </div>
                   ) : (
                     <div className="flex h-48 items-center justify-center bg-surface-deep text-2xl">{e.name[0]}</div>
                   )}
                   <div className="p-5">
-                    <h3 className="font-display font-bold text-white">{e.name}</h3>
+                    <h2 className="font-display text-lg font-bold text-text">{e.name}</h2>
                     {e.years ? <p className="text-xs text-text-muted">{e.years}</p> : null}
                     {e.bio ? <p className="mt-2 line-clamp-3 text-sm text-text-muted">{e.bio}</p> : null}
                   </div>

@@ -8,7 +8,11 @@ import { localizeCmsValue } from '../../lib/cms-localization';
 export const revalidate = 60;
 
 export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Vijesti', en: 'FK Gračanica — News' }, { bs: 'Najnovije vijesti, izvještaji i obavještenja FK Gračanica', en: 'The latest FK Gračanica news, reports, and announcements' });
+  return publicMetadata(
+    { bs: 'FK Gračanica — Vijesti', en: 'FK Gračanica — News' },
+    { bs: 'Najnovije vijesti, izvještaji i obavještenja FK Gračanica', en: 'The latest FK Gračanica news, reports, and announcements' },
+    { alternates: { canonical: '/vijesti' } },
+  );
 }
 
 type NewsCategory = { id: string; name: string; slug: string };

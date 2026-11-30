@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { LiveMatchClient } from './LiveMatchClient';
 import type { LiveMatchData } from '../../../lib/live-match';
 import { getApiUrl } from '../../../lib/media';
-import { PublicText } from '../../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
 
@@ -39,19 +38,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     title,
     description,
     alternates: { canonical: `/live/${encodeURIComponent(match.id)}` },
-    openGraph: { type: 'article', title, description, url: `/live/${encodeURIComponent(match.id)}` },
+    openGraph: { type: 'article', locale: 'bs_BA', siteName: 'FK Gračanica', title, description, url: `/live/${encodeURIComponent(match.id)}` },
+    twitter: { card: 'summary_large_image', title, description },
   };
 }
 
 export default async function LiveMatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const match = await getMatch(id);
-  if (!match) {
-    return <main className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center gap-4 bg-slate-950 px-6 text-center text-white">
-      <h1 className="font-display text-3xl font-bold"><PublicText bs="Utakmica nije pronađena" en="Match not found" /></h1>
-      <p className="max-w-md text-sm text-white/60"><PublicText bs="Utakmica možda više nije dostupna ili trenutno ne možemo učitati podatke." en="The match may no longer be available, or we can't load its details right now." /></p>
-      <Link href="/liga" className="rounded-full bg-white/10 px-5 py-2.5 text-sm hover:bg-white/20"><PublicText bs="Nazad na ligu" en="Back to league" /></Link>
-    </main>;
-  }
+  if (!match) notFound();
   return <LiveMatchClient initialMatch={match} />;
 }

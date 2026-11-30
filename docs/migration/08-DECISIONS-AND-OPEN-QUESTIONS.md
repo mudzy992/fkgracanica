@@ -1,0 +1,46 @@
+# 08 — Odluke i otvorena pitanja za korisnika
+
+**Datum:** 2026-11-29  
+**Status:** `ZATVORENO (sve odluke Q1–Q4 potvrđene od vlasnika 2026-11-29 prije pokretanja F0)`  
+**Sažetak:** Evidencija (1) samostalnih odluka agenta (`ADR-01`–`ADR-06`) i (2) odluka vlasnika na sva četiri otvorena pitanja (`Q1`–`Q4`, status: **`ZATVORENO`**). Trenutno nema otvorenih blokirajućih pitanja za faze `F0`–`F7`.
+
+---
+
+## 1. Samostalno donesene odluke (ADR)
+
+| ID | Odluka | Obrazloženje |
+|---|---|---|
+| `ADR-01` | Rad ostaje na grani `arena/f193063e-fkgracanica` umjesto kreiranja `migration/nextjs`. | Arena platforma fiksira sesiju za ovu granu i zabranjuje prebacivanje/kreiranje drugih grana. Sve je lokalno commitovano bez push-a; vlasnik može granu preimenovati ili spojiti po želji. |
+| `ADR-02` | Zadržana oba `09-` dokumenta: `09-BACKLOG-OUT-OF-SCOPE.md` (§5) i `09-LEGACY-DOCS-INDEX.md` (§2.3). | Master prompt eksplicitno zahtijeva oba fajla u različitim sekcijama; odvojeni fajlovi čuvaju čistu strukturu bez miješanja backlog ideja i indeksa starih planova. |
+| `ADR-03` | `.cursorrules` i `.cursor/rules/*` arhivirani putem `git mv` u `docs/archive/agent-rules/`, a korisna responsive pravila prenesena u `AGENT.md`. | Neutrališe dvofazno zastajkivanje i tvrdi 200L code-golfing, bez nepovratnog brisanja. |
+| `ADR-04` | Backend API ugovor (`/api/v1/*`, `/uploads/files/*`, `/realtime`) i `mobile/` ostaju 100% zamrznuti; sva unapređenja API-ja prebačena u `06-MOBILE-IMPACT-AND-FOLLOWUP.md`. | Garancija da produkcijska mobilna aplikacija radi bez novog builda (§1.1). |
+| `ADR-05` | Procenat dovršenosti u matrici prikazuje obje vrijednosti: strogi `VERIFIKOVANO / 70` (`0,0%`) i ponderisani napredak koda (`56,3%`). | Potpuna istinitost (§1.3, §4.3) bez prikrivanja činjenice da funkcionalni E2E paritet još nije verifikovan. |
+| `ADR-06` | Tiptap WYSIWYG editor se ugrađuje u fazi `F4-3` (paritet sa Vite `RichTextEditor.tsx`), a kamera QR skener (`html5-qrcode` + ručni fallback) u `F4-5` (paritet sa Vite Redar skenerom). | Oba alata već postoje u referentnoj Vite aplikaciji, pa pripadaju punom funkcionalnom paritetu bez potrebe za blokiranjem na pitanju. |
+
+---
+
+## 2. Odluke vlasnika na otvorena pitanja (§6.4) — SVE ZATVORENO
+
+| ID | Pitanje | Status | Donesena odluka (2026-11-29) | Uticaj na faze |
+|---|---|---|---|---|
+| `Q1` | Šta uraditi sa Next-only rutama `/premium/*`, `/admin/shop` i `CartProvider`? | **`ZATVORENO`** | **Feature-flag** za `/premium/*`, `/admin/shop` i mrtvi `/admin/loyalty` tokom migracije (`FEATURE_PREMIUM_MODULES`, default `false` → HTTP 404 u `proxy.ts`, skriveno iz navigacije, kod i backend rute netaknuti radi mobilne). | `F1-2` |
+| `Q2` | Tema javnog weba i root `cookies()` koji gasi ISR? | **`ZATVORENO`** | **Light/Dark preko `localStorage` inline skripte prije hidratacije**, bez root `cookies()` — **ISR mora raditi** na javnim rutama. *(Napomena: deterministički `THEME_INIT_SCRIPT_SHA256` je izračunat i testiran, ali zbog W3C CSP2/3 pravila koje sa hashom ignoriše `'unsafe-inline'` za Next 16 `TURBOPACK`/`self.__next_f` inline skripte, enforcing `script-src` zadržava `'self' 'unsafe-inline'` — vidi `F-SEC-012`.)* | `F1-2`, `F6-2` |
+| `Q3` | Admin obavijesti uživo: BFF polling vs backend WS-ticket? | **`ZATVORENO`** | **BFF polling `30s`** za admin obavijesti; `POST /api/v1/auth/ws-ticket` se **NE uvodi** (potvrđeno odloženo kao `MOB-01` u [`06-MOBILE-IMPACT-AND-FOLLOWUP.md`](./06-MOBILE-IMPACT-AND-FOLLOWUP.md)). | `F4-0` |
+| `Q4` | URL adresa portala za ulogu `Član`? | **`ZATVORENO`** | **Odvojeni portal `/moj-racun`** uz automatski redirect iz `/admin` za ulogu `Član` (0 admin dozvola). | `F4-6` |
+| `Q5` | Rutiranje Socket.IO `/realtime` za Next javni Match Centar (`F2-1`)? | **`ZATVORENO`** | **Direktno preko reverse proxyja (Traefik/Coolify) na istoj domeni** (NE kroz Next BFF). U Next kodu koristiti relativni path (`/socket.io`, namespace `/realtime`), bez novih backend CORS izmjena i bez ikakvih izmjena postojećih Socket.IO događaja i namespace-a (`MOBILE-CRITICAL`). | `F2-1`, `F7` |
+
+---
+
+## 2a. Prihvaćeni rizici (sa uslovima revizije)
+
+| ID | Rizik | Status | Obrazloženje i primarne kontrole | Uslov pod kojim se revidira |
+|---|---|---|---|---|
+| `RISK-01` (`F-SEC-012`) | `script-src 'self' 'unsafe-inline'` u enforcing CSP headeru (`frontend-next/next.config.mjs`) | **`PRIHVAĆEN RIZIK`** | Next.js 16.4.6 App Router (Turbopack) emituje per-route/per-request inline skripte (`TURBOPACK.push` i `self.__next_f.push`). Po W3C CSP2/3, dodavanje `'sha256-...'` hasha u enforcing `script-src` poništava `'unsafe-inline'` i ruši React hidrataciju, dok per-request `nonce` gasi Static/ISR (`Q2`). **Primarna odbrana protiv XSS-a** su strogi allowlist parser **`SafeCmsHtml`** (`lib/parse-safe-cms-html.ts`, `lib/safe-cms-html.tsx`), **`toSafeVideoEmbedUrl()`** (`lib/video-embed.mjs`, samo HTTPS YouTube/Vimeo + `sandbox`), React automatsko escapovanje i `httpOnly` auth kolačići (tokeni nedostupni JS-u). `THEME_INIT_SCRIPT_SHA256` ostaje deterministički testiran i spreman. | Revidirati čim (a) Next.js zvanično podrži statičko SRI/hashiranje RSC inline skripti kompatibilno sa ISR-om, ili (b) se nakon cutovera uvede edge-proxy hashing, ili (c) se pojavi novi HTML/script injection vektor u aplikaciji. |
+
+---
+
+## 3. Prijedlozi za fazu `F8` (Post-cutover čišćenje — ne blokira `F2`–`F7`)
+
+| ID | Prijedlog | Status | Dokaz (grep across cijelog repozitorija, `F1-2`) | Ciljna faza |
+|---|---|---|---|---|
+| `P-F8-01` | Ukloniti mrtvi unos `/admin/loyalty` iz `frontend-next/components/admin/admin-nav.ts` | **PREDLOŽENO ZA `F8`** *(trenutno nije obrisano; sakriveno iza `FEATURE_PREMIUM_MODULES`)* | Grep provjera u `F1`: `frontend/src/` = **0 pogodaka**; `mobile/` = **0 pogodaka**; `frontend-next/` = samo stavka u `components/admin/admin-nav.ts:89` (nema `app/admin/loyalty/page.tsx`, nije u `NEXT_ADMIN_ROUTES`) i javni preview link `/premium/loyalty`; `backend/src/loyalty/loyalty.controller.ts` izlaže samo `GET /loyalty/tiers`, `GET /loyalty/points`, `POST /loyalty/earn` (**0 admin endpointa**). Ruta je dokazano mrtva na webu i ne koristi je nijedan dio backenda ni mobilne aplikacije. | `F8` |

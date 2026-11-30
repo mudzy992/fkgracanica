@@ -1,15 +1,16 @@
-import { publicMetadata } from '@/lib/public-metadata';
+import { staticPublicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { getApiUrl, mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
-import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
 export const revalidate = 60;
 
-export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Galerija', en: 'FK Gračanica — Gallery' }, { bs: 'Foto galerije i albumi FK Gračanica', en: 'FK Gračanica photo galleries and albums' });
-}
+export const metadata = staticPublicMetadata(
+  { bs: 'FK Gračanica — Galerija', en: 'FK Gračanica — Gallery' },
+  { bs: 'Foto galerije i albumi FK Gračanica', en: 'FK Gračanica photo galleries and albums' },
+  { alternates: { canonical: '/galerija' } },
+);
 
 type GalleryItem = {
   id: string;
@@ -35,8 +36,8 @@ async function getGalleries(): Promise<GalleryItem[]> {
 }
 
 export default async function GalerijaPage() {
-  const [itemsData, language] = await Promise.all([getGalleries(), getRequestPublicLanguage()]);
-  const items = localizeCmsValue(itemsData, language) as GalleryItem[];
+  const itemsData = await getGalleries();
+  const items = localizeCmsValue(itemsData, 'bs') as GalleryItem[];
 
   if (!items.length) {
     return (

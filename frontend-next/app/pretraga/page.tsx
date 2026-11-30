@@ -9,7 +9,11 @@ import { localizeCmsValue } from '../../lib/cms-localization';
 export const revalidate = 60;
 
 export async function generateMetadata() {
-  return publicMetadata({ bs: 'FK Gračanica — Pretraga', en: 'FK Gračanica — Search' }, { bs: 'Pretraži vijesti, igrače i utakmice', en: 'Search news, players, and matches' });
+  return publicMetadata(
+    { bs: 'FK Gračanica — Pretraga', en: 'FK Gračanica — Search' },
+    { bs: 'Pretraži vijesti, igrače i utakmice', en: 'Search news, players, and matches' },
+    { alternates: { canonical: '/pretraga' }, robots: { index: false, follow: true } },
+  );
 }
 
 type SearchResults = { news: { id: string; slug: string; title: string }[]; players: { id: string; firstName: string; lastName: string }[]; matches: { id: string }[] };
