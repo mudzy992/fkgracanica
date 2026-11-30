@@ -16,6 +16,7 @@
 | **Mobilna aplikacija (`mobile/`)** | Bilo kakve izmjene u `mobile/` (Expo 57 / RN 0.86) | U produkciji; zavisi od 33 `MOBILE-CRITICAL` domena. | Stroga zabrana izmjena u `mobile/` (§1.1); budući plan u `06-MOBILE-IMPACT-AND-FOLLOWUP.md`. |
 | **Backend refaktoring** | Refaktor NestJS modula, izmjena Prisma šeme, mijenjanje `/api/v1` DTO-a ili auth mehanizma | NestJS 11 + Prisma 7 stabilan i zamrznut. | API ugovor je zamrznut (§1.1); eventualne v2 ideje su u `06-MOBILE-IMPACT-AND-FOLLOWUP.md`. |
 | **Nove web funkcionalnosti** | OAuth/Google login, novi platni gateway mimo Monrija, novi CMS widgeti izvan postojećih 17, AI alati za pisanje, Web Push (VAPID) | Nije postojalo u Viteu. | Održati strog fokus na paritetu Vitea i 6 role dashboarda. |
+| **Admin `⌘K` Command Palette (`F5-0`)** | `AdminCommandPalette` u Next admin zaglavlju (`FEATURE_ADMIN_COMMAND_PALETTE`, default **OFF**) | Isključeno iz aktivnog UI-ja u `F5-0` po izričitom zahtjevu vlasnika (nema novih/vanplanskih funkcija u aktivnom adminu tokom migracije). | Ostaje ugašeno po defaultu iza feature-flaga (`false`); eventualno uključivanje planirati poslije `F8` cutovera. |
 
 ---
 

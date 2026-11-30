@@ -1,21 +1,27 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, LayoutDashboard, LogOut, Menu, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
-import { isPremiumModulesEnabled } from '../../lib/feature-flags';
+import { isAdminCommandPaletteEnabled, isPremiumModulesEnabled } from '../../lib/feature-flags';
 import { getAdminRouteRule } from '../../lib/admin-route-permissions';
 import {
   evaluateAdminAccess,
   filterNavGroupsForPermissions,
+  isExclusiveGateScanner,
 } from '../../lib/rbac';
 import { ADMIN_NAV_GROUPS, NEXT_ADMIN_ROUTES } from './admin-nav';
-import { AdminCommandPalette } from './AdminCommandPalette';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from '../public/ThemeToggle';
 import { Button } from '../ui/button';
+
+const LazyAdminCommandPalette = dynamic(
+  () => import('./AdminCommandPalette').then((mod) => mod.AdminCommandPalette),
+  { ssr: false },
+);
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/admin';
@@ -197,7 +203,9 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
   // Allowed state — guaranteed authenticated staff user with validated route permissions
   const staffUser = user!;
-  const isRedarGateMode = access.profile === 'Redar' && pathname === '/admin/scan';
+  const commandPaletteEnabled = isAdminCommandPaletteEnabled();
+  const isRedarGateMode =
+    isExclusiveGateScanner(staffUser.permissions) && pathname === '/admin/scan';
 
   return (
     <div className="min-h-dvh bg-background text-text">
@@ -235,10 +243,12 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           ) : null}
           {!isRedarGateMode ? (
             <>
-              <AdminCommandPalette
-                permissions={staffUser.permissions}
-                premiumEnabled={premiumEnabled}
-              />
+              {commandPaletteEnabled ? (
+                <LazyAdminCommandPalette
+                  permissions={staffUser.permissions}
+                  premiumEnabled={premiumEnabled}
+                />
+              ) : null}
               <NotificationBell />
             </>
           ) : null}

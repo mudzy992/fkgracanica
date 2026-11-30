@@ -101,6 +101,17 @@ export function hasAnyStaffPermission(permissions: readonly string[] | undefined
   return permissions.some((p) => STAFF_PERMISSIONS.has(p));
 }
 
+/**
+ * Returns true ONLY when the user's actual runtime permissions consist exclusively of
+ * `admissions.scan` (no other staff capabilities). If an Administrator extends a role
+ * via RoleEditor (e.g. adds `news.manage` or `ticketing.manage`), full sidebar chrome is shown.
+ */
+export function isExclusiveGateScanner(permissions: readonly string[] | undefined | null): boolean {
+  if (!permissions || permissions.length === 0) return false;
+  const staffPerms = permissions.filter((p) => STAFF_PERMISSIONS.has(p));
+  return staffPerms.length > 0 && staffPerms.every((p) => p === 'admissions.scan');
+}
+
 export function canPerformAdminAction(
   permissions: readonly string[] | undefined | null,
   action: AdminActionKey,

@@ -1,12 +1,26 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import type React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../components/ui/button';
 import { getAuthHeader } from '../../../lib/api';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
-import { TiptapNewsEditor } from './TiptapNewsEditor';
+
+const TiptapNewsEditor = dynamic(
+  () => import('./TiptapNewsEditor').then((mod) => mod.TiptapNewsEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-busy="true"
+        aria-label="Učitavanje editora vijesti"
+        className="min-h-[22rem] animate-pulse rounded-xl border border-[var(--border-subtle)] bg-surface-deep"
+      />
+    ),
+  },
+);
 
 export type Category = { id: string; name: string; slug: string };
 export type Gallery = { id: string; title: string };

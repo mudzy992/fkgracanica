@@ -169,7 +169,12 @@
 
 ## FAZA `F5` — Testovi, Playwright E2E i automatska zaštita API ugovora
 - **Ulazni kriterij:** `F4` završena.
-- **Izlazni kriterij:** Automatski API contract check aktivan; Playwright E2E prolazi za sve ključne tokove i 6 uloga; matrica [`03-ROUTE-PARITY-MATRIX.md`](./03-ROUTE-PARITY-MATRIX.md) ažurirana na `VERIFIKOVANO`.
+- **Izlazni kriterij:** `F5-0` sigurnosna i scope revizija zatvorena; automatski API contract check aktivan (`F5-1`); Playwright E2E + Docker E2E okruženje + `E2E-RUN-GUIDE.md` spremni (`F5-2`, dok status ruta ostaje `VERIFIKOVANO (mock)` sve do stvarnog pokretanja u okruženju sa Chromiumom).
+
+### `F5-0` — Scope disciplina (`⌘K` default OFF), runtime RBAC, Redar PII, cross-tab signal & zavisnosti — `VERIFIKOVANO (mock)`
+- **Tačni fajlovi/moduli:** `frontend-next/lib/{feature-flags.ts,rbac.ts}`, `frontend-next/components/admin/{AdminLayout.tsx,news/NewsEditorFields.tsx}`, `frontend-next/test/f5-0-hardening.test.mjs`, `docs/migration/{01-FINDINGS.md,09-BACKLOG-OUT-OF-SCOPE.md}`.
+- **Dokaz:** `AdminCommandPalette (⌘K)` isključen iza default-OFF flaga `FEATURE_ADMIN_COMMAND_PALETTE` i upisan u `09-BACKLOG-OUT-OF-SCOPE.md`; runtime RBAC test za prilagođene/izmijenjene uloge (`isExclusiveGateScanner`, `canPerformAdminAction`, `filterNavGroupsForPermissions`, `evaluateAdminAccess`); Redar skener dokazan bez dodatnih PII upita/polja; cross-tab logout dokazan da piše samo numerički timestamp u `localStorage`; `npm audit` = `0` ranjivosti, MIT/Apache-2.0 licence, Tiptap preko `next/dynamic({ ssr: false })` smanjuje inicijalni bundle `/admin/vijesti/novo` sa `613.534 B` na `190.284 B` (`−69,0%`, `0 B` u javnom bundle-u). `169/169` unit testova PASS.
+- **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
 ### `F5-1` — Automatska zaštita zamrznutog backend API i Socket.IO ugovora
 - **Povezani nalazi:** `F-API-001`

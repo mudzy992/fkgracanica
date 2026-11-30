@@ -155,8 +155,8 @@
   - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-3`.
   - **Procjena napora:** `M` | **Zavisnosti:** `F-B-003`.
 
-- **`F-PAR-005` | SREDNJA | Oblast C | `VERIFIKOVANO (mock) (F4-0 74e34ad + F4-2 c0f68b8, 2026-11-29: NotificationBell 30s BFF polling Q3, Cmd+K AdminCommandPalette, settings.read-gated EmailLogPanel, newsletter CSV eksport)`**
-  - **Dokaz:** `frontend-next/components/admin/{NotificationBell.tsx,AdminCommandPalette.tsx}`, `components/admin/communications/EmailLogPanel.tsx`, `test:f4-rbac` + `test:f4-2` PASS.
+- **`F-PAR-005` | SREDNJA | Oblast C | `VERIFIKOVANO (mock) (F4-0 74e34ad + F4-2 c0f68b8 + F5-0, 2026-11-29: NotificationBell 30s BFF polling Q3, settings.read-gated EmailLogPanel, newsletter CSV eksport; AdminCommandPalette ⌘K isključen iza default-OFF flaga FEATURE_ADMIN_COMMAND_PALETTE i evidentiran u 09-BACKLOG-OUT-OF-SCOPE.md)`**
+  - **Dokaz:** `frontend-next/components/admin/NotificationBell.tsx`, `components/admin/communications/EmailLogPanel.tsx`, `lib/feature-flags.ts`, `test/f5-0-hardening.test.mjs`, `test:f4-rbac` + `test:f4-2` PASS.
   - **Uticaj na web:** Osoblje ima brzu navigaciju, obavijesti, pregled poslanih emailova (Administrator) i CSV eksporte.
   - **Uticaj na mobilnu:** `NEMA`.
   - **Preporuka:** Zatvoreno (`VERIFIKOVANO (mock)`) u `F4-0` + `F4-2`.
@@ -456,3 +456,31 @@
   - **Uticaj na mobilnu:** `NEMA`.
   - **Preporuka:** Provjeriti svih 9 pogodaka i ažurirati allowlist ili ukloniti primjere u fazi `F7`.
   - **Procjena napora:** `S` | **Zavisnosti:** `F-INF-003`.
+
+---
+
+### `F5-0` — Revizija novih zavisnosti (`@tiptap/*`, `jsqr`, `qrcode`), licenci i veličine bundle-a
+
+Verifikovano na `frontend-next/` (`2026-11-29`):
+
+1. **`npm audit --workspace=frontend-next --json`:** **`0` ranjivosti** (`info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0`).
+2. **Licence (100% permisivne OSI-odobrene licence, bez GPL/AGPL):**
+   - `@tiptap/react@3.35.0` — `MIT`
+   - `@tiptap/starter-kit@3.35.0` — `MIT`
+   - `@tiptap/extension-link@3.35.0` — `MIT`
+   - `@tiptap/extension-image@3.35.0` — `MIT`
+   - `@tiptap/extension-underline@3.35.0` — `MIT`
+   - `@tiptap/pm@3.35.0` — `MIT`
+   - `jsqr@1.4.0` — `Apache-2.0` (0 tranzitivnih zavisnosti)
+   - `qrcode@1.5.4` — `MIT`
+3. **Izolacija bundle-a i `next/dynamic` (`ssr: false`) za Tiptap (`NewsEditorFields.tsx`) — izmjereno iz `.next/static/chunks` i `page_client-reference-manifest.js`:**
+
+| Ruta / chunk | Prije (`F4-3`, statički import) | Poslije (`F5-0`, `next/dynamic ssr: false`) | Promjena / izolacija |
+|---|---:|---:|---|
+| Javna `/` (initial client chunks) | `80.331 B` (`6` chunkova) | `80.459 B` (`6` chunkova) | **`0 B` Tiptap / `0 B` `jsqr` / `0 B` `AdminCommandPalette`** |
+| Javna `/vijesti/[slug]` (initial client chunks) | `76.480 B` (`6` chunkova) | `76.608 B` (`6` chunkova) | **`0 B` Tiptap / `0 B` `jsqr`** |
+| Admin `/admin/vijesti/novo` (initial client chunks) | `613.534 B` (`11` chunkova, uključujući `441.973 B` Tiptap) | **`190.284 B`** (`11` chunkova) | **`−423.250 B` (`−69,0%`)** — glavni `424.317 B` Tiptap/ProseMirror chunk (`04loh9_j5oqpd.js`) učitava se **isključivo lazy na klijentu** (`0` ruta u inicijalnom manifestu!) |
+| Admin `/admin/vijesti/[id]/uredi` (initial client chunks) | `613.534 B` | **`190.284 B`** | **`−423.250 B` (`−69,0%`)**, lazy-loaded samo za editor vijesti |
+| `jsqr` chunk (`1oj1u5eg9qdt8.js`) | — | samo `/admin/scan` | **`0 B`** na javnim i ostalim admin rutama |
+| `qrcode` chunkovi | — | samo `/clanstvo`, `/ulaznice`, `/moj-racun`, `/admin/clanstvo-admin`, `/admin/ulaznice-admin` | Izolovan na rute sa QR karticama/ulaznicama |
+
