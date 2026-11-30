@@ -234,12 +234,14 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
             </span>
           ) : null}
           {!isRedarGateMode ? (
-            <AdminCommandPalette
-              permissions={staffUser.permissions}
-              premiumEnabled={premiumEnabled}
-            />
+            <>
+              <AdminCommandPalette
+                permissions={staffUser.permissions}
+                premiumEnabled={premiumEnabled}
+              />
+              <NotificationBell />
+            </>
           ) : null}
-          <NotificationBell />
           <ThemeToggle compact />
           <span className="hidden max-w-40 truncate text-xs text-text-muted xl:inline">
             {`${staffUser.firstName ?? ''} ${staffUser.lastName ?? ''}`.trim() || staffUser.email}

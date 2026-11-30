@@ -2,9 +2,9 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; bez push-a)
-- **Trenutna faza:** `F4` — Refaktor svih 6 dashboarda po ulogama (`F4-0`–`F4-4` završeni, slijedi `F4-5`)
-- **Zadnji završeni zadatak:** `F4-4` — Segment 4: `Komentator` Matchday Live Desk (`CommentatorDashboard`), `LiveMatchDesk` sa ≥48px touch targetima, `/realtime` Socket.IO reconnect/offline statusom i single-flight idempotency zaštitom (`156/156` unit testova PASS)
-- **Sljedeći zadatak:** `F4-5` — Segment 5: Dashboard za `Redar` (full-screen kamera QR skener bez admin sidebara + fallback ručni unos + HTTPS zahtjev u `07-CUTOVER-AND-ROLLBACK.md`)
+- **Trenutna faza:** `F4` — Refaktor svih 6 dashboarda po ulogama (`F4-0`–`F4-5` završeni, slijedi `F4-6` — posljednji zadatak `F4`)
+- **Zadnji završeni zadatak:** `F4-5` — Segment 5: `Redar` full-screen kamera QR skener bez admin sidebara (`QrScannerDesk`, `jsqr@1.4.0` + `BarcodeDetector`, ručni fallback, brojač, zadnjih 10 skenova, HTTPS zahtjev u `07-CUTOVER-AND-ROLLBACK.md`; `161/161` unit testova PASS)
+- **Sljedeći zadatak:** `F4-6` — Segment 6: Portal za `Član` (`/moj-racun`) + preusmjerenje iz `/admin` i `/prijava` (`Q4`) + IDOR zaštita (`403`/`404` dokaz) + konsolidacija `docs/migration/STAGING-CHECKLIST.md`
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -24,7 +24,8 @@
 | `F4-1` | `99b429b` | `f4-1-admin-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-2` | `c0f68b8` | `f4-2-moderator-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-3` | `16d909e` | `f4-3-writer-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
-| `F4-4` | *(slijedi u ovom commit-u)* | `f4-4-commentator-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-4` | `048570e` | `f4-4-commentator-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-5` | *(slijedi u ovom commit-u)* | `f4-5-redar-scanner.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 
 ## Blokeri i napomene
 

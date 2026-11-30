@@ -49,6 +49,7 @@ Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nas
 - [ ] **Staging 48h test:** Next.js kontejner radi 48h na stagingu bez memory leaka, 5xx grešaka ili `429` throttle grešaka.
 - [ ] **Lighthouse na stagingu:** Performance ≥ 90, SEO ≥ 95, Accessibility ≥ 90; 0 horizontalnog overflowa na 375/768/1280px.
 - [ ] **Monri sandbox/test transakcija** (članstvo + ulaznica) + **Redar QR skener** potvrđeni end-to-end.
+- [ ] **OBAVEZAN HTTPS ZAHTJEV za Redar kameru (`F4-5`, `getUserMedia`):** Produkcijska i staging domena **MORAJU** raditi preko **HTTPS-a** sa validnim TLS certifikatom (i bez `Permissions-Policy: camera=()` blokade na `/admin/scan`). Svi mobilni preglednici (iOS Safari, Android Chrome) blokiraju `navigator.mediaDevices.getUserMedia` u ne-sigurnom (`http://`) kontekstu; na HTTP-u skener automatski prelazi na ručni unos QR koda (fallback), što je prihvatljivo isključivo za lokalni razvoj, **nikada za stadion/produkciju**.
 - [ ] **Rollback uvježban na stagingu** i izmjeren na < 5 minuta.
 - [ ] **Izričito odobrenje vlasnika** i odabran prozor niskog prometa (ne na dan utakmice!).
 

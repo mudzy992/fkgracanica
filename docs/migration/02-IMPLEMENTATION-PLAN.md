@@ -153,13 +153,11 @@
 - **Dokaz:** `CommentatorDashboard` (Matchday Live Desk bez akcija odobravanja/brisanja utakmica), touch targeti `min-h-12` (≥48px), relativni Socket.IO `/realtime` reconnect indikator (`Povezano` / `Ponovno povezivanje…` / `Van mreže`) sa auto-refetch, i `createLiveSingleFlightGuard()` idempotency zaštita od dvostrukih golova/događaja; `buildLiveEventPayload()` usklađen sa `backend/src/live/live.dto.ts` i `mobile/src/lib/realtime.ts`; `156/156` unit testova PASS.
 - **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
-### `F4-5` — Segment 5: Dashboard za `Redar` (Full-Screen Kamera QR Skener)
+### `F4-5` — Segment 5: Dashboard za `Redar` (Full-Screen Kamera QR Skener) — `VERIFIKOVANO (mock)`
 - **Povezani nalazi:** `F-RBAC-001`, `F-RBAC-004`
-- **Tačni fajlovi/moduli:** `frontend-next/src/app/admin/ulaznice/skener/page.tsx`, `src/components/ticketing/QrScanner.tsx`
-- **Kriterij prihvatanja:** Redar nakon prijave ulazi direktno u full-screen skener bez admin sidebara; kamera QR skener (`ADR-06`) + fallback ručni unos prikazuju jasan zeleni/crveni rezultat, brojač i zadnjih 10 skenova.
-- **Potrebni testovi:** Unit/komponentni test stanja skenera (validna, već skenirana, nevažeća, mrežna greška).
-- **Mobile-safety provjera:** `DA` — koristi postojeći `POST /api/v1/ticketing/scan` (isti ugovor kao mobile).
-- **Napor:** `M` | **Rollback:** `git revert <commit>`.
+- **Tačni fajlovi/moduli:** `frontend-next/app/admin/scan/page.tsx`, `frontend-next/components/admin/ticketing/QrScannerDesk.tsx`, `frontend-next/lib/ticket-scanner-model.ts`, `frontend-next/components/admin/AdminLayout.tsx`, `frontend-next/package.json` (`jsqr@1.4.0`), `frontend-next/test/f4-5-redar-scanner.test.mjs`, `docs/migration/07-CUTOVER-AND-ROLLBACK.md`.
+- **Dokaz:** `Redar` ulazi direktno na `/admin/scan` u full-screen kiosk režimu bez admin sidebara, bez `⌘K` i bez polling zvonca; kamera QR skener (`getUserMedia` + `BarcodeDetector` sa `jsqr` fallbackom + cooldown dedupe), ručni fallback unos, visoko-kontrastni zeleni/crveni baner (`VALID`, `ALREADY_USED`, `INVALID`, `NETWORK_ERROR`), brojač sesije i zadnjih 10 skeniranja; HTTPS zahtjev dokumentovan u `07-CUTOVER-AND-ROLLBACK.md` (uz `Permissions-Policy: camera=(self)` u `next.config.mjs`); `161/161` unit testova PASS.
+- **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno (koristi postojeće `POST /ticketing/validate` i `POST /ticketing/inspect`).
 
 ### `F4-6` — Segment 6: Portal za `Član` (`/moj-racun`) i preusmjerenje iz `/admin`
 - **Povezani nalazi:** `F-RBAC-001`, `F-RBAC-005`
