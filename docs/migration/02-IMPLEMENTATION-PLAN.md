@@ -147,13 +147,11 @@
 - **Dokaz:** Revizija formata vijesti (`News.content`) dokumentovana za backend/Vite/Next/mobile u `05-API-CONTRACT-INVENTORY.md` §7; `@tiptap/*@3.35.0` ograničen na mobilno-kompatibilni podskup (`p`, `br`, `h2`, `h3`, `strong`, `em`, `u`, `s`, `ul`/`ol`/`li`, `blockquote`, `a`, `img`, `div[data-youtube-video]>iframe` normalizovan isključivo kroz `toSafeVideoEmbedUrl()` sa `youtube-nocookie.com` + `sandbox`); round-trip i stvarni `mobile/src/lib/html-text.ts` (`htmlToParagraphs`) + XSS/table/form test (`152/152` PASS); `WriterDashboard` bez akcija objave/odobravanja.
 - **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
-### `F4-4` — Segment 4: Dashboard za `Komentator` (Matchday Live Desk & Live Konzola)
+### `F4-4` — Segment 4: Dashboard za `Komentator` (Matchday Live Desk & Live Konzola) — `VERIFIKOVANO (mock)`
 - **Povezani nalazi:** `F-RBAC-001`, `F-PAR-003`
-- **Tačni fajlovi/moduli:** `frontend-next/src/components/admin/dashboards/CommentatorDashboard.tsx`, `src/app/admin/utakmice/[id]/uzivo/page.tsx`
-- **Kriterij prihvatanja:** Komentator vidi fokusirani Live Desk (bez `matches.delete/create` dugmadi); live konzola (touch targeti ≥48px) unosi golove, kartone, izmjene, minute i komentare koji se odmah emituju preko postojećih backend endpointa i `/realtime`.
-- **Potrebni testovi:** Integracijski test live unosa sa ulogom koja ima samo `matches.read` + `matches.live`.
-- **Mobile-safety provjera:** `DA` — live događaji snimljeni iz Next konzole moraju imati identičan payload format koji prima `mobile/src/lib/realtime.ts`.
-- **Napor:** `M` | **Rollback:** `git revert <commit>`.
+- **Tačni fajlovi/moduli:** `frontend-next/components/admin/dashboards/CommentatorDashboard.tsx`, `frontend-next/components/admin/live/LiveMatchDesk.tsx`, `frontend-next/lib/live-admin-model.ts`, `frontend-next/app/admin/{page.tsx,live/page.tsx}`, `frontend-next/test/f4-4-commentator-live.test.mjs`.
+- **Dokaz:** `CommentatorDashboard` (Matchday Live Desk bez akcija odobravanja/brisanja utakmica), touch targeti `min-h-12` (≥48px), relativni Socket.IO `/realtime` reconnect indikator (`Povezano` / `Ponovno povezivanje…` / `Van mreže`) sa auto-refetch, i `createLiveSingleFlightGuard()` idempotency zaštita od dvostrukih golova/događaja; `buildLiveEventPayload()` usklađen sa `backend/src/live/live.dto.ts` i `mobile/src/lib/realtime.ts`; `156/156` unit testova PASS.
+- **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
 ### `F4-5` — Segment 5: Dashboard za `Redar` (Full-Screen Kamera QR Skener)
 - **Povezani nalazi:** `F-RBAC-001`, `F-RBAC-004`

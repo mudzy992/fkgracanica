@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth';
 import { resolveAdminRoleProfile } from '../../lib/rbac';
 import { roleLanding } from '../../lib/role-home';
 import { AdminDashboard } from '../../components/admin/dashboards/AdminDashboard';
+import { CommentatorDashboard } from '../../components/admin/dashboards/CommentatorDashboard';
 import { ModeratorDashboard } from '../../components/admin/dashboards/ModeratorDashboard';
 import { WriterDashboard } from '../../components/admin/dashboards/WriterDashboard';
 import { Skeleton } from '../../components/ui/skeleton';
@@ -40,6 +41,10 @@ export default function DashboardPage() {
 
   if (profile === 'Writer') {
     return <WriterDashboard userId={user.id} email={user.email} permissions={permissions} />;
+  }
+
+  if (profile === 'Komentator') {
+    return <CommentatorDashboard email={user.email} permissions={permissions} />;
   }
 
   return <RoleLandingRedirect destination={roleLanding(permissions)} />;

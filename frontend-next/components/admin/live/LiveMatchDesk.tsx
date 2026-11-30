@@ -1,15 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { io } from 'socket.io-client';
+import { Wifi, WifiOff } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
 import { getAuthHeader } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { getApiUrl } from '../../../lib/media';
 import { hasPermission } from '../../../lib/permissions';
-import { buildLiveActions, eventLabel, LIVE_EVENT_TYPES } from '../../../lib/live-admin-model';
+import {
+  buildLiveActions,
+  buildLiveEventPayload,
+  createLiveSingleFlightGuard,
+  deriveLiveConnectionState,
+  eventLabel,
+  LIVE_EVENT_TYPES,
+  type LiveSocketState,
+} from '../../../lib/live-admin-model';
 import { MatchLineupManager } from './MatchLineupManager';
 
 type Player = { id: string; firstName: string; lastName: string; number?: number | null };
@@ -98,12 +108,59 @@ export function LiveMatchDesk() {
   const [homePenaltyPlayer, setHomePenaltyPlayer] = useState('');
   const [awayPenaltyPlayer, setAwayPenaltyPlayer] = useState('');
   const [error, setError] = useState('');
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
+  const [socketState, setSocketState] = useState<LiveSocketState>('reconnecting');
+  const submitGuardRef = useRef(createLiveSingleFlightGuard({ dedupeWindowMs: 1200 }));
+
   const query = useQuery({
     queryKey: key(id),
     queryFn: () => api<Match>(`/matches/${id}`),
     enabled: !!id,
     refetchInterval: 5000,
   });
+
+  useEffect(() => {
+    if (!id) return;
+    const handleOnline = () => {
+      setIsOnline(true);
+      void qc.invalidateQueries({ queryKey: key(id) });
+    };
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    const socket = io('/realtime', {
+      path: '/socket.io',
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
+    });
+    const invalidateMatch = () => void qc.invalidateQueries({ queryKey: key(id) });
+
+    socket.on('connect', () => {
+      setSocketState('connected');
+      socket.emit('join:match', id);
+      invalidateMatch();
+    });
+    socket.on('disconnect', () => setSocketState('reconnecting'));
+    socket.on('connect_error', () => setSocketState('reconnecting'));
+    socket.on('match:event', invalidateMatch);
+    socket.on('match:score', invalidateMatch);
+    socket.on('match:status', invalidateMatch);
+    socket.on('match:comment', invalidateMatch);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      socket.emit('leave:match', id);
+      socket.disconnect();
+    };
+  }, [id, qc]);
+
+  const connectionState = deriveLiveConnectionState(isOnline, socketState);
   const match = query.data;
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: key(id) });
@@ -114,20 +171,22 @@ export function LiveMatchDesk() {
     onSuccess: refresh,
   });
   const addEvent = useMutation({
-    mutationFn: (override?: { type: string; teamSide: 'home' | 'away'; playerId: string }) =>
-      api(`/live/matches/${id}/events`, {
+    mutationFn: (override?: { type: string; teamSide: 'home' | 'away'; playerId: string }) => {
+      const payload = buildLiveEventPayload(
+        override ?? {
+          type: eventType,
+          teamSide,
+          minute,
+          playerId,
+          relatedPlayerId,
+          description,
+        },
+      );
+      return api(`/live/matches/${id}/events`, {
         method: 'POST',
-        body: JSON.stringify(
-          override ?? {
-            type: eventType,
-            teamSide,
-            minute: minute === '' ? undefined : Number(minute),
-            playerId: playerId || undefined,
-            relatedPlayerId: relatedPlayerId || undefined,
-            description: description.trim() || undefined,
-          },
-        ),
-      }),
+        body: JSON.stringify(payload),
+      });
+    },
     onSuccess: async () => {
       setPlayerId('');
       setRelatedPlayerId('');
@@ -166,11 +225,15 @@ export function LiveMatchDesk() {
       }),
     onSuccess: refresh,
   });
-  const act = async (fn: () => Promise<unknown>, confirmText?: string) => {
+  const act = async (
+    actionKey: string,
+    fn: () => Promise<unknown>,
+    confirmText?: string,
+  ) => {
     if (confirmText && !window.confirm(confirmText)) return;
     setError('');
     try {
-      await fn();
+      await submitGuardRef.current.run(actionKey, fn);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Akcija nije uspjela.');
     }
@@ -180,7 +243,7 @@ export function LiveMatchDesk() {
       <Card className="mx-auto max-w-2xl p-8 text-center">
         <h1 className="font-display text-xl font-bold">Pristup nije dozvoljen</h1>
         <p className="mt-2 text-sm text-text-muted">
-          Potrebna je dozvola live.manage ili matches.manage.
+          Vaša uloga nema pravo upravljanja utakmicama uživo.
         </p>
         <Button
           className="mt-4"
@@ -240,7 +303,29 @@ export function LiveMatchDesk() {
             {match.venue || 'Lokacija nije navedena'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            role="status"
+            aria-live="polite"
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+              connectionState === 'ONLINE'
+                ? 'bg-emerald-500/15 text-emerald-500'
+                : connectionState === 'OFFLINE'
+                  ? 'bg-danger/15 text-danger'
+                  : 'bg-warning/15 text-warning'
+            }`}
+          >
+            {connectionState === 'OFFLINE' ? (
+              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {connectionState === 'ONLINE'
+              ? 'Povezano'
+              : connectionState === 'OFFLINE'
+                ? 'Van mreže'
+                : 'Ponovno povezivanje…'}
+          </span>
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${match.status === 'LIVE' ? 'bg-red-500/15 text-red-600' : 'bg-surface-deep text-text-muted'}`}
           >
@@ -251,6 +336,7 @@ export function LiveMatchDesk() {
             <Button
               size="sm"
               variant="outline"
+              className="min-h-12"
               onClick={() => router.push(`/admin/matches/${id}/report`)}
             >
               Izvještaj
@@ -300,10 +386,12 @@ export function LiveMatchDesk() {
                   <Button
                     key={action.key}
                     size="sm"
+                    className="min-h-12 px-4 text-sm font-semibold"
                     variant={action.confirm ? 'danger' : 'default'}
-                    disabled={clock.isPending}
+                    disabled={clock.isPending || !isOnline}
                     onClick={() =>
                       void act(
+                        `clock:${action.path}`,
                         () => clock.mutateAsync(action.path),
                         action.confirm
                           ? 'Završiti utakmicu? Izvještaj će biti poslan na odobrenje.'
@@ -327,16 +415,22 @@ export function LiveMatchDesk() {
                 max={15}
                 value={stoppage}
                 onChange={(e) => setStoppage(e.target.value)}
-                className="mt-1 block h-9 w-24 rounded-lg border border-white/20 bg-white/10 px-2 text-white"
+                className="mt-1 block h-12 w-24 rounded-lg border border-white/20 bg-white/10 px-3 text-white"
               />
             </label>
             <Button
               size="sm"
               variant="outline"
+              className="min-h-12 px-4"
               disabled={
-                setStoppageMutation.isPending || Number(stoppage) < 1 || Number(stoppage) > 15
+                !isOnline ||
+                setStoppageMutation.isPending ||
+                Number(stoppage) < 1 ||
+                Number(stoppage) > 15
               }
-              onClick={() => void act(() => setStoppageMutation.mutateAsync())}
+              onClick={() =>
+                void act(`stoppage:${half}:${stoppage}`, () => setStoppageMutation.mutateAsync())
+              }
             >
               Postavi nadoknadu
             </Button>
@@ -398,9 +492,10 @@ export function LiveMatchDesk() {
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       size="sm"
-                      disabled={!team.player || addEvent.isPending}
+                      className="min-h-12"
+                      disabled={!team.player || addEvent.isPending || !isOnline}
                       onClick={() =>
-                        void act(() =>
+                        void act(`penalty:scored:${team.side}:${team.player}`, () =>
                           addEvent.mutateAsync({
                             type: 'PENALTY_SCORED',
                             teamSide: team.side,
@@ -414,9 +509,10 @@ export function LiveMatchDesk() {
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={!team.player || addEvent.isPending}
+                      className="min-h-12"
+                      disabled={!team.player || addEvent.isPending || !isOnline}
                       onClick={() =>
-                        void act(() =>
+                        void act(`penalty:missed:${team.side}:${team.player}`, () =>
                           addEvent.mutateAsync({
                             type: 'PENALTY_MISSED',
                             teamSide: team.side,
@@ -531,13 +627,20 @@ export function LiveMatchDesk() {
               </label>
             </div>
             <Button
+              className="min-h-12 w-full text-sm font-semibold sm:w-auto sm:px-6"
               disabled={
+                !isOnline ||
                 match.status !== 'LIVE' ||
                 addEvent.isPending ||
                 (eventType !== 'VAR' && !playerId) ||
                 (eventType === 'SUBSTITUTION' && !relatedPlayerId)
               }
-              onClick={() => void act(() => addEvent.mutateAsync(undefined))}
+              onClick={() =>
+                void act(
+                  `event:${eventType}:${teamSide}:${playerId}:${relatedPlayerId}:${lastMinute}:${description.trim()}`,
+                  () => addEvent.mutateAsync(undefined),
+                )
+              }
             >
               {addEvent.isPending ? 'Slanje…' : 'Dodaj događaj'}
             </Button>
@@ -566,8 +669,9 @@ export function LiveMatchDesk() {
             <Button
               size="sm"
               variant="outline"
-              disabled={setStreamMutation.isPending}
-              onClick={() => void act(() => setStreamMutation.mutateAsync())}
+              className="min-h-12"
+              disabled={setStreamMutation.isPending || !isOnline}
+              onClick={() => void act(`stream:${stream ?? ''}`, () => setStreamMutation.mutateAsync())}
             >
               {setStreamMutation.isPending ? 'Spremanje…' : 'Sačuvaj link'}
             </Button>
@@ -575,7 +679,7 @@ export function LiveMatchDesk() {
               className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                void act(() => addComment.mutateAsync());
+                void act(`comment:${comment.trim()}`, () => addComment.mutateAsync());
               }}
             >
               <input
@@ -584,9 +688,14 @@ export function LiveMatchDesk() {
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Napiši komentar…"
-                className="min-h-10 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
+                className="min-h-12 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
               />
-              <Button type="submit" size="sm" disabled={!comment.trim() || addComment.isPending}>
+              <Button
+                type="submit"
+                size="sm"
+                className="min-h-12 px-4"
+                disabled={!comment.trim() || addComment.isPending || !isOnline}
+              >
                 Pošalji
               </Button>
             </form>

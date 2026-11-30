@@ -2,9 +2,9 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; bez push-a)
-- **Trenutna faza:** `F4` — Refaktor svih 6 dashboarda po ulogama (`F4-0`, `F4-1`, `F4-2`, `F4-3` završeni, slijedi `F4-4`)
-- **Zadnji završeni zadatak:** `F4-3` — Segment 3: `Writer` Redakcijski studio (`WriterDashboard`), MOBILE-CRITICAL revizija `News.content` formata (`05-API-CONTRACT-INVENTORY.md` §7), `@tiptap/*@3.35.0` WYSIWYG editor sa `sanitizeNewsHtml()` + `toSafeVideoEmbedUrl()` i dokazom kompatibilnosti kroz stvarni `mobile/src/lib/html-text.ts` (`152/152` unit testova PASS)
-- **Sljedeći zadatak:** `F4-4` — Segment 4: Dashboard za `Komentator` (Matchday Live Desk, touch-friendly konzola ≥48px, reconnect & idempotency guard)
+- **Trenutna faza:** `F4` — Refaktor svih 6 dashboarda po ulogama (`F4-0`–`F4-4` završeni, slijedi `F4-5`)
+- **Zadnji završeni zadatak:** `F4-4` — Segment 4: `Komentator` Matchday Live Desk (`CommentatorDashboard`), `LiveMatchDesk` sa ≥48px touch targetima, `/realtime` Socket.IO reconnect/offline statusom i single-flight idempotency zaštitom (`156/156` unit testova PASS)
+- **Sljedeći zadatak:** `F4-5` — Segment 5: Dashboard za `Redar` (full-screen kamera QR skener bez admin sidebara + fallback ručni unos + HTTPS zahtjev u `07-CUTOVER-AND-ROLLBACK.md`)
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -23,7 +23,8 @@
 | `F4-0` | `74e34ad` | `f4-0-rbac-shell.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-1` | `99b429b` | `f4-1-admin-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-2` | `c0f68b8` | `f4-2-moderator-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
-| `F4-3` | *(slijedi u ovom commit-u)* | `f4-3-writer-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-3` | `16d909e` | `f4-3-writer-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-4` | *(slijedi u ovom commit-u)* | `f4-4-commentator-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 
 ## Blokeri i napomene
 

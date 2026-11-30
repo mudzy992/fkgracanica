@@ -80,7 +80,7 @@ export default function LiveAdminPage() {
       <Card className="p-8 text-center">
         <h1 className="font-display text-xl font-bold">Pristup nije dozvoljen</h1>
         <p className="mt-2 text-sm text-text-muted">
-          Potrebna je dozvola live.manage, live.approve ili matches.manage.
+          Vaša uloga nema pravo pristupa Live centru.
         </p>
       </Card>
     );
@@ -120,7 +120,7 @@ export default function LiveAdminPage() {
         <CardContent className="pt-0 text-sm text-text-muted">
           {canLive
             ? 'Odaberi utakmicu za komentatorski pult ili pokreni zakazani meč.'
-            : 'Pregled mečeva; upravljanje zahtijeva live.manage.'}
+            : 'Pregled utakmica u režimu samo za čitanje.'}
         </CardContent>
         {matchesQuery.isLoading ? (
           <div aria-busy="true" className="space-y-3 p-4">
