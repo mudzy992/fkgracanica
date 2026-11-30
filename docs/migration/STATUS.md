@@ -2,9 +2,9 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
-- **Trenutna faza:** `F5` u toku (`F5-0` i `F5-1` završeni, slijedi `F5-2`)
-- **Zadnji završeni zadatak:** `F5-1` — Automatska zaštita zamrznutog backend API & Socket.IO ugovora (`272` rute, `249` `MOBILE-CRITICAL`, `31` DTO, `/realtime` `12` događaja; RED→GREEN dokaz na privremenoj kopiji; obavezan ledger u `06-MOBILE-IMPACT-AND-FOLLOWUP.md`; CI patch prijedlog bez izmjene CI fajlova)
-- **Sljedeći zadatak:** `F5-2` — Playwright E2E paket (svih 6 uloga, javni tokovi, Monri mock/sandbox, Match Center realtime, Tiptap round-trip, Redar skener, responsive 375/768/1280, `@axe-core/playwright`), `docker-compose.e2e.yml` + `scripts/e2e/{up,run,seed}.sh` + `E2E-RUN-GUIDE.md` + updater Matrice 03
+- **Trenutna faza:** **`F5` ZAVRŠENA (`F5-0`, `F5-1`, `F5-2`)** — ZAUSTAVLJENO prije `F6`, čeka rezultate korisničkog E2E run-a i eksplicitno odobrenje **`GO F6`**
+- **Zadnji završeni zadatak:** `F5-2` — Playwright E2E paket (`8` spec fajlova / `39` testova, `eslint` + `tsc` + `playwright test --list` PASS), `docker-compose.e2e.yml` (`postgres:16-alpine` + `redis:7-alpine` + stvarni `backend` + Next standalone), `scripts/e2e/{up,seed,run}.sh` + `seed-e2e.mjs` + `update-matrix-from-playwright.mjs` + `docs/migration/E2E-RUN-GUIDE.md` (Matrica 03 zadržava `VERIFIKOVANO (mock)` do stvarnog Chromium run-a)
+- **Sljedeći zadatak:** Korisničko pokretanje `./scripts/e2e/up.sh && ./scripts/e2e/run.sh` (po `docs/migration/E2E-RUN-GUIDE.md`) i tek potom **`F6`** (nakon eksplicitnog odobrenja **`GO F6`**)
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -28,7 +28,8 @@
 | `F4-5` | `5f850c7` | `f4-5-redar-scanner.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-6` | `ef78f76` | `f4-6-member-portal.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F5-0` | `1ed598e` | `f5-0-hardening.{bundle,patch}` | `VERIFIKOVANO (mock)` |
-| `F5-1` | *(slijedi u ovom commit-u)* | `f5-1-api-contracts.{bundle,patch}` | `VERIFIKOVANO` |
+| `F5-1` | `a55f89c` | `f5-1-api-contracts.{bundle,patch}` | `VERIFIKOVANO` |
+| `F5-2` | *(slijedi u ovom commit-u)* | `f5-2-e2e-suite.{bundle,patch}` | `SPREMNO (statički verifikovano; rute ostaju VERIFIKOVANO (mock))` |
 
 ## Blokeri i napomene
 

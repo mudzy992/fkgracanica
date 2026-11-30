@@ -1,0 +1,100 @@
+# Isolated E2E stack for F5-2 Playwright verification.
+#
+# Verified DB ground truth (backend/prisma/schema.prisma + backend/package.json):
+#   - Active DB engine: PostgreSQL (`provider = "postgresql"`, `@prisma/adapter-pg`).
+#   - Legacy MySQL/MariaDB drivers were retired into `backend/prisma-mysql-backup/`.
+#
+# Usage:
+#   ./scripts/e2e/up.sh       # build, start stack, wait healthy, seed all 6 roles
+#   ./scripts/e2e/run.sh      # run Playwright E2E suite against http://127.0.0.1:4175
+#   docker compose -f docker-compose.e2e.yml down -v
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${E2E_DB_USER:-fk_e2e}
+      POSTGRES_PASSWORD: ${E2E_DB_PASSWORD:-fk_e2e_pass}
+      POSTGRES_DB: ${E2E_DB_NAME:-fkgracanica_e2e}
+    ports:
+      # Exposed on 127.0.0.1:5433 to avoid clashing with any local Postgres on 5432.
+      - "127.0.0.1:${E2E_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${E2E_DB_USER:-fk_e2e} -d ${E2E_DB_NAME:-fkgracanica_e2e}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${E2E_REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: "postgresql://${E2E_DB_USER:-fk_e2e}:${E2E_DB_PASSWORD:-fk_e2e_pass}@postgres:5432/${E2E_DB_NAME:-fkgracanica_e2e}?schema=public"
+      DB_PROVIDER: postgresql
+      REDIS_URL: "redis://redis:6379"
+      UPLOAD_PATH: /app/uploads
+      API_PUBLIC_URL: "http://127.0.0.1:${E2E_BACKEND_PORT:-3000}"
+      SOCKET_IO_PATH: /socket.io
+      CORS_ORIGINS: "http://127.0.0.1:${E2E_NEXT_PORT:-4175},http://localhost:${E2E_NEXT_PORT:-4175},http://frontend-next:3000"
+      JWT_ACCESS_SECRET: "${E2E_JWT_ACCESS_SECRET:-e2e_local_only_access_secret_do_not_use_in_prod_0123456789}"
+      JWT_REFRESH_SECRET: "${E2E_JWT_REFRESH_SECRET:-e2e_local_only_refresh_secret_do_not_use_in_prod_0123456789}"
+      JWT_ACCESS_EXPIRES: 15m
+      JWT_REFRESH_EXPIRES: 7d
+      ADMIN_EMAIL: "${E2E_ADMIN_EMAIL:-admin@e2e.fkgracanica.test}"
+      ADMIN_PASSWORD: "${E2E_PASSWORD:-E2ePassword123!}"
+      SKIP_MIGRATE: "0"
+      JOBS_MODE: both
+    ports:
+      - "127.0.0.1:${E2E_BACKEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 25s
+      retries: 20
+
+  frontend-next:
+    build:
+      context: .
+      dockerfile: frontend-next/Dockerfile.e2e
+      args:
+        NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}"
+        NEXT_PUBLIC_REALTIME_URL: "http://127.0.0.1:${E2E_BACKEND_PORT:-3000}/realtime"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      INTERNAL_API_URL: "http://backend:3000/api/v1"
+      NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}"
+      NEXT_PUBLIC_REALTIME_URL: "http://127.0.0.1:${E2E_BACKEND_PORT:-3000}/realtime"
+    ports:
+      - "127.0.0.1:${E2E_NEXT_PORT:-4175}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/o-klubu').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20

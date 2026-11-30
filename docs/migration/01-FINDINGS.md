@@ -484,3 +484,11 @@ Verifikovano na `frontend-next/` (`2026-11-29`):
 | `jsqr` chunk (`1oj1u5eg9qdt8.js`) | — | samo `/admin/scan` | **`0 B`** na javnim i ostalim admin rutama |
 | `qrcode` chunkovi | — | samo `/clanstvo`, `/ulaznice`, `/moj-racun`, `/admin/clanstvo-admin`, `/admin/ulaznice-admin` | Izolovan na rute sa QR karticama/ulaznicama |
 
+---
+
+### `F5-2` — Verifikacija baze podataka za E2E okruženje (`PostgreSQL` vs arhivirani MySQL)
+
+- **Provjereni izvor istine u kodu:** `backend/prisma/schema.prisma` (`provider = "postgresql"`), `backend/prisma.config.ts` (`postgresql://...`), `backend/package.json` (`@prisma/adapter-pg`, `prisma@7.8.0`, eksplicitan komentar da su MySQL/MariaDB driveri namjerno uklonjeni i arhivirani u `backend/prisma-mysql-backup/`), `docker-compose.yml` (`DB_PROVIDER: postgresql`) i `README.md`.
+- **Odluka za `docker-compose.e2e.yml`:** Koristi **`postgres:16-alpine`** + **`redis:7-alpine`** + stvarni NestJS `backend` (`backend/Dockerfile`, 0 izmjena) + Next.js standalone (`frontend-next/Dockerfile.e2e`).
+- **Status verifikacije (`ADR-07`):** Playwright E2E paket (`8` spec fajlova, `39` testova) statički je verifikovan (`eslint` PASS, `tsc --noEmit` PASS, `playwright test --list` PASS, `update-matrix-from-playwright.test.mjs` PASS), ali nijedna ruta u `03-ROUTE-PARITY-MATRIX.md` **nije** označena kao `VERIFIKOVANO (staging/E2E)` jer u sandboxu nema Chromiuma — ostaje `VERIFIKOVANO (mock)` dok korisnik ne pokrene `./scripts/e2e/up.sh && ./scripts/e2e/run.sh` i ne pošalje rezultate (`docs/migration/E2E-RUN-GUIDE.md`).
+

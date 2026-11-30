@@ -1,0 +1,136 @@
+import { expect, test } from '@playwright/test';
+import { attachConsoleErrorGuard, loginAs } from './helpers/e2e-env';
+
+test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab logout signal', () => {
+  test('Administrator lands on KPI dashboard and can reach settings & users [route:/prijava] [route:/admin] [route:/admin/postavke] [route:/admin/korisnici]', async ({
+    page,
+  }) => {
+    const guard = attachConsoleErrorGuard(page);
+    await loginAs(page, 'admin');
+    await expect(page).toHaveURL(/\/admin\/?$/);
+    await expect(page.locator('main')).toBeVisible();
+
+    await page.goto('/admin/postavke');
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByText(/Nemate dozvolu|Nemate pristup/i)).toHaveCount(0);
+
+    await page.goto('/admin/korisnici');
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByText(/Nemate dozvolu|Nemate pristup/i)).toHaveCount(0);
+
+    // Command palette (⌘K) must remain OFF by default (F5-0)
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('dialog', { name: /Brza navigacija|Command/i })).toHaveCount(0);
+
+    guard.assertClean();
+  });
+
+  test('Moderator lands on content queue and is blocked from Administrator-only /admin/postavke and /admin/korisnici [route:/admin/komunikacije]', async ({
+    page,
+  }) => {
+    const guard = attachConsoleErrorGuard(page);
+    await loginAs(page, 'moderator');
+    await expect(page).toHaveURL(/\/admin\/?$/);
+
+    // Permitted route
+    await page.goto('/admin/komunikacije');
+    await expect(page.locator('main')).toBeVisible();
+
+    // Forbidden admin routes must deny access without leaking settings
+    await page.goto('/admin/postavke');
+    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+
+    await page.goto('/admin/korisnici');
+    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+
+    guard.assertClean();
+  });
+
+  test('Writer lands on editorial desk, accesses /admin/vijesti, and is blocked from /admin/postavke and /admin/live [route:/admin/vijesti]', async ({
+    page,
+  }) => {
+    const guard = attachConsoleErrorGuard(page);
+    await loginAs(page, 'writer');
+    await expect(page).toHaveURL(/\/admin\/?$/);
+
+    await page.goto('/admin/vijesti');
+    await expect(page.locator('main')).toBeVisible();
+
+    await page.goto('/admin/live');
+    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+
+    await page.goto('/admin/postavke');
+    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+
+    guard.assertClean();
+  });
+
+  test('Komentator lands on /admin/live and is blocked from /admin/vijesti and /admin/postavke [route:/admin/live]', async ({
+    page,
+  }) => {
+    const guard = attachConsoleErrorGuard(page);
+    await loginAs(page, 'komentator');
+    await expect(page).toHaveURL(/\/admin\/live/);
+    await expect(page.locator('main')).toBeVisible();
+
+    await page.goto('/admin/vijesti');
+    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+
+    await page.goto('/admin/postavke');
+    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+
+    guard.assertClean();
+  });
+
+  test('Redar lands on /admin/scan in exclusive gate mode and is blocked from other admin routes [route:/admin/scan]', async ({
+    page,
+  }) => {
+    const guard = attachConsoleErrorGuard(page);
+    await loginAs(page, 'redar');
+    await expect(page).toHaveURL(/\/admin\/scan/);
+    await expect(page.getByLabel('Ručni unos QR koda')).toBeVisible();
+
+    // Sidebar navigation is hidden in exclusive Redar gate mode
+    await expect(page.locator('aside nav a[href="/admin/postavke"]')).toHaveCount(0);
+
+    await page.goto('/admin/korisnici');
+    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+
+    guard.assertClean();
+  });
+
+  test('Član lands on /moj-racun, cannot enter /admin, and logout writes ONLY a timestamp signal to localStorage [route:/moj-racun]', async ({
+    page,
+  }) => {
+    const guard = attachConsoleErrorGuard(page);
+    await loginAs(page, 'clan');
+    await expect(page).toHaveURL(/\/moj-racun/);
+    await expect(page.getByRole('heading', { name: /Moj račun/i })).toBeVisible();
+
+    // Direct navigation to /admin redirects non-staff member back to /moj-racun (Q4)
+    await page.goto('/admin');
+    await page.waitForURL(/\/moj-racun/, { timeout: 10_000 });
+
+    // Logout must write ONLY a numeric timestamp signal in localStorage (zero tokens/PII)
+    await page.getByRole('button', { name: /Odjava|Odjavi se|Sign out/i }).first().click();
+    await page.waitForURL(/\/prijava|\/$/, { timeout: 10_000 });
+
+    const storageSnapshot = await page.evaluate(() => {
+      const entries: Record<string, string> = {};
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const key = window.localStorage.key(i);
+        if (key) entries[key] = window.localStorage.getItem(key) ?? '';
+      }
+      return entries;
+    });
+
+    expect(storageSnapshot.fk_auth_logout_at).toMatch(/^\d+$/);
+    const serialized = JSON.stringify(storageSnapshot);
+    expect(serialized).not.toContain('eyJ');
+    expect(serialized).not.toContain('accessToken');
+    expect(serialized).not.toContain('refreshToken');
+    expect(serialized).not.toContain('clan@e2e.fkgracanica.test');
+
+    guard.assertClean();
+  });
+});

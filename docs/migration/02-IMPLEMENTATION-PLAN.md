@@ -184,12 +184,12 @@
 - **Mobile-safety provjera:** `DA` — direktno zaključava 100% mobilnog ugovora; `git diff --stat 270cc85 -- backend/ mobile/ frontend/ .github/` = prazno.
 - **Napor:** `M` | **Rollback:** `git revert <commit>`.
 
-### `F5-2` — Playwright E2E paket (javni tokovi, 6 uloga, Monri mock, 375/768/1280px)
+### `F5-2` — Playwright E2E paket, Docker E2E stack i `E2E-RUN-GUIDE.md` — `SPREMNO ZA IZVRŠAVANJE (statički verifikovano; rute ostaju VERIFIKOVANO (mock) do stvarnog E2E run-a)`
 - **Povezani nalazi:** `F-TST-001`, `F-NXT-005`
-- **Tačni fajlovi/moduli:** `frontend-next/e2e/{auth,public-core,membership-tickets,live-match,role-dashboards,responsive-overflow}.spec.ts`
-- **Kriterij prihvatanja:** Pokriveni svi kritični tokovi: prijava+refresh, članstvo, ulaznice, live utakmica, svih 6 uloga (uključujući 403 zaštitu), 0 horizontalnog overflowa na 375/768/1280px i 0 konzolnih grešaka.
-- **Potrebni testovi:** `npm --prefix frontend-next run test:e2e` PASS (u okruženju s Chromiumom / CI).
-- **Mobile-safety provjera:** `NE`.
+- **Tačni fajlovi/moduli:** `frontend-next/playwright.config.ts`, `frontend-next/Dockerfile.e2e`, `frontend-next/e2e/{helpers/e2e-env.ts,public-flows.spec.ts,roles-rbac.spec.ts,membership-ticketing.spec.ts,match-center-realtime.spec.ts,writer-tiptap.spec.ts,redar-scanner.spec.ts,responsive-a11y.spec.ts}`, `docker-compose.e2e.yml`, `scripts/e2e/{up.sh,seed.sh,seed-e2e.mjs,run.sh,update-matrix-from-playwright.mjs,update-matrix-from-playwright.test.mjs}`, `docs/migration/E2E-RUN-GUIDE.md`.
+- **Kriterij prihvatanja:** Pokriveni javni tokovi, svih 6 uloga (prijava, landing, zabranjene rute, cross-tab logout signal), članstvo i ulaznice sa Monri test potpisom (SHA-512), Match Center realtime (2 browser konteksta), Writer Tiptap round-trip, Redar ručni skener (valid/duplicate/invalid + 0 PII), responsive `375`/`768`/`1280px` horizontal overflow check i `@axe-core/playwright` WCAG 2.1 AA; DB verifikovana kao **PostgreSQL** (`backend/prisma/schema.prisma`); `0` ruta unaprijeđeno na `VERIFIKOVANO (staging/E2E)` bez stvarnog izvršavanja.
+- **Potrebni testovi (statička verifikacija u sandboxu):** `eslint` PASS, `tsc --noEmit` PASS, `playwright test --list` (`39` testova u `8` fajlova) PASS, `bash -n scripts/e2e/*.sh` PASS, `node --test scripts/e2e/update-matrix-from-playwright.test.mjs` PASS; stvarni Chromium run izvršava korisnik prema `docs/migration/E2E-RUN-GUIDE.md`.
+- **Mobile-safety provjera:** `DA` (`git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno).
 - **Napor:** `L` | **Rollback:** `git revert <commit>`.
 
 ---

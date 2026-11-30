@@ -1,32 +1,55 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.NEXT_E2E_PORT ?? 4175);
+const externalBaseUrl = process.env.E2E_BASE_URL?.trim();
+const baseURL = externalBaseUrl || `http://127.0.0.1:${port}`;
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30_000,
-  expect: { timeout: 10_000 },
+  timeout: 45_000,
+  expect: { timeout: 12_000 },
   fullyParallel: false,
   workers: 1,
-  reporter: 'list',
+  retries: process.env.CI ? 1 : 0,
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['json', { outputFile: 'playwright-report/results.json' }],
+  ],
   use: {
     ...devices['Desktop Chrome'],
-    baseURL: `http://127.0.0.1:${port}`,
+    baseURL,
     reducedMotion: 'reduce',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
     launchOptions: {
       executablePath: executablePath || undefined,
-      args: executablePath ? ['--in-process-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
+      args: executablePath
+        ? ['--in-process-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+        : [],
     },
   },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1365, height: 900 } } },
-    { name: 'mobile', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    {
+      name: 'desktop',
+      use: { viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'mobile',
+      testMatch: /(language|public-flows|responsive-a11y)\.spec\.ts/,
+      use: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true },
+    },
   ],
-  webServer: {
-    command: `PORT=${port} HOSTNAME=127.0.0.1 node .next/standalone/frontend-next/server.js`,
-    url: `http://127.0.0.1:${port}/o-klubu`,
-    timeout: 60_000,
-    reuseExistingServer: !process.env.CI,
-  },
+  ...(externalBaseUrl
+    ? {}
+    : {
+        webServer: {
+          command: `PORT=${port} HOSTNAME=127.0.0.1 node .next/standalone/frontend-next/server.js`,
+          url: `http://127.0.0.1:${port}/o-klubu`,
+          timeout: 60_000,
+          reuseExistingServer: !process.env.CI,
+        },
+      }),
 });

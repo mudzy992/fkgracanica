@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# F5-2 — Start isolated E2E stack (PostgreSQL + Redis + NestJS backend + Next.js standalone)
+# and run deterministic 6-role seed.
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT_DIR"
+
+export E2E_BACKEND_PORT="${E2E_BACKEND_PORT:-3000}"
+export E2E_NEXT_PORT="${E2E_NEXT_PORT:-4175}"
+
+echo "[e2e/up] Building and starting docker-compose.e2e.yml (PostgreSQL + Redis + backend + frontend-next)..."
+DOCKER_BUILDKIT=1 docker compose -f docker-compose.e2e.yml up -d --build --wait
+
+echo "[e2e/up] Verifying backend healthcheck..."
+curl -fsS "http://127.0.0.1:${E2E_BACKEND_PORT}/api/v1/health" >/dev/null
+
+echo "[e2e/up] Verifying Next.js standalone healthcheck..."
+curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/o-klubu" >/dev/null
+
+echo "[e2e/up] Seeding deterministic E2E fixtures..."
+bash scripts/e2e/seed.sh
+
+echo "[e2e/up] Stack UP and seeded:"
+echo "  Backend:  http://127.0.0.1:${E2E_BACKEND_PORT}/api/v1/health"
+echo "  Next.js:  http://127.0.0.1:${E2E_NEXT_PORT}"
