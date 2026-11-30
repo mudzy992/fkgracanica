@@ -1,7 +1,7 @@
 # Status migracije (Vite → Next.js)
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
-- **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; bez push-a)
+- **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
 - **Trenutna faza:** **`F4` ZAVRŠENA (`F4-0`–`F4-6` — svih 6 role dashboarda `VERIFIKOVANO (mock)`)** — ZAUSTAVLJENO prije `F5`, čeka `GO F5`
 - **Zadnji završeni zadatak:** `F4-6` — Segment 6: Članski portal `/moj-racun` (`Q4`), auto-redirect iz `/prijava` i `/admin`, QR kartica i plaćene ulaznice, IDOR `403`/`404` dokaz (`test:f4-6` 6/6 PASS) + konsolidovan `docs/migration/STAGING-CHECKLIST.md`
 - **Sljedeći zadatak:** `F5-1` (Automatska zaštita zamrznutog backend API & Socket.IO ugovora) i `F5-2` (Playwright E2E paket na stagingu) — tek nakon eksplicitnog odobrenja **`GO F5`**
@@ -26,7 +26,7 @@
 | `F4-3` | `16d909e` | `f4-3-writer-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-4` | `048570e` | `f4-4-commentator-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 | `F4-5` | `5f850c7` | `f4-5-redar-scanner.{bundle,patch}` | `VERIFIKOVANO (mock)` |
-| `F4-6` | *(slijedi u ovom commit-u)* | `f4-6-member-portal.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-6` | `ef78f76` | `f4-6-member-portal.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 
 ## Blokeri i napomene
 
