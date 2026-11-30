@@ -46,6 +46,7 @@
     "test:f3-seo": "node test/f3-seo-and-redirects.integration.mjs",
     "test:f4-rbac-matrix": "node --experimental-strip-types --test test/f4-rbac-matrix.test.mjs",
     "test:f4-rbac": "node test/f4-rbac-shell.integration.mjs",
+    "test:f4-2": "node test/f4-2-moderator.integration.mjs",
     "test:auth-proxy": "node test/auth-proxy.integration.mjs"
   },
   "dependencies": {

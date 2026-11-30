@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth';
 import { resolveAdminRoleProfile } from '../../lib/rbac';
 import { roleLanding } from '../../lib/role-home';
 import { AdminDashboard } from '../../components/admin/dashboards/AdminDashboard';
+import { ModeratorDashboard } from '../../components/admin/dashboards/ModeratorDashboard';
 import { Skeleton } from '../../components/ui/skeleton';
 
 function RoleLandingRedirect({ destination }: { destination: string }) {
@@ -32,9 +33,8 @@ export default function DashboardPage() {
     return <AdminDashboard email={user.email} permissions={permissions} />;
   }
 
-  // Moderator, Writer, Komentator, Redar: temporary clean delegation until their dedicated F4-2..F4-5 segments land.
-  if (permissions.includes('dashboard.read')) {
-    return <AdminDashboard email={user.email} permissions={permissions} />;
+  if (profile === 'Moderator') {
+    return <ModeratorDashboard email={user.email} permissions={permissions} />;
   }
 
   return <RoleLandingRedirect destination={roleLanding(permissions)} />;

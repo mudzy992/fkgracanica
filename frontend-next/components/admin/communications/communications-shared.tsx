@@ -5,7 +5,7 @@ import { Button } from '../../../components/ui/button';
 import { getAuthHeader } from '../../../lib/api';
 import { getApiUrl } from '../../../lib/media';
 
-export type Tab = 'contact' | 'newsletter';
+export type Tab = 'contact' | 'newsletter' | 'email-log';
 export type NewsletterTab = 'subscribers' | 'campaigns';
 export type PageMeta = { total: number; page: number; limit: number; totalPages: number };
 export type PageData<T> = { data: T[]; meta: PageMeta };

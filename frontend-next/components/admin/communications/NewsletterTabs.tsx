@@ -10,6 +10,7 @@ import {
   campaignLabel,
   campaignPercent,
   campaignProgress,
+  canSendNewsletterCampaign,
   validCampaign,
   type CampaignStatus,
   type NewsletterCampaign,
@@ -190,21 +191,24 @@ export function CampaignsTab({
     mutationFn: (id: string) => api(`/newsletter/campaigns/${id}/send`, { method: 'POST' }),
     onSuccess: async () => client.invalidateQueries({ queryKey: ['newsletter', 'campaigns'] }),
   });
-  const blastOn = config.data?.['newsletter.blastEnabled'] === 'true';
+  const blastSetting = config.data?.['newsletter.blastEnabled'];
+  const blastOn = blastSetting === 'true';
+  const canClickSend = canSendNewsletterCampaign({
+    canManage,
+    canReadSettings,
+    blastEnabledSetting: blastSetting,
+    settingsLoading: config.isLoading,
+    isPending: send.isPending,
+  });
   const ready = validCampaign(subject, textBody, ctaEnabled, ctaLabel, ctaUrl);
   const sendingError = preview.error || create.error || send.error || campaigns.error;
   return (
     <div className="space-y-4">
-      {!canReadSettings ? (
+      {canReadSettings && config.error ? (
+        <Alert>{errorText(config.error, 'Postavke slanja nisu učitane.')}</Alert>
+      ) : canReadSettings && !config.isLoading && !blastOn ? (
         <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-text-muted">
-          Za provjeru postavke slanja potrebna je dozvola settings.read. Slanje je iz sigurnosnih
-          razloga onemogućeno.
-        </p>
-      ) : config.error ? (
-        <Alert>{errorText(config.error, 'Postavke newslettera nisu učitane.')}</Alert>
-      ) : !blastOn ? (
-        <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-text-muted">
-          Slanje kampanja je isključeno. Omogućite newsletter.blastEnabled u privatnim postavkama.
+          Slanje newsletter kampanja je trenutno isključeno u privatnim postavkama sistema.
         </p>
       ) : null}
       {canManage ? (
@@ -316,7 +320,7 @@ export function CampaignsTab({
                     {canManage && item.status === 'DRAFT' ? (
                       <Button
                         size="sm"
-                        disabled={!blastOn || config.isLoading || send.isPending}
+                        disabled={!canClickSend}
                         onClick={() => {
                           if (
                             window.confirm(

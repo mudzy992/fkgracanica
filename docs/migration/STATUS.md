@@ -2,9 +2,9 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; bez push-a)
-- **Trenutna faza:** `F4` — Refaktor svih 6 dashboarda po ulogama (`F4-0`, `F4-1` završeni, slijedi `F4-2`)
-- **Zadnji završeni zadatak:** `F4-1` — Segment 1: `Administrator` Command Center (`AdminDashboard`), grupisana 6-domenska RBAC matrica za svih 41 dozvola u `/admin/korisnici`, očišćeni `/admin/postavke` & `/admin/audit`
-- **Sljedeći zadatak:** `F4-2` — Segment 2: Dashboard za `Moderator` + zatvaranje `F-RBAC-003` (`settings.read` 403 u `/admin/komunikacije`) + `EmailLogPanel` & CSV eksporti
+- **Trenutna faza:** `F4` — Refaktor svih 6 dashboarda po ulogama (`F4-0`, `F4-1`, `F4-2` završeni, slijedi `F4-3`)
+- **Zadnji završeni zadatak:** `F4-2` — Segment 2: `Moderator` Operations & Editorial Hub, zatvoren `F-RBAC-003` (0 poziva na `/settings/private` i 0 HTTP 403 za Moderatora na newsletter kampanjama), `EmailLogPanel` (`settings.read` only) i newsletter CSV eksport
+- **Sljedeći zadatak:** `F4-3` — Segment 3: Dashboard za `Writer` + MOBILE-CRITICAL revizija formata vijesti (`backend/`, `frontend/`, `mobile/`) i mobile-safe Tiptap WYSIWYG editor
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -21,7 +21,8 @@
 |---|---|---|---|
 | `F0`–`F3` (restaurirani snapshot) | `f1a9f3a` | — | `VERIFIKOVANO (mock)` |
 | `F4-0` | `74e34ad` | `f4-0-rbac-shell.{bundle,patch}` | `VERIFIKOVANO (mock)` |
-| `F4-1` | *(slijedi u ovom commit-u)* | `f4-1-admin-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-1` | `99b429b` | `f4-1-admin-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-2` | *(slijedi u ovom commit-u)* | `f4-2-moderator-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 
 ## Blokeri i napomene
 

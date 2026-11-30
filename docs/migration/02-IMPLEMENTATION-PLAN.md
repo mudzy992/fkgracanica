@@ -135,13 +135,11 @@
 - **Dokaz:** 4 primarne KPI kartice + operativni pregled (`GET /dashboard/kpis`), Audit feed (`GET /audit?page=1&limit=8`), grupisana 6-domenska harmonika za svih 41 backend dozvola u `RoleEditor`, čisti nazivi bez sirovih permission stringova u `/admin/postavke` i `/admin/audit`, `147/147` unit testova PASS.
 - **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
-### `F4-2` — Segment 2: Dashboard za `Moderator` + popravka `/admin/newsletter` 403 & `EmailLogPanel`
+### `F4-2` — Segment 2: Dashboard za `Moderator` + popravka `/admin/komunikacije` 403 & `EmailLogPanel` — `VERIFIKOVANO (mock)`
 - **Povezani nalazi:** `F-RBAC-001`, `F-RBAC-003`, `F-PAR-005`
-- **Tačni fajlovi/moduli:** `frontend-next/src/components/admin/dashboards/ModeratorDashboard.tsx`, `src/app/admin/newsletter/page.tsx`, `src/components/admin/EmailLogPanel.tsx`, `src/app/admin/{clanstvo,ulaznice}/page.tsx`
-- **Kriterij prihvatanja:** Moderator bez `settings.read` uspješno otvara i šalje newsletter (0 poziva na `/settings`); `EmailLogPanel` i CSV eksporti rade; sekcija *Sistem* potpuno skrivena.
-- **Potrebni testovi:** Integracijski test Moderator uloge bez `settings.read` (0 HTTP 403 grešaka).
-- **Mobile-safety provjera:** `NE`.
-- **Napor:** `M` | **Rollback:** `git revert <commit>`.
+- **Tačni fajlovi/moduli:** `frontend-next/components/admin/dashboards/ModeratorDashboard.tsx`, `frontend-next/app/admin/page.tsx`, `frontend-next/components/admin/communications/{CommunicationsAdmin.tsx,NewsletterTabs.tsx,EmailLogPanel.tsx,communications-shared.tsx}`, `frontend-next/lib/communications-admin-model.ts`, `frontend-next/test/{f4-2-moderator-communications.test.mjs,f4-2-moderator.integration.mjs}`.
+- **Dokaz:** Moderator bez `settings.read` uspješno otvara urednički centar, pregledava i šalje newsletter kampanje i eksportuje CSV uz **0 HTTP 403** i **0 poziva na `/settings/private` i `/email-log`** (`test:f4-2` 4/4 PASS + `149/149` unit testova PASS); `EmailLogPanel` montiran isključivo za uloge sa `settings.read`.
+- **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
 ### `F4-3` — Segment 3: Dashboard za `Writer` + Tiptap WYSIWYG i Media Picker
 - **Povezani nalazi:** `F-RBAC-001`, `F-PAR-004`, `F-PAR-005`
