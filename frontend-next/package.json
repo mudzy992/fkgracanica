@@ -44,6 +44,8 @@
     "test:f3-not-found": "node test/f3-not-found.integration.mjs",
     "test:f3-cms": "node test/f3-cms-17-widgets.integration.mjs",
     "test:f3-seo": "node test/f3-seo-and-redirects.integration.mjs",
+    "test:f4-rbac-matrix": "node --experimental-strip-types --test test/f4-rbac-matrix.test.mjs",
+    "test:f4-rbac": "node test/f4-rbac-shell.integration.mjs",
     "test:auth-proxy": "node test/auth-proxy.integration.mjs"
   },
   "dependencies": {

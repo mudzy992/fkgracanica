@@ -81,7 +81,8 @@ Zadatak je gotov **samo ako**: kriterij prihvatanja je ispunjen **s dokazom**, t
 
 - Nikad ne vjeruj starim dokumentima bez provjere koda. Svaka tvrdnja zahtijeva dokaz (putanja fajla/linija, izlaz komande ili test).
 - Zabranjeno pogađanje procenta „iz glave“ — procenat se računa isključivo formulom iz `docs/migration/03-ROUTE-PARITY-MATRIX.md`.
-- **Jedini dozvoljeni statusi:** `NIJE POČETO` | `U TOKU` | `IMPLEMENTIRANO (neverifikovano)` | `VERIFIKOVANO (dokaz: …)`.
+- **Jedini dozvoljeni statusi:** `NIJE POČETO` | `U TOKU` | `IMPLEMENTIRANO (neverifikovano)` | `VERIFIKOVANO (mock)` | `VERIFIKOVANO (staging/E2E)`.
+- **Strogi %** računa **ISKLJUČIVO** `VERIFIKOVANO (staging/E2E) / ukupno` (vidi `ADR-07` u `docs/migration/08-DECISIONS-AND-OPEN-QUESTIONS.md`). `VERIFIKOVANO (mock)` se prati odvojeno i transparentno.
 - „Prolazi lint/typecheck/build“ **NIJE** verifikacija funkcionalnog pariteta.
 
 ## 9. Stop-uslovi (kada SMIJEŠ pitati korisnika)

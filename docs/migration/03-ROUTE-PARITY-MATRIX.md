@@ -1,28 +1,30 @@
 # 03 — Matrica pariteta ruta (Vite → Next.js)
 
 **Datum:** 2026-11-29  
-**Status:** `VERIFIKOVANO (dokaz: pregled svih ruta u frontend/src/App.tsx i frontend-next/app/; ažurirano nakon F3)`  
-**Sažetak:** Popis svih 70 legacy Vite ruta (27 javnih + 43 admin) mapiranih 1:1 na Next.js App Router rute, uz status iz obaveznog vokabulara (§1.3), konkretan dokaz i rizik. Uključene su i Next-only rute te mrtvi navigacijski linkovi. Po strogom kriteriju `VERIFIKOVANO` iz §4.3 procenat je **`15,7%` (`11/70`)**, dok ponderisani pokazatelj napretka koda iznosi **`70,4%` (`49,30/70`)**, sa **`0` `NIJE POČETO`** ruta.
+**Status:** `VERIFIKOVANO (mock) — ažurirano nakon F4-0 po dvoslojnom pravilu verifikacije (ADR-07)`  
+**Sažetak:** Popis svih 70 legacy Vite ruta (27 javnih + 43 admin) mapiranih 1:1 na Next.js App Router rute. U skladu sa odlukom **`ADR-07`**, status verifikacije je retroaktivno i unaprijed podijeljen na **`VERIFIKOVANO (mock)`** (dokazano unit/mock-HTTP testovima u sandboxu) i **`VERIFIKOVANO (staging/E2E)`** (dokazano na pravom staging backendu, bazi i browseru). **Strogi %** broji **ISKLJUČIVO `VERIFIKOVANO (staging/E2E)`** i trenutno iznosi **`0,0%` (`0/70`)**, dok je **`VERIFIKOVANO (mock)` = `15,7%` (`11/70`)**, a ponderisani napredak koda **`68,9%` (`48,20/70`)** sa `0` `NIJE POČETO` ruta.
 
 ---
 
-## 1. Formula za procenat dovršenosti (§4.3)
+## 1. Formula za procenat dovršenosti (`ADR-07`, §4.3)
 
-Koriste se isključivo 4 statusa iz §1.3:
-- `VERIFIKOVANO` = **1,00** (funkcionalni paritet + test/dokaz + bez otvorenih blokera)
-- `IMPLEMENTIRANO (neverifikovano)` = **0,75** (glavna logika postoji u kodu, ali nedostaje funkcionalna/E2E verifikacija ili postoje P1/P2 nedostaci)
-- `U TOKU` = **0,40** (postojeća parcijalna stranica / fali ključni tok, CMS widgeti, Tiptap, live ili RBAC usklađenost)
+Koriste se isključivo 5 statusa iz `AGENT.md` §8:
+- `VERIFIKOVANO (staging/E2E)` = **1,00** (funkcionalni paritet dokazan na pravom staging okruženju + real browser E2E, bez otvorenih blokera)
+- `VERIFIKOVANO (mock)` = **0,90** (kod + ugovor dokazani automatizovanim unit i live-Next + mock-backend HTTP testovima; čeka `F5` staging/E2E potvrdu)
+- `IMPLEMENTIRANO (neverifikovano)` = **0,75** (glavna logika postoji u kodu, ali nedostaje automatizovana verifikacija ili postoje P1/P2 nedostaci)
+- `U TOKU` = **0,40** (postojeća parcijalna stranica / fali ključni tok, Tiptap, live otpornost, QR kamera ili RBAC refaktor)
 - `NIJE POČETO` = **0,00** (statična ljuska / stub bez stvarnog toka)
 
-**Dvije metrike (obavezno obje prikazivati u `STATUS.md`):**
-1. **Strogi procenat dovršenosti (§4.3):** `broj(VERIFIKOVANO) / 70` = **`11 / 70 = 15,7%`**
-2. **Ponderisani napredak koda (informativno):** `(1.0×V + 0.75×I + 0.40×T + 0.0×N) / 70`
+**Tri transparentne metrike (obavezno prikazivati u `STATUS.md`):**
+1. **Strogi procenat dovršenosti (`VERIFIKOVANO (staging/E2E) / 70`):** **`0 / 70 = 0,0%`**
+2. **Mock-verifikovano (`VERIFIKOVANO (mock) / 70`):** **`11 / 70 = 15,7%`** (`40,7%` javnih ruta)
+3. **Ponderisani napredak koda (informativno):** `(1.00×E2E + 0.90×Mock + 0.75×I + 0.40×T + 0.0×N) / 70` = **`48,20 / 70 = 68,9%`**
 
-| Segment | Ukupno | `VERIFIKOVANO` (1.0) | `IMPLEMENTIRANO (neverifikovano)` (0.75) | `U TOKU` (0.40) | `NIJE POČETO` (0.0) | Strogi % | Ponderisani % |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Javne rute | 27 | 11 | 15 | 1 | 0 | **40,7%** | **83,9%** (`22,65/27`) |
-| Admin / role rute | 43 | 0 | 27 | 16 | 0 | **0,0%** | **62,0%** (`26,65/43`) |
-| **UKUPNO (Vite paritet)** | **70** | **11** | **42** | **17** | **0** | **15,7%** | **70,4%** (`49,30/70`) |
+| Segment | Ukupno | `VERIFIKOVANO (staging/E2E)` (1.0) | `VERIFIKOVANO (mock)` (0.9) | `IMPLEMENTIRANO (neverifikovano)` (0.75) | `U TOKU` (0.40) | `NIJE POČETO` (0.0) | Strogi % | Mock % | Ponderisani % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Javne rute | 27 | 0 | 11 | 15 | 1 | 0 | **0,0%** | **40,7%** | **79,8%** (`21,55/27`) |
+| Admin / role rute | 43 | 0 | 0 | 27 | 16 | 0 | **0,0%** | **0,0%** | **62,0%** (`26,65/43`) |
+| **UKUPNO (Vite paritet)** | **70** | **0** | **11** | **42** | **17** | **0** | **0,0%** | **15,7%** | **68,9%** (`48,20/70`) |
 
 ---
 
@@ -30,29 +32,29 @@ Koriste se isključivo 4 statusa iz §1.3:
 
 | Vite ruta | Next ruta | Uloga / dozvola | Status | Dokaz | Rizik |
 |---|---|---|---|---|---|
-| `/` | `/` | Javno | `VERIFIKOVANO` | `F3-2` (`3645be1`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): svih 17 CMS widgeta sanitizirano, `SportsOrganization` JSON-LD, `canonical`, `next/image` hero `priority` (`test:f3-cms`, `test:f3-seo` PASS) | NISKI |
+| `/` | `/` | Javno | `VERIFIKOVANO (mock)` | `F3-2` (`3645be1`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): svih 17 CMS widgeta sanitizirano, `SportsOrganization` JSON-LD, `canonical`, `next/image` hero `priority` (`test:f3-cms`, `test:f3-seo` PASS); čeka `F5` staging E2E | NISKI |
 | `/vijesti` | `/vijesti` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/vijesti/page.tsx`; paginacija, kategorije, `canonical`/OG/Twitter, `error.tsx`; fali browser E2E (`F5`) | NISKI |
-| `/vijesti/:slug` | `/vijesti/[slug]` | Javno | `VERIFIKOVANO` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, `Article` JSON-LD, OG/Twitter/canonical, `<main>`, `next/image` `priority`, `SafeCmsHtml` + iframe allowlist (`test:f3-not-found`, `test:f3-seo` PASS) | NISKI |
+| `/vijesti/:slug` | `/vijesti/[slug]` | Javno | `VERIFIKOVANO (mock)` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, `Article` JSON-LD, OG/Twitter/canonical, `<main>`, `next/image` `priority`, `SafeCmsHtml` + iframe allowlist (`test:f3-not-found`, `test:f3-seo` PASS); čeka `F5` staging E2E | NISKI |
 | `/utakmice` | `/liga` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/liga/page.tsx` (ISR `60s`), `overflow-x-auto` + `<th scope="col">`, `canonical`/OG/Twitter, `loading.tsx`/`error.tsx`; fali browser E2E (`F5`) | NISKI |
-| `/utakmice/:id` | `/utakmice/[id]` | Javno | `VERIFIKOVANO` | `F2-1` (`70c331f`) + `F3-1` (`1f33f40`) + `F3-4` (`6b172e6`): puni Match Centar + real HTTP `404`, `/realtime` sa foreign `matchId` zaštitom, `<h1>`, OG/Twitter/canonical (`test:f2-match`, `test:f3-not-found` PASS) | NISKI |
-| `/utakmice/uzivo` | `/live/[id]` | Javno | `VERIFIKOVANO` | `F2-1` + `F3-0` + `F3-1` + `F3-3` + `F3-4`: Socket.IO `/realtime` + foreign `matchId` zaštita, real HTTP `404`/`200`, `<h1>` + WCAG AA kontrast, `error.tsx`, OG/Twitter/canonical (`test:f3-not-found`, `test:auth-proxy` PASS) | NISKI |
+| `/utakmice/:id` | `/utakmice/[id]` | Javno | `VERIFIKOVANO (mock)` | `F2-1` (`70c331f`) + `F3-1` (`1f33f40`) + `F3-4` (`6b172e6`): puni Match Centar + real HTTP `404`, `/realtime` sa foreign `matchId` zaštitom, `<h1>`, OG/Twitter/canonical (`test:f2-match`, `test:f3-not-found` PASS); čeka `F5` staging E2E | NISKI |
+| `/utakmice/uzivo` | `/live/[id]` | Javno | `VERIFIKOVANO (mock)` | `F2-1` + `F3-0` + `F3-1` + `F3-3` + `F3-4`: Socket.IO `/realtime` + foreign `matchId` zaštita, real HTTP `404`/`200`, `<h1>` + WCAG AA kontrast, `error.tsx`, OG/Twitter/canonical (`test:f3-not-found`, `test:auth-proxy` PASS); čeka `F5` staging E2E | NISKI |
 | `/tabela` | `/liga` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/liga/page.tsx` (ISR `60s`); tabela + mobile `overflow-x-auto` + `<th scope="col">`, `canonical`/OG/Twitter; fali browser E2E (`F5`) | NISKI |
 | `/ekipa` | `/tim` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/tim/page.tsx` (ISR `60s`); `next/image`, light-mode kontrast, `canonical`/OG/Twitter, `loading.tsx`/`error.tsx`; fali browser E2E (`F5`) | NISKI |
-| `/igraci/:id` | `/igrac/[id]` | Javno | `VERIFIKOVANO` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, OG/Twitter/canonical, light-mode kontrast, `flex-col sm:flex-row`, `next/image` `priority` (`test:f3-not-found` PASS) | NISKI |
+| `/igraci/:id` | `/igrac/[id]` | Javno | `VERIFIKOVANO (mock)` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, OG/Twitter/canonical, light-mode kontrast, `flex-col sm:flex-row`, `next/image` `priority` (`test:f3-not-found` PASS); čeka `F5` staging E2E | NISKI |
 | `/klub` | `/o-klubu` (+ `/klub/[slug]`) | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/o-klubu/page.tsx` + `app/o-klubu/kuca-slavnih/page.tsx` (ISR `60s`, `/hall-of-fame` → `301` → `/o-klubu`) + `/klub/[slug]` real HTTP `404` (`test:f3-not-found`, `test:f3-seo` PASS); fali browser E2E (`F5`) | NISKI |
 | `/historija` | `/muzej` + `/trofeji` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/muzej/page.tsx` + `app/trofeji/page.tsx` (ISR `60s`); `next/image`, light-mode kontrast, `<h2>` hijerarhija, `canonical`/OG/Twitter, `loading.tsx`; fali browser E2E (`F5`) | NISKI |
 | `/stadion` | `/o-klubu` | Javno | `IMPLEMENTIRANO (neverifikovano)` | Pokriveno unutar `/o-klubu` i `/klub/[slug]` (`canonical`/OG/Twitter, ISR `60s`); fali browser E2E (`F5`) | NISKI |
 | `/omladinski-pogon` | `/p/[slug]` (CMS) | Javno | `IMPLEMENTIRANO (neverifikovano)` | Dinamička CMS stranica `/p/[slug]` sa svih 17 widgeta i real `404`; fali browser E2E (`F5`) | NISKI |
 | `/galerija` | `/galerija` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/galerija/page.tsx` (ISR `60s`); `canonical`/OG/Twitter, `error.tsx`; fali browser E2E (`F5`) | NISKI |
-| `/galerija/:id` | `/galerija/[slug]` | Javno | `VERIFIKOVANO` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, `<main>`, light-mode kontrast, `next/image` `priority`, OG/Twitter/canonical (`test:f3-not-found` PASS) | NISKI |
+| `/galerija/:id` | `/galerija/[slug]` | Javno | `VERIFIKOVANO (mock)` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, `<main>`, light-mode kontrast, `next/image` `priority`, OG/Twitter/canonical (`test:f3-not-found` PASS); čeka `F5` staging E2E | NISKI |
 | `/sponzori` | `/sponzori` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/sponzori/page.tsx` (ISR `60s`); `next/image`, light-mode kontrast, sigurni eksterni linkovi, `canonical`/OG/Twitter, `loading.tsx`; fali browser E2E (`F5`) | NISKI |
-| `/clanstvo` | `/clanstvo` | Javno | `VERIFIKOVANO` | `F2-2` (`c47c925`) + `F3-0` (`fd4d6fc`) + `F3-3` + `F3-4`: `/api/auth/join-membership` BFF hardening, Monri checkout, QR kartica, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-membership` PASS) | NISKI |
-| `/clanstvo/uspjeh` | `/clanstvo?paid=1` + `/placanje/monri` | Javno | `VERIFIKOVANO` | `F2-2` (`c47c925`): potvrda isključivo putem `/payments/membership/confirm-session`, pokriveni success/cancel/failure/expired-session (401) i refresh idempotencija | NISKI |
-| `/ulaznice` | `/ulaznice` | Javno | `VERIFIKOVANO` | `F2-3` + `F3-3`: rezervacija/kupovina bez klijentske cijene, Monri checkout + sezonska karta, QR ulaznica, 128-bit entropija + `404` zaštita tuđih narudžbi, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-ticketing` PASS) | NISKI |
-| `/ulaznice/uspjeh` | `/ulaznice?paid=1` + `/placanje/monri` | Javno | `VERIFIKOVANO` | `F2-3`: potvrda isključivo putem `/payments/tickets/confirm-session`, pokriveni success+QR/cancel/failure/expired-session (401) i refresh idempotencija | NISKI |
+| `/clanstvo` | `/clanstvo` | Javno | `VERIFIKOVANO (mock)` | `F2-2` (`c47c925`) + `F3-0` (`fd4d6fc`) + `F3-3` + `F3-4`: `/api/auth/join-membership` BFF hardening, Monri checkout, QR kartica, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-membership` PASS); čeka `F5` staging/Monri E2E | NISKI |
+| `/clanstvo/uspjeh` | `/clanstvo?paid=1` + `/placanje/monri` | Javno | `VERIFIKOVANO (mock)` | `F2-2` (`c47c925`): potvrda isključivo putem `/payments/membership/confirm-session`, pokriveni success/cancel/failure/expired-session (401) i refresh idempotencija; čeka `F5` staging/Monri E2E | NISKI |
+| `/ulaznice` | `/ulaznice` | Javno | `VERIFIKOVANO (mock)` | `F2-3` + `F3-3`: rezervacija/kupovina bez klijentske cijene, Monri checkout + sezonska karta, QR ulaznica, 128-bit entropija + `404` zaštita tuđih narudžbi, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-ticketing` PASS); čeka `F5` staging/Monri E2E | NISKI |
+| `/ulaznice/uspjeh` | `/ulaznice?paid=1` + `/placanje/monri` | Javno | `VERIFIKOVANO (mock)` | `F2-3`: potvrda isključivo putem `/payments/tickets/confirm-session`, pokriveni success+QR/cancel/failure/expired-session (401) i refresh idempotencija; čeka `F5` staging/Monri E2E | NISKI |
 | `/kontakt` | `/kontakt` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/kontakt/page.tsx` (ISR `60s`); BFF kontakt forma, `canonical`/OG/Twitter, `loading.tsx`; fali browser E2E (`F5`) | NISKI |
 | `/pretraga` | `/pretraga` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/pretraga/page.tsx`; `robots: noindex, follow`, `canonical`, `loading.tsx` (`test:f3-seo` PASS); fali browser E2E (`F5`) | NISKI |
-| `/stranica/:slug` | `/p/[slug]` | Javno | `VERIFIKOVANO` | `F3-1` (`1f33f40`) + `F3-2` (`3645be1`) + `F3-3` (`7d76f85`): real HTTP `404`/`200`, svih 17 CMS widgeta sanitizirano, `error.tsx`, OG/Twitter/canonical (`test:f3-not-found`, `test:f3-cms` PASS) | NISKI |
+| `/stranica/:slug` | `/p/[slug]` | Javno | `VERIFIKOVANO (mock)` | `F3-1` (`1f33f40`) + `F3-2` (`3645be1`) + `F3-3` (`7d76f85`): real HTTP `404`/`200`, svih 17 CMS widgeta sanitizirano, `error.tsx`, OG/Twitter/canonical (`test:f3-not-found`, `test:f3-cms` PASS); čeka `F5` staging E2E | NISKI |
 | `/aplikacija` | `/aplikacija` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/aplikacija/page.tsx`; `F-B-001` relativni `/api/backend` APK link + `canonical`/OG/Twitter (`test:f0-bff` PASS), fali browser E2E (`F5`) | NISKI |
 | `/prijava` | `/prijava` | Javno | `U TOKU` | `app/prijava/page.tsx`; `F-SEC-005` Open Redirect zatvoren (`F0-3`), `<h1>` + `htmlFor`/`id` (`F3-4`), `noindex`; ostaje role redirect za `Član` → `/moj-racun` (`F4-6`, `Q4`) | SREDNJI |
 | `/privatnost` | `/p/privatnost` (CMS) | Javno | `IMPLEMENTIRANO (neverifikovano)` | CMS sadržaj preko verifikovanog `/p/[slug]` renderera + `SafeCmsHtml`; fali browser E2E (`F5`) | NISKI |

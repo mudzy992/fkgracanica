@@ -123,13 +123,11 @@
 - **Ulazni kriterij:** `F3` završena.
 - **Izlazni kriterij:** Svih 6 uloga ima fail-closed server RBAC, namjenski dashboard iz [`04-ROLE-PERMISSION-MATRIX.md`](./04-ROLE-PERMISSION-MATRIX.md), 0 UI↔backend 403 nekonzistentnosti i pun admin paritet (Tiptap, `⌘K`, `NotificationBell`, `EmailLogPanel`).
 
-### `F4-0` — Fail-closed RBAC shell, navigacija po dozvolama, `⌘K` i `NotificationBell`
+### `F4-0` — Fail-closed RBAC shell, navigacija po dozvolama, `⌘K` i `NotificationBell` — `VERIFIKOVANO (mock)`
 - **Povezani nalazi:** `F-RBAC-002`, `F-PAR-005`
-- **Tačni fajlovi/moduli:** `frontend-next/src/app/admin/layout.tsx`, `src/lib/rbac/{permissions.ts,nav-config.ts,server-guard.ts}`, `src/components/admin/{AdminShell.tsx,CommandPalette.tsx,NotificationBell.tsx}`
-- **Kriterij prihvatanja:** Pad `/auth/me` blokira pristup (fail-closed); svaka `/admin/*` ruta provjerava dozvolu; `⌘K` i `NotificationBell` (polling 30s, `Q3`) filtrirani po ulogama; 0 horizontalnog overflowa na 375/768/1280px.
-- **Potrebni testovi:** Unit testovi za `can()` i `nav-config` za svih 6 uloga + fail-closed test.
-- **Mobile-safety provjera:** `NE`.
-- **Napor:** `M` | **Rollback:** `git revert <commit>`.
+- **Tačni fajlovi/moduli:** `frontend-next/lib/{rbac.ts,admin-route-permissions.ts,role-home.ts,auth.tsx,auth-sync.ts,api.ts}`, `frontend-next/app/admin/layout.tsx`, `frontend-next/components/admin/{AdminLayout.tsx,admin-nav.ts,NotificationBell.tsx,AdminCommandPalette.tsx}`, `frontend-next/test/{f4-rbac-matrix.test.mjs,f4-rbac-shell.integration.mjs}`.
+- **Dokaz:** `test:f4-rbac-matrix` (svih 6 uloga × 41 backend dozvola × sve admin rute & akcije direktno protiv `backend/src/rbac/rbac-seed.constants.ts` i `permissions.ts`, fail-closed na `null`/error/`Član`/unmapped, mid-session downgrade & `401`/`403` pravila, `Q3` 30s polling, `⌘K` filtriranje) + `test:f4-rbac` (6/6 live HTTP BFF provjera).
+- **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
 ### `F4-1` — Segment 1: Dashboard za `Administrator` (Command Center + RBAC UI)
 - **Povezani nalazi:** `F-RBAC-001`, `F-RBAC-006`

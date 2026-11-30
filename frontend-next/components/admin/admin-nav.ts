@@ -105,11 +105,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { to: '/admin/korisnici', label: 'Korisnici i role', perms: ['users.read', 'rbac.read'] },
       { to: '/admin/app-releases', label: 'Android izdanja', perms: ['app-releases.manage'] },
       { to: '/admin/audit', label: 'Audit', perms: ['audit.read'] },
-      { to: '/admin/notifications', label: 'Obavještenja', perms: ['dashboard.read'] },
     ],
   },
   {
     label: 'Račun',
-    items: [{ to: '/admin/profil', label: 'Moj profil', perms: [] }],
+    items: [
+      { to: '/admin/notifications', label: 'Obavještenja', perms: [] },
+      { to: '/admin/profil', label: 'Moj profil', perms: [] },
+    ],
   },
 ];

@@ -1,10 +1,16 @@
-export type AdminRouteRule = { path: string; permissions: string[] };
+export type AdminRouteRule = {
+  path: string;
+  permissions: string[];
+  /** When true, requires any staff permission (blocks 0-permission Član accounts). */
+  staffOnly?: boolean;
+  featureFlag?: 'premium';
+};
 
-// Client-side route guard rules mirror the backend permission checks. API
-// authorization remains authoritative; this map prevents protected screens
-// from briefly rendering for users whose role cannot access them.
-const ADMIN_ROUTE_RULES: AdminRouteRule[] = [
-  { path: '/admin', permissions: [] },
+// Client-side route guard rules mirror the backend PermissionsGuard decorators.
+// Backend API authorization remains authoritative; this fail-closed map prevents
+// unauthorized screens from rendering and guarantees unmapped /admin/* paths deny access.
+export const ADMIN_ROUTE_RULES: AdminRouteRule[] = [
+  { path: '/admin', permissions: [], staffOnly: true },
   { path: '/admin/stanje', permissions: ['dashboard.read'] },
   { path: '/admin/platform-status', permissions: ['dashboard.read'] },
   { path: '/admin/analitika', permissions: ['analytics.read'] },
@@ -23,38 +29,39 @@ const ADMIN_ROUTE_RULES: AdminRouteRule[] = [
   { path: '/admin/ulaznice-admin', permissions: ['ticketing.manage'] },
   { path: '/admin/scan', permissions: ['admissions.scan', 'ticketing.manage'] },
   { path: '/admin/audit', permissions: ['audit.read'] },
-  { path: '/admin/notifications', permissions: ['dashboard.read'] },
+  { path: '/admin/notifications', permissions: [], staffOnly: true },
   { path: '/admin/app-releases', permissions: ['app-releases.manage'] },
   { path: '/admin/postavke', permissions: ['settings.read'] },
   { path: '/admin/korisnici', permissions: ['users.read', 'rbac.read'] },
-  { path: '/admin/shop', permissions: ['shop.manage'] },
-  { path: '/admin/profil', permissions: [] },
+  { path: '/admin/shop', permissions: ['shop.manage'], featureFlag: 'premium' },
+  { path: '/admin/profil', permissions: [], staffOnly: true },
   { path: '/admin/klub', permissions: ['clubs.manage', 'players.manage'] },
   { path: '/admin/takmicenja', permissions: ['competitions.manage', 'matches.manage'] },
 ];
 
 export function getAdminRouteRule(pathname: string): AdminRouteRule | undefined {
-  const exact = ADMIN_ROUTE_RULES.find((rule) => rule.path === pathname);
+  const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  const exact = ADMIN_ROUTE_RULES.find((rule) => rule.path === normalized);
   if (exact) return exact;
-  if (pathname === '/admin/vijesti/novo' || /^\/admin\/vijesti\/[^/]+\/uredi$/.test(pathname)) {
+  if (normalized === '/admin/vijesti/novo' || /^\/admin\/vijesti\/[^/]+\/uredi$/.test(normalized)) {
     return { path: '/admin/vijesti/editor', permissions: ['news.manage'] };
   }
-  if (pathname === '/admin/galerija/novo' || /^\/admin\/galerija\/[^/]+\/uredi$/.test(pathname)) {
+  if (normalized === '/admin/galerija/novo' || /^\/admin\/galerija\/[^/]+\/uredi$/.test(normalized)) {
     return { path: '/admin/galerija/editor', permissions: ['gallery.manage'] };
   }
-  if (pathname.startsWith('/admin/cms/pages/')) {
+  if (/^\/admin\/cms\/pages\/[^/]+$/.test(normalized)) {
     return { path: '/admin/cms/pages/[id]', permissions: ['cms.manage'] };
   }
-  if (/^\/admin\/klub\/[^/]+$/.test(pathname)) {
+  if (/^\/admin\/klub\/[^/]+$/.test(normalized)) {
     return { path: '/admin/klub/[id]', permissions: ['clubs.manage', 'players.manage'] };
   }
-  if (/^\/admin\/sezone\/[^/]+(?:\/takmicenja\/[^/]+)?$/.test(pathname)) {
+  if (/^\/admin\/sezone\/[^/]+(?:\/takmicenja\/[^/]+)?$/.test(normalized)) {
     return { path: '/admin/sezone/[id]', permissions: ['competitions.manage', 'matches.manage'] };
   }
-  if (/^\/admin\/live\/[^/]+$/.test(pathname)) {
+  if (/^\/admin\/live\/[^/]+$/.test(normalized)) {
     return { path: '/admin/live/[id]', permissions: ['live.manage'] };
   }
-  if (/^\/admin\/matches\/[^/]+\/report$/.test(pathname)) {
+  if (/^\/admin\/matches\/[^/]+\/report$/.test(normalized)) {
     return { path: '/admin/matches/[id]/report', permissions: ['live.manage'] };
   }
   return undefined;

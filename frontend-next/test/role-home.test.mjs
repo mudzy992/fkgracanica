@@ -24,7 +24,7 @@ test('single-module roles get the first permitted dashboard area', () => {
   assert.equal(roleLanding(['shop.manage']), '/admin/shop');
 });
 
-test('member or authenticated user without staff capabilities gets profile', () => {
-  assert.equal(roleLanding([]), '/admin/profil');
-  assert.equal(roleLanding(['membership.read']), '/admin/profil');
+test('member or authenticated user without staff capabilities routes to /moj-racun (Q4)', () => {
+  assert.equal(roleLanding([]), '/moj-racun');
+  assert.equal(roleLanding(['membership.read']), '/moj-racun');
 });
