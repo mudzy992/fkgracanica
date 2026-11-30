@@ -1,8 +1,11 @@
-export function hasPermission(permissions: string[] | undefined, key: string): boolean {
+export function hasPermission(permissions: readonly string[] | undefined, key: string): boolean {
   return permissions?.includes(key) ?? false;
 }
 
-export function hasAnyPermission(permissions: string[] | undefined, keys: string[]): boolean {
+export function hasAnyPermission(
+  permissions: readonly string[] | undefined,
+  keys: readonly string[],
+): boolean {
   if (!permissions) return false;
   return keys.some((k) => permissions.includes(k));
 }

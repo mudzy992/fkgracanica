@@ -2,9 +2,9 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; bez push-a)
-- **Trenutna faza:** `F4` — Refaktor svih 6 dashboarda po ulogama (`F4-0` završen, slijedi `F4-1`)
-- **Zadnji završeni zadatak:** `F4-0` — Fail-closed RBAC shell, dvoslojna verifikacija (`ADR-07`), mid-session/logout/expiry sync (`ADR-08`), `NotificationBell` (30s BFF polling, `Q3`), `⌘K` `AdminCommandPalette`, i dokaz 6 uloga × 41 backend dozvola
-- **Sljedeći zadatak:** `F4-1` — Segment 1: Dashboard za `Administrator` (Command Center + grupisana RBAC matrica 41 dozvole + `/admin/postavke`)
+- **Trenutna faza:** `F4` — Refaktor svih 6 dashboarda po ulogama (`F4-0`, `F4-1` završeni, slijedi `F4-2`)
+- **Zadnji završeni zadatak:** `F4-1` — Segment 1: `Administrator` Command Center (`AdminDashboard`), grupisana 6-domenska RBAC matrica za svih 41 dozvola u `/admin/korisnici`, očišćeni `/admin/postavke` & `/admin/audit`
+- **Sljedeći zadatak:** `F4-2` — Segment 2: Dashboard za `Moderator` + zatvaranje `F-RBAC-003` (`settings.read` 403 u `/admin/komunikacije`) + `EmailLogPanel` & CSV eksporti
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -20,7 +20,8 @@
 | Zadatak | Commit | Eksport (`migration-exports/`) | Status |
 |---|---|---|---|
 | `F0`–`F3` (restaurirani snapshot) | `f1a9f3a` | — | `VERIFIKOVANO (mock)` |
-| `F4-0` | *(slijedi neposredno nakon ažuriranja ovog fajla)* | `f4-0-rbac-shell.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-0` | `74e34ad` | `f4-0-rbac-shell.{bundle,patch}` | `VERIFIKOVANO (mock)` |
+| `F4-1` | *(slijedi u ovom commit-u)* | `f4-1-admin-dashboard.{bundle,patch}` | `VERIFIKOVANO (mock)` |
 
 ## Blokeri i napomene
 

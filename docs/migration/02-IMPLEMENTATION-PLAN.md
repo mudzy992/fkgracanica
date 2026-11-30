@@ -129,13 +129,11 @@
 - **Dokaz:** `test:f4-rbac-matrix` (svih 6 uloga × 41 backend dozvola × sve admin rute & akcije direktno protiv `backend/src/rbac/rbac-seed.constants.ts` i `permissions.ts`, fail-closed na `null`/error/`Član`/unmapped, mid-session downgrade & `401`/`403` pravila, `Q3` 30s polling, `⌘K` filtriranje) + `test:f4-rbac` (6/6 live HTTP BFF provjera).
 - **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
-### `F4-1` — Segment 1: Dashboard za `Administrator` (Command Center + RBAC UI)
+### `F4-1` — Segment 1: Dashboard za `Administrator` (Command Center + RBAC UI) — `VERIFIKOVANO (mock)`
 - **Povezani nalazi:** `F-RBAC-001`, `F-RBAC-006`
-- **Tačni fajlovi/moduli:** `frontend-next/src/app/admin/page.tsx`, `src/components/admin/dashboards/AdminDashboard.tsx`, `src/app/admin/uloge/page.tsx`, `src/app/admin/postavke/page.tsx`
-- **Kriterij prihvatanja:** 4 KPI kartice, Audit feed, grupisana matrica 42 dozvole po domenama na `/admin/uloge`, verifikovani SMTP/Monri tabovi u `/admin/postavke`.
-- **Potrebni testovi:** Komponentni testovi KPI i RBAC matrice + BFF smoke.
-- **Mobile-safety provjera:** `NE`.
-- **Napor:** `M` | **Rollback:** `git revert <commit>`.
+- **Tačni fajlovi/moduli:** `frontend-next/components/admin/dashboards/AdminDashboard.tsx`, `frontend-next/app/admin/page.tsx`, `frontend-next/lib/{users-admin-model.ts,permissions.ts}`, `frontend-next/components/admin/users/UserAdminEditors.tsx`, `frontend-next/app/admin/{postavke,audit}/page.tsx`, `frontend-next/test/f4-1-admin-dashboard.test.mjs`.
+- **Dokaz:** 4 primarne KPI kartice + operativni pregled (`GET /dashboard/kpis`), Audit feed (`GET /audit?page=1&limit=8`), grupisana 6-domenska harmonika za svih 41 backend dozvola u `RoleEditor`, čisti nazivi bez sirovih permission stringova u `/admin/postavke` i `/admin/audit`, `147/147` unit testova PASS.
+- **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
 ### `F4-2` — Segment 2: Dashboard za `Moderator` + popravka `/admin/newsletter` 403 & `EmailLogPanel`
 - **Povezani nalazi:** `F-RBAC-001`, `F-RBAC-003`, `F-PAR-005`

@@ -28,7 +28,7 @@ export default function AuditAdminPage(){
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="font-display text-2xl font-bold">Audit</h1><p className="mt-1 text-sm text-text-muted">Log aktivnosti · audit.read</p></div>
+        <div><h1 className="font-display text-2xl font-bold">Audit</h1><p className="mt-1 text-sm text-text-muted">Evidencija sigurnosnih i administrativnih aktivnosti</p></div>
         {lastUpdated&&<div className="flex items-center gap-3 text-xs text-text-muted"><span>Ažurirano u {lastUpdated}</span><Button variant="outline" size="sm" onClick={()=>void refetch()} disabled={!!isFetching}>{isFetching?'Učitavanje…':'Osvježi'}</Button></div>}
       </div>
       <Card className="p-4">

@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { getAuthHeader } from '../../../lib/api';
 import { getApiUrl } from '../../../lib/media';
+import { groupPermissionsByDomain } from '../../../lib/users-admin-model';
 
 export type UserRole = { role: { id: string; name: string } };
 export type AdminUser = {
@@ -252,6 +254,21 @@ export function RoleEditor({
   const [selected, setSelected] = useState(
     () => role.permissions?.map(({ permission }) => permission.key) ?? [],
   );
+  const [filter, setFilter] = useState('');
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  const grouped = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    const filtered = q
+      ? permissions.filter(
+          (p) =>
+            p.key.toLowerCase().includes(q) ||
+            (p.description ?? '').toLowerCase().includes(q),
+        )
+      : permissions;
+    return groupPermissionsByDomain(filtered);
+  }, [filter, permissions]);
+
   const mutation = useMutation({
     mutationFn: () =>
       request(`/rbac/roles/${role.id}/permissions`, {
@@ -263,41 +280,115 @@ export function RoleEditor({
       onClose();
     },
   });
+
+  function toggleGroup(keys: string[], selectAll: boolean) {
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const k of keys) {
+        if (selectAll) next.add(k);
+        else next.delete(k);
+      }
+      return [...next];
+    });
+  }
+
   return (
     <Modal title={`Dozvole: ${role.name}`} onClose={onClose}>
-      <p className="mb-4 text-sm text-text-muted">
-        Odaberite koje funkcije ova uloga može koristiti. Promjena dozvola utiče na sve korisnike s
-        ovom ulogom.
+      <p className="mb-3 text-sm text-text-muted">
+        Odaberite dozvole po domenama ({selected.length} / {permissions.length} aktivno). Promjena
+        utiče na sve korisnike s ovom ulogom odmah na sljedećem zahtjevu.
       </p>
-      <div className="max-h-[55dvh] space-y-2 overflow-y-auto">
-        {permissions.map((permission) => (
-          <label
-            key={permission.key}
-            className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] p-3"
-          >
-            <span>
-              <span className="block text-sm font-medium">
-                {permission.description || permission.key}
-              </span>
-              <span className="mt-0.5 block font-mono text-xs text-text-muted">
-                {permission.key}
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              aria-label={permission.key}
-              checked={selected.includes(permission.key)}
-              onChange={() =>
-                setSelected((current) =>
-                  current.includes(permission.key)
-                    ? current.filter((key) => key !== permission.key)
-                    : [...current, permission.key],
-                )
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-          </label>
-        ))}
+      <input
+        type="search"
+        value={filter}
+        onChange={(event) => setFilter(event.target.value)}
+        placeholder="Filtriraj dozvole po nazivu ili opisu…"
+        aria-label="Filtriraj dozvole"
+        className="mb-3 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3 text-sm text-text outline-none focus:border-primary"
+      />
+      <div className="max-h-[52dvh] space-y-2.5 overflow-y-auto pr-1">
+        {grouped.length === 0 ? (
+          <p className="py-6 text-center text-sm text-text-muted">
+            Nijedna dozvola ne odgovara pretrazi.
+          </p>
+        ) : (
+          grouped.map((group) => {
+            const keys = group.permissions.map((p) => p.key);
+            const activeInGroup = keys.filter((k) => selected.includes(k)).length;
+            const allSelected = activeInGroup === keys.length;
+            const isCollapsed = !!collapsed[group.id] && !filter.trim();
+
+            return (
+              <section
+                key={group.id}
+                className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-surface/50"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-deep/70 px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCollapsed((prev) => ({ ...prev, [group.id]: !prev[group.id] }))
+                    }
+                    aria-expanded={!isCollapsed}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  >
+                    {isCollapsed ? (
+                      <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+                    )}
+                    <span className="truncate text-sm font-semibold text-text">
+                      {group.label}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-primary-light">
+                      {activeInGroup}/{keys.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(keys, !allSelected)}
+                    className="text-xs font-medium text-primary-light hover:underline"
+                  >
+                    {allSelected ? 'Ukloni grupu' : 'Označi grupu'}
+                  </button>
+                </div>
+
+                {!isCollapsed ? (
+                  <div className="divide-y divide-[var(--border-subtle)] px-3">
+                    {group.permissions.map((permission) => (
+                      <label
+                        key={permission.key}
+                        className="flex cursor-pointer items-center justify-between gap-3 py-2.5"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium text-text">
+                            {permission.description || permission.key}
+                          </span>
+                          <span className="mt-0.5 block font-mono text-[11px] text-text-muted">
+                            {permission.key}
+                          </span>
+                        </span>
+                        <input
+                          type="checkbox"
+                          aria-label={permission.key}
+                          checked={selected.includes(permission.key)}
+                          onChange={() =>
+                            setSelected((current) =>
+                              current.includes(permission.key)
+                                ? current.filter((key) => key !== permission.key)
+                                : [...current, permission.key],
+                            )
+                          }
+                          className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+              </section>
+            );
+          })
+        )}
       </div>
       {mutation.error ? (
         <p role="alert" className="mt-3 text-sm text-danger">

@@ -163,7 +163,7 @@ export default function SettingsAdminPage() {
 
   return <div className="mx-auto max-w-5xl space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div><h1 className="font-display text-2xl font-bold">Postavke</h1><p className="mt-1 text-sm text-text-muted">Konfiguracija javnog portala i privatnih sistemskih postavki · settings.read</p></div>
+      <div><h1 className="font-display text-2xl font-bold">Postavke</h1><p className="mt-1 text-sm text-text-muted">Konfiguracija javnog portala, SMTP servisa i privatnih sistemskih postavki.</p></div>
       <div className="flex gap-2" aria-label="Opseg postavki">
         {(['public', 'private'] as const).map((value) => <Button key={value} size="sm" variant={scope === value ? 'default' : 'outline'} onClick={() => switchScope(value)}>{value === 'public' ? 'Javne' : 'Privatne'}</Button>)}
       </div>
@@ -196,6 +196,6 @@ export default function SettingsAdminPage() {
         {canUpdate && Object.keys(draft).length > 0 ? <div className="flex justify-end gap-2"><Button variant="outline" size="sm" onClick={() => { setDraft({}); setValidationError(''); setSaveSuccess(false); mutation.reset(); }}>Odbaci</Button><Button size="sm" onClick={save} disabled={mutation.isPending}>{mutation.isPending ? 'Spremanje…' : 'Sačuvaj promjene'}</Button></div> : null}
       </div> : null}
     </Card>
-    {!canUpdate ? <p className="text-xs text-text-muted">Pregled je samo za čitanje. Za izmjene je potrebna dozvola settings.update.</p> : null}
+      {!canUpdate ? <p className="text-xs text-text-muted">Pregled je u načinu samo za čitanje (vaša uloga nema pravo izmjene postavki).</p> : null}
   </div>;
 }
