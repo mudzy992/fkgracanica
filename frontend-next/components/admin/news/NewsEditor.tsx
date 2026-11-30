@@ -16,6 +16,7 @@ import {
   type NewsFormState,
   type NewsRecord,
 } from '../../../lib/news-admin-model';
+import { sanitizeNewsHtml } from '../../../lib/news-rich-html';
 import {
   api,
   CoverPicker,
@@ -71,7 +72,8 @@ export function NewsEditor({ newsId }: { newsId: string | null }) {
   }, [newsQuery.data]);
   const mutation = useMutation({
     mutationFn: () => {
-      const body = newsBodyFromForm(form, newsQuery.data?.videoUrl);
+      const sanitizedForm = { ...form, content: sanitizeNewsHtml(form.content) };
+      const body = newsBodyFromForm(sanitizedForm, newsQuery.data?.videoUrl);
       return newsId
         ? api<NewsRecord>(`/news/${newsId}`, { method: 'PATCH', body: JSON.stringify(body) })
         : api<NewsRecord>('/news', { method: 'POST', body: JSON.stringify(body) });
@@ -102,7 +104,7 @@ export function NewsEditor({ newsId }: { newsId: string | null }) {
     event.preventDefault();
     setFormError('');
     if (!canManage) {
-      setFormError('Za kreiranje i uređivanje potrebna je dozvola news.manage.');
+      setFormError('Vaša uloga nema pravo kreiranja i uređivanja vijesti.');
       return;
     }
     if (form.title.trim().length < 3) {
@@ -128,7 +130,7 @@ export function NewsEditor({ newsId }: { newsId: string | null }) {
       <Card className="p-8 text-center">
         <h1 className="font-display text-xl font-bold">Nije dozvoljeno uređivanje</h1>
         <p className="mt-2 text-sm text-text-muted">
-          Kreiranje i uređivanje vijesti zahtijeva news.manage.
+          Vaša uloga nema pravo kreiranja ili uređivanja vijesti.
         </p>
         <Button className="mt-4" variant="outline" onClick={back}>
           Nazad na vijesti

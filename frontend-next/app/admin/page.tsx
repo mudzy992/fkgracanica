@@ -7,6 +7,7 @@ import { resolveAdminRoleProfile } from '../../lib/rbac';
 import { roleLanding } from '../../lib/role-home';
 import { AdminDashboard } from '../../components/admin/dashboards/AdminDashboard';
 import { ModeratorDashboard } from '../../components/admin/dashboards/ModeratorDashboard';
+import { WriterDashboard } from '../../components/admin/dashboards/WriterDashboard';
 import { Skeleton } from '../../components/ui/skeleton';
 
 function RoleLandingRedirect({ destination }: { destination: string }) {
@@ -35,6 +36,10 @@ export default function DashboardPage() {
 
   if (profile === 'Moderator') {
     return <ModeratorDashboard email={user.email} permissions={permissions} />;
+  }
+
+  if (profile === 'Writer') {
+    return <WriterDashboard userId={user.id} email={user.email} permissions={permissions} />;
   }
 
   return <RoleLandingRedirect destination={roleLanding(permissions)} />;

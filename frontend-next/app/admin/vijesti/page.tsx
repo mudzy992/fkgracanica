@@ -134,7 +134,7 @@ export default function VijestiAdminPage() {
       <Card className="p-8 text-center">
         <h1 className="font-display text-xl font-bold">Pristup nije dozvoljen</h1>
         <p className="mt-2 text-sm text-text-muted">
-          Za pregled vijesti potrebna je news.manage, news.submit ili news.approve.
+          Vaša uloga nema pravo pregleda ili uređivanja vijesti.
         </p>
       </Card>
     );

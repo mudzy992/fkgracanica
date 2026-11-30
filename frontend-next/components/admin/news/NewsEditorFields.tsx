@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../components/ui/button';
 import { getAuthHeader } from '../../../lib/api';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
+import { TiptapNewsEditor } from './TiptapNewsEditor';
 
 export type Category = { id: string; name: string; slug: string };
 export type Gallery = { id: string; title: string };
@@ -177,227 +178,12 @@ export function RichContentEditor({
   onChange: (html: string) => void;
   canBrowseMedia: boolean;
 }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const [mediaOpen, setMediaOpen] = useState(false);
-  const [mediaSearch, setMediaSearch] = useState('');
-  const [insertError, setInsertError] = useState('');
-  const assetsQuery = useQuery({
-    queryKey: ['news-editor', 'body-assets', mediaSearch],
-    enabled: mediaOpen && canBrowseMedia,
-    queryFn: async (): Promise<Asset[]> => {
-      const query = new URLSearchParams({ page: '1', limit: '48' });
-      if (mediaSearch.trim()) query.set('search', mediaSearch.trim());
-      const response = await fetch(`${getApiUrl()}/media/assets?${query}`, {
-        headers: getAuthHeader(),
-        cache: 'no-store',
-      });
-      if (!response.ok) throw new Error('Medijska biblioteka zahtijeva media.read.');
-      const data = await response.json();
-      return Array.isArray(data) ? data : (data.data ?? data.items ?? []);
-    },
-  });
-  const insertHtml = (html: string) => {
-    const input = ref.current;
-    if (!input) return;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    onChange(`${value.slice(0, start)}${html}${value.slice(end)}`);
-    requestAnimationFrame(() => {
-      input.focus();
-      input.setSelectionRange(start + html.length, start + html.length);
-    });
-  };
-  const wrapSelection = (tag: string) => {
-    const input = ref.current;
-    if (!input) return;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    const selected = value.slice(start, end) || 'tekst';
-    const insert = `<${tag}>${selected}</${tag}>`;
-    onChange(`${value.slice(0, start)}${insert}${value.slice(end)}`);
-    requestAnimationFrame(() => {
-      input.focus();
-      input.setSelectionRange(start + tag.length + 2, start + tag.length + 2 + selected.length);
-    });
-  };
-  const makeList = (tag: 'ul' | 'ol') => {
-    const input = ref.current;
-    if (!input) return;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    const lines = (value.slice(start, end) || 'Stavka')
-      .split('\n')
-      .map((line) => `<li>${line}</li>`)
-      .join('');
-    insertHtml(`<${tag}>${lines}</${tag}>`);
-  };
-  const insertImage = (path: string, alt: string) => {
-    const src = mediaUrl(path) ?? path;
-    try {
-      const parsed = new URL(src, window.location.origin);
-      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('unsafe scheme');
-    } catch {
-      setInsertError('Unesite ispravan URL slike.');
-      return;
-    }
-    insertHtml(
-      `<img src="${src.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}" alt="${alt.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}" />`,
-    );
-    setMediaOpen(false);
-  };
-  const insertLink = () => {
-    const url = window.prompt('URL linka:', 'https://');
-    if (!url?.trim()) return;
-    let parsed: URL;
-    try {
-      parsed = new URL(url.trim());
-    } catch {
-      setInsertError('Unesite ispravan URL linka.');
-      return;
-    }
-    if (!['https:', 'http:', 'mailto:'].includes(parsed.protocol)) {
-      setInsertError('Dozvoljeni su samo http, https ili mailto linkovi.');
-      return;
-    }
-    const input = ref.current;
-    const selected = input ? value.slice(input.selectionStart, input.selectionEnd) : '';
-    setInsertError('');
-    insertHtml(
-      `<a href="${url.trim().replaceAll('&', '&amp;').replaceAll('"', '&quot;')}">${selected || 'link'}</a>`,
-    );
-  };
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
-      <div
-        className="flex flex-wrap gap-1 border-b border-[var(--border-subtle)] bg-surface/50 p-2"
-        aria-label="Alati za formatiranje"
-      >
-        <Button type="button" size="sm" variant="outline" onClick={() => wrapSelection('strong')}>
-          <strong>B</strong>
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => wrapSelection('em')}>
-          <em>I</em>
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => wrapSelection('u')}>
-          U
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => wrapSelection('h2')}>
-          H2
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => wrapSelection('h3')}>
-          H3
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => makeList('ul')}>
-          • Lista
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => makeList('ol')}>
-          1. Lista
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => wrapSelection('blockquote')}
-        >
-          Citat
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={insertLink}>
-          Link
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => setMediaOpen(true)}>
-          Slika
-        </Button>
-      </div>
-      {insertError ? (
-        <p role="alert" className="px-3 py-2 text-sm text-danger">
-          {insertError}
-        </p>
-      ) : null}
-      <textarea
-        ref={ref}
-        required
-        minLength={10}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        rows={18}
-        aria-label="Sadržaj vijesti"
-        className="w-full resize-y bg-background p-4 font-mono text-sm leading-relaxed outline-none"
-        placeholder="Napišite vijest. Označite tekst pa koristite alate za formatiranje i umetanje medija."
-      />
-      {mediaOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="news-body-media-title"
-            className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-background"
-          >
-            <header className="flex items-center justify-between border-b border-[var(--border-subtle)] p-4">
-              <h2 id="news-body-media-title" className="font-semibold">
-                Umetni sliku u sadržaj
-              </h2>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setMediaOpen(false)}>
-                Zatvori
-              </Button>
-            </header>
-            <div className="space-y-3 overflow-y-auto p-4">
-              <div className="flex gap-2">
-                <input
-                  type="search"
-                  aria-label="Pretraži medije za sadržaj"
-                  value={mediaSearch}
-                  onChange={(event) => setMediaSearch(event.target.value)}
-                  placeholder="Pretraži medije…"
-                  className="min-h-10 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-surface-deep px-3"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    const url = window.prompt('URL slike:', 'https://');
-                    if (url?.trim()) insertImage(url.trim(), '');
-                  }}
-                >
-                  URL slike
-                </Button>
-              </div>
-              {!canBrowseMedia ? (
-                <p className="text-sm text-text-muted">
-                  Za pregled biblioteke potrebna je media.read. Možete umetnuti URL slike.
-                </p>
-              ) : null}
-              {assetsQuery.isError ? (
-                <p role="alert" className="text-sm text-danger">
-                  {assetsQuery.error.message}
-                </p>
-              ) : null}
-              {assetsQuery.isLoading ? (
-                <p className="text-sm text-text-muted">Učitavanje…</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {(assetsQuery.data ?? []).map((asset) => (
-                    <button
-                      key={asset.id}
-                      type="button"
-                      onClick={() => insertImage(asset.originalPath, asset.filename)}
-                      className="overflow-hidden rounded-xl border border-[var(--border-subtle)] text-left hover:border-primary"
-                    >
-                      <img
-                        src={mediaUrl(asset.thumbPath ?? asset.originalPath, 'thumb')}
-                        alt={asset.filename}
-                        className="aspect-square w-full object-cover"
-                      />
-                      <span className="block truncate p-2 text-xs">{asset.filename}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
-      ) : null}
-    </div>
+    <TiptapNewsEditor
+      value={value}
+      onChange={onChange}
+      canBrowseMedia={canBrowseMedia}
+    />
   );
 }
 

@@ -141,13 +141,11 @@
 - **Dokaz:** Moderator bez `settings.read` uspješno otvara urednički centar, pregledava i šalje newsletter kampanje i eksportuje CSV uz **0 HTTP 403** i **0 poziva na `/settings/private` i `/email-log`** (`test:f4-2` 4/4 PASS + `149/149` unit testova PASS); `EmailLogPanel` montiran isključivo za uloge sa `settings.read`.
 - **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
-### `F4-3` — Segment 3: Dashboard za `Writer` + Tiptap WYSIWYG i Media Picker
+### `F4-3` — Segment 3: Dashboard za `Writer` + Mobile-Safe Tiptap WYSIWYG i Media Picker — `VERIFIKOVANO (mock)`
 - **Povezani nalazi:** `F-RBAC-001`, `F-PAR-004`, `F-PAR-005`
-- **Tačni fajlovi/moduli:** `frontend-next/src/components/admin/dashboards/WriterDashboard.tsx`, `src/components/editor/RichTextEditor.tsx`, `src/app/admin/vijesti/{nova,[id]}/page.tsx`, `src/app/admin/galerija/*`
-- **Kriterij prihvatanja:** Writer vidi samo redakcijske stavke, bez dugmadi *Objavi*/*Obriši* (`news.publish/delete`); Tiptap editor (`ADR-06`) i media picker/drag&drop upload rade na vijestima i CMS stranicama.
-- **Potrebni testovi:** Test sakrivenih akcija bez `news.publish` + Tiptap HTML sanitizacija test.
-- **Mobile-safety provjera:** `DA` — provjeriti da HTML iz Tiptapa ostaje čitljiv u mobilnom news rendereru (čisti standardni tagovi bez custom atributa).
-- **Napor:** `L` | **Rollback:** `git revert <commit>`.
+- **Tačni fajlovi/moduli:** `frontend-next/components/admin/dashboards/WriterDashboard.tsx`, `frontend-next/components/admin/news/{TiptapNewsEditor.tsx,NewsEditorFields.tsx,NewsEditor.tsx}`, `frontend-next/lib/news-rich-html.ts`, `frontend-next/app/admin/{page.tsx,vijesti/page.tsx}`, `frontend-next/package.json`, `frontend-next/test/f4-3-writer-tiptap.test.mjs`, `docs/migration/05-API-CONTRACT-INVENTORY.md` (§7).
+- **Dokaz:** Revizija formata vijesti (`News.content`) dokumentovana za backend/Vite/Next/mobile u `05-API-CONTRACT-INVENTORY.md` §7; `@tiptap/*@3.35.0` ograničen na mobilno-kompatibilni podskup (`p`, `br`, `h2`, `h3`, `strong`, `em`, `u`, `s`, `ul`/`ol`/`li`, `blockquote`, `a`, `img`, `div[data-youtube-video]>iframe` normalizovan isključivo kroz `toSafeVideoEmbedUrl()` sa `youtube-nocookie.com` + `sandbox`); round-trip i stvarni `mobile/src/lib/html-text.ts` (`htmlToParagraphs`) + XSS/table/form test (`152/152` PASS); `WriterDashboard` bez akcija objave/odobravanja.
+- **Mobile-safety provjera:** `git diff --stat 270cc85 -- backend/ mobile/ frontend/` = prazno.
 
 ### `F4-4` — Segment 4: Dashboard za `Komentator` (Matchday Live Desk & Live Konzola)
 - **Povezani nalazi:** `F-RBAC-001`, `F-PAR-003`

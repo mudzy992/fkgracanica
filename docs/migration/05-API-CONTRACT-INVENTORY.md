@@ -103,3 +103,22 @@ Da nijedna buduća izmjena u `backend/` ne bi mogla nenamjerno prekršiti mobiln
 | `GET /news/published` | `NewsController.findPublished`: HTTP `200`, vraća `News[]` (čisti niz, uključuje `relatedMatches: [{ matchId, match }]`, `category`, `tags`, `gallery`, `author`) | Filtrira po `relatedMatches` | `getRelatedNews` + `filterRelatedNewsForMatch` očekuju identičan `News[]` niz | **BEZ RAZLIKE** — potpuno usklađeno. |
 | Socket.IO `match:comment` (i `match:event`) | `LiveService.addComment` → `prisma.liveComment.create`: emituje `{ id, matchId, userId, message, minute, createdAt }` u sobu `match:<id>` | Prima komentar sa `matchId` | Prije `F3-0`: `applyLiveRealtimeUpdate` nije odbacivao tuđi `matchId` na `match:event` i `match:comment`! | **POPRAVLJENO u Next (`lib/live-realtime.ts`)** sa RED→GREEN testom (`test/live-realtime.test.mjs`): tuđi `matchId` se striktno ignoriše na `match:event` i `match:comment`. |
 
+---
+
+## 7. Ugovor formata vijesti (`News.content` — `F4-3` MOBILE-CRITICAL revizija)
+
+Verifikovano direktno u kodu prije implementacije Tiptap WYSIWYG editora:
+
+| Sloj | Tačni fajlovi | Format / ponašanje | Kompatibilnost & ograničenja |
+|---|---|---|---|
+| **Backend storage** | `backend/src/news/news.service.ts`, `news-relations.util.ts`, `prisma/schema.prisma` | Čuva `News.content` doslovno kao HTML string (`String` u PostgreSQL). Backend ne mijenja HTML; zasebno validira `videoUrl` putem `news-video.util.ts`. | **ZAMRZNUTO** — Next editor mora slati isključivo čist, sanitizovan HTML u `content`. |
+| **Vite proizvođač** | `frontend/src/components/admin/RichTextEditor.tsx`, `rich-text-extensions.ts`, `secure-youtube.ts` | `@tiptap/react@3.35.0` sa `StarterKit` (`heading: [2, 3]`), `Underline`, `Link` (`rel="noopener noreferrer"`), `Image` i `SecureYoutube` (`<div data-youtube-video=""><iframe src="https://www.youtube.com/embed/..."></iframe></div>`). | Referentni format za postojeće vijesti u bazi. |
+| **Next javni potrošač** | `frontend-next/app/vijesti/[slug]/page.tsx`, `lib/parse-safe-cms-html.ts`, `lib/safe-cms-html.tsx` | Allowlist parser (`SafeCmsHtml`): renderuje `p`, `br`, `h2`–`h4`, `strong`/`b`, `em`/`i`, `u`, `s`, `ul`, `ol`, `li`, `blockquote`, `a` (http/https/mailto/relativni), `img` (sigurni `mediaUrl`), `div[data-youtube-video]` i `iframe` **isključivo kroz `toSafeVideoEmbedUrl()`** (HTTPS YouTube/Vimeo + strogi `sandbox`). | Svaki nepodržani tag (`<script>`, `<style>`, `<table>`, `<form>`, `on*`, `style=`, nepouzdani `<iframe>`) biva uklonjen. |
+| **Mobilni potrošač** | `mobile/app/news/[slug].tsx`, `mobile/src/components/news/NewsHtmlBody.tsx`, `mobile/src/lib/html-text.ts` | `htmlToParagraphs(html)` zove `stripHtml(html)`: pretvara `<br>` i `</p>` u `\n`, uklanja `<p ...>` i sve preostale `<...>` tagove, dekodira osnovne HTML entitete (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;`, numeričke) i prikazuje svaki pasus u `<Text>`. | **KOMPATIBILNO:** Standardni HTML podskup (`<p>`, `<h2>`, `<h3>`, `<strong>`, `<em>`, `<u>`, `<s>`, `<ul>`/`<ol>`/`<li>`, `<blockquote>`, `<a>`, `<img>`, `<div data-youtube-video><iframe></div>`, `<br>`) ostaje 100% čitljiv u mobilnoj aplikaciji bez curenja tagova ili JSON-a. |
+
+**Obavezni sigurnosni i round-trip podskup za Next Tiptap (`frontend-next/lib/news-rich-html.ts`):**
+- Dozvoljeni tagovi: `p`, `br`, `h2`, `h3`, `strong`, `b`, `em`, `i`, `u`, `s`, `ul`, `ol`, `li`, `blockquote`, `a`, `img`, `div` (samo `data-youtube-video`), `iframe` (samo HTTPS YouTube/Vimeo normalizovan kroz `toSafeVideoEmbedUrl()` sa `sandbox="allow-scripts allow-same-origin allow-presentation"`).
+- Zabranjeni čvorovi/markovi (isključeni u Tiptap `StarterKit` + očišćeni u `sanitizeNewsHtml()`): `codeBlock`, `code`, `horizontalRule`, `table`, `form`, `input`, `script`, `style`, `svg`, `object`, `embed`, `style="..."`, svi `on*` atributi, `javascript:`/`data:` URL-ovi.
+- Verifikacija: `frontend-next/test/f4-3-writer-tiptap.test.mjs` provjerava round-trip na realističnoj vijesti i prolaz kroz stvarni `mobile/src/lib/html-text.ts` (`htmlToParagraphs`).
+
+
