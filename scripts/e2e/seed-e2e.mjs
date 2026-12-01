@@ -277,14 +277,14 @@ async function main() {
     const freshMember = usersByEmail.get('clan-novi@e2e.fkgracanica.test');
     await prisma.membership.deleteMany({ where: { userId: freshMember.id } });
 
-    // Upsert deterministic PAID ticket with known QR code (reset status to PAID for Redar scan repeatability)
+    // Reset to the actual Prisma paid TicketStatus accepted by the admission scanner.
     const existingTicket = await prisma.ticket.findUnique({
       where: { qrCode: E2E_TICKET_QR },
     });
     if (existingTicket) {
       await prisma.ticket.update({
         where: { id: existingTicket.id },
-        data: { status: 'PAID', matchId: scheduledMatch.id },
+        data: { status: 'PAID_AT_BOX_OFFICE', matchId: scheduledMatch.id },
       });
     } else {
       const order = await prisma.ticketOrder.create({
@@ -299,7 +299,7 @@ async function main() {
                 category: 'Zapadna tribina',
                 price: 10,
                 qrCode: E2E_TICKET_QR,
-                status: 'PAID',
+                status: 'PAID_AT_BOX_OFFICE',
               },
             ],
           },
