@@ -143,8 +143,8 @@ async function main() {
       {
         key: 'ticketing.categories',
         value: JSON.stringify([
-          { id: 'cat-zapad', name: 'Zapadna tribina', price: 10, capacity: 1500 },
-          { id: 'cat-vip', name: 'VIP loža', price: 25, capacity: 200 },
+          { id: 'cat-zapad', label: 'Zapadna tribina', price: 10, isActive: true },
+          { id: 'cat-vip', label: 'VIP loža', price: 25, isActive: true },
         ]),
         scope: 'PUBLIC',
         type: 'JSON',
