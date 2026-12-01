@@ -33,6 +33,6 @@
 
 ## Blokeri i napomene
 
-- **`F6-0` u toku:** ranije navedeni E2E artefakti nisu dostupni u workspaceu. Docker nije dostupan u ovom sandboxu; korisnik je zahtijevao izolovani GitHub Actions runner i odobrio uski izuzetak za `.github/workflows/next-e2e.yml`. Workflow je pripremljen; stvarni run i rezultati tek slijede.
+- **`F6-0` u toku:** korisnik je odobrio izolovani GitHub Actions runner i uski izuzetak za `.github/workflows/next-e2e.yml`. Prvi [run 46592687853](https://github.com/mudzy992/fkgracanica/actions/runs/46592687853) pao je pri setupu prije Playwrighta; uzrok je zasad nejasan jer sandbox ne može preuzeti log/artefakt s blob hosta. Dodane su dijagnostičke anotacije za idući run; vidi `E2E-TRIAGE.md`.
 - `/mnt/user-data/outputs/` nije writable u ovom sandboxu (`Permission denied`); svi verifikovani `.bundle` i `.patch` artefakti nalaze se u `migration-exports/`.
 - Sve provjere koje zahtijevaju pravi staging backend, PostgreSQL, Monri sandbox, HTTPS fizičku kameru i headless Chromium objedinjene su u [`docs/migration/STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md).

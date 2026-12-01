@@ -44,9 +44,14 @@ jobs:
         working-directory: frontend-next
         run: npx playwright install --with-deps chromium
       - name: Build, start and seed isolated E2E stack
-        run: ./scripts/e2e/up.sh
+        run: |
+          mkdir -p e2e-artifacts
+          set -o pipefail
+          ./scripts/e2e/up.sh 2>&1 | tee e2e-artifacts/setup.log
       - name: Run full Playwright suite
-        run: ./scripts/e2e/run.sh
+        run: |
+          set -o pipefail
+          ./scripts/e2e/run.sh 2>&1 | tee e2e-artifacts/playwright.log
       - name: Collect isolated stack diagnostics
         if: always()
         run: |
@@ -54,6 +59,11 @@ jobs:
           docker compose -f docker-compose.e2e.yml ps -a > e2e-artifacts/compose-ps.txt 2>&1 || true
           docker compose -f docker-compose.e2e.yml logs --no-color > e2e-artifacts/compose.log 2>&1 || true
           printf 'commit=%s\nrun=%s\nattempt=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > e2e-artifacts/run.txt
+      # This sandbox cannot fetch the Actions blob-store logs. Publish bounded,
+      # synthetic-data diagnostics as check annotations as well as artifacts.
+      - name: Publish diagnostic annotations
+        if: always()
+        run: node scripts/e2e/gha-annotations.mjs
       - name: Upload Playwright reports, traces and stack logs
         if: always()
         uses: actions/upload-artifact@v4
