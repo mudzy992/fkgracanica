@@ -33,6 +33,6 @@
 
 ## Blokeri i napomene
 
-- **`F6-0` u toku:** izolovani GitHub Actions runner je aktivan uz odobreni uski izuzetak za `.github/workflows/next-e2e.yml`. Greška `PAID` u seedu popravljena je i stvarno ponovljena: [run 46594164537](https://github.com/mudzy992/fkgracanica/actions/runs/46594164537) uspješno je podigao stack i seed, zatim Playwright prijavljuje **9 passed, 29 failed, 1 flaky**. JSON/HTML/traceovi su uploadovani, ali blob host nije dostupan sandboxu; oporavak JSON-a kroz check anotacije je u toku. Pojedinačna trijaža i matrica čekaju potpuni JSON; vidi `E2E-TRIAGE.md`.
+- **`F6-0` u toku:** izolovani GitHub Actions runner je aktivan uz odobreni uski izuzetak za `.github/workflows/next-e2e.yml`. Greška `PAID` u seedu popravljena je i stvarno ponovljena: [run 46594164537](https://github.com/mudzy992/fkgracanica/actions/runs/46594164537) uspješno je podigao stack i seed; Playwright: **9 passed, 29 failed, 1 flaky**. Originalni JSON je oporavljen kroz check anotacije, a svih 29 padova i flaky slučaj su evidentirani u `E2E-TRIAGE.md`. Updater nad JSON-om unaprijedio je **0 redova**; strogi % ostaje **0/70**. Popravke i njihovi ponovni testovi još slijede.
 - `/mnt/user-data/outputs/` nije writable u ovom sandboxu (`Permission denied`); svi verifikovani `.bundle` i `.patch` artefakti nalaze se u `migration-exports/`.
 - Sve provjere koje zahtijevaju pravi staging backend, PostgreSQL, Monri sandbox, HTTPS fizičku kameru i headless Chromium objedinjene su u [`docs/migration/STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md).

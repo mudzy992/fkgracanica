@@ -94,7 +94,7 @@ test.describe('Membership & Ticketing with Monri sandbox/mock + Member Portal', 
 
     // Direct navigation with a forged paid=1 & invalid digest must fail backend confirm-session
     await page.goto('/ulaznice?paid=1&provider=monri&session_id=t-forged-order-id&digest=' + 'a'.repeat(128));
-    await expect(page.locator('[role="alert"], main')).toBeVisible();
+    await expect(page.getByRole('main')).toBeVisible();
     await expect(page.getByText(/Potvrda plaćanja nije uspjela|greška|neuspješno|nije pronađena/i).first()).toBeVisible({
       timeout: 12_000,
     });
