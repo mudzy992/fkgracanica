@@ -4,13 +4,19 @@ on:
   push:
     branches: [arena/f193063e-fkgracanica]
   workflow_dispatch:
+    inputs:
+      spec:
+        description: 'Comma-separated E2E spec filenames; blank runs the full suite'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
   group: next-e2e-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   next-e2e:
@@ -23,6 +29,8 @@ jobs:
       COMPOSE_PROJECT_NAME: fkg-e2e-${{ github.run_id }}-${{ github.run_attempt }}
       E2E_DB_USER: fk_e2e
       E2E_DB_PASSWORD: fk_e2e_pass
+      E2E_PASSWORD: E2ePassword123!
+      E2E_SPEC: ${{ inputs.spec }}
       E2E_DB_NAME: fkgracanica_e2e
       E2E_DB_PORT: '5433'
       E2E_REDIS_PORT: '6380'
@@ -38,6 +46,25 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Mask test credentials in Actions logs
+        shell: bash
+        run: |
+          echo "::add-mask::$E2E_DB_PASSWORD"
+          echo "::add-mask::$E2E_PASSWORD"
+          echo "::add-mask::$DATABASE_URL"
+      - name: Select and validate specs before starting services
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          E2E_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            E2E_SPEC="$(node scripts/e2e/spec-from-commit.mjs)"
+            printf 'E2E_SPEC=%s\n' "$E2E_SPEC" >> "$GITHUB_ENV"
+            export E2E_SPEC
+          fi
+          node scripts/e2e/resolve-spec.mjs > /dev/null
       - name: Install workspace dependencies
         run: npx --yes npm@11 ci --legacy-peer-deps --no-audit --no-fund
       - name: Install Playwright Chromium
@@ -48,10 +75,17 @@ jobs:
           mkdir -p e2e-artifacts
           set -o pipefail
           ./scripts/e2e/up.sh 2>&1 | tee e2e-artifacts/setup.log
-      - name: Run full Playwright suite
+      - name: Run selected Playwright specs (or full suite if blank)
+        shell: bash
         run: |
-          set -o pipefail
-          ./scripts/e2e/run.sh 2>&1 | tee e2e-artifacts/playwright.log
+          set -euo pipefail
+          selected="$(node scripts/e2e/resolve-spec.mjs)"
+          if [[ -n "$selected" ]]; then
+            mapfile -t specs <<< "$selected"
+            ./scripts/e2e/run.sh "${specs[@]}" 2>&1 | tee e2e-artifacts/playwright.log
+          else
+            ./scripts/e2e/run.sh 2>&1 | tee e2e-artifacts/playwright.log
+          fi
       - name: Collect isolated stack diagnostics
         if: always()
         run: |

@@ -4,7 +4,7 @@
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
 - **Trenutna faza:** `F6` — novi korisnički redoslijed: `F6-1` sigurnost seeda, `F6-2` Actions workflow, `F6-3` korijenski uzroci E2E padova.
 - **Zadnji završeni zadatak:** `F6-1` sigurnosna zaštita seeda: shell i E2E seeder provjeravaju host/ime baze prije pristupa; testovi odbijanja bez otvaranja socket konekcije i bez ispisa lozinki prolaze. Stvarni izolovani DB seed treba ponoviti u Actions.
-- **Sljedeći zadatak:** `F6-2` pregled Actions workflowa i `workflow_dispatch` input za ciljane specifikacije; zatim `F6-3` trijaža i ciljano ponovno pokretanje.
+- **Sljedeći zadatak:** `F6-3` grupisanje 29 padova po dokazanim/hipotetičkim korijenskim uzrocima i ciljane iteracije. `F6-2` workflow je pregledan i ima validirani `spec` input; GitHub zahtijeva workflow na default grani za ručni dispatch, pa bez izmjene `main` koristimo validirani `E2E-SPEC` commit trailer za ciljane push runove. Stvarna provjera u Actions slijedi.
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 

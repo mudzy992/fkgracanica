@@ -16,7 +16,15 @@ gh run view 46598616977
 gh run download 46598616977 --name next-e2e-46598616977-1 --dir ./e2e-artifacts-download
 ```
 
-Ako sandbox ne može pristupiti GitHub blob hostu, originalni JSON je dostupan i kao gzip/base64 segmenti `E2E-REPORT-<n>-OF-<total>` u check anotacijama; složiti po broju i dekodirati prije korištenja updatera. **Ne tretirati listanje testova niti `flaky` kao dokaz prolaza rute.** Ručni `workflow_dispatch` je moguć kad GitHub vidi workflow i na default grani; dok je samo na migracijskoj grani, trigger je push na tu granu. Pogledati [`E2E-TRIAGE.md`](./E2E-TRIAGE.md) za stvarne rezultate i neriješene padove.
+### Pregled sigurnosti workflowa i ciljani runovi (F6-2)
+
+- Minimalna dozvola `contents: read`; nema `pull_request_target` ni produkcijskih GitHub secrets. Akcije su pinovane na verziju `@v4`, checkout ne zadržava token. `concurrency` ograničava runove po grani, uz `cancel-in-progress: true`. Okidači su samo `push` na `arena/f193063e-fkgracanica` i `workflow_dispatch`.
+- `workflow_dispatch` prihvata `spec` (prazno = cijeli paket; u suprotnom jedan ili više postojećih naziva `*.spec.ts`, odvojenih zarezom). Nema shell interpolacije unosa; resolver odbija nepoznate fajlove, opcije, putanje, globs i duplikate:
+  ```bash
+  gh workflow run next-e2e.yml --ref arena/f193063e-fkgracanica -f spec=language.spec.ts,public-flows.spec.ts
+  ```
+- **GitHub ograničenje:** ručni `workflow_dispatch` radi samo kada workflow postoji i na default grani. Trenutno ga na `main` nema; ne mijenjamo `main` zbog zabrane prelaska na drugu granu. Dok je tako, ciljani run se može pokrenuti pushom commita na migracijsku granu s validiranim trailerom `E2E-SPEC: language.spec.ts,public-flows.spec.ts`. Push bez trailera pokreće cijeli paket. Trailer mora biti zaseban red commit poruke; rezultat je i dalje stvarni izolovani GitHub Actions run.
+- JSON/HTML/traceovi i logovi se uploaduju i na padu, **retencija 3 dana**. Ako sandbox ne može pristupiti GitHub blob hostu, originalni JSON je dostupan i kao gzip/base64 segmenti `E2E-REPORT-<n>-OF-<total>` u check anotacijama; složiti po broju i dekodirati prije upotrebe. **Ne tretirati listanje testova niti `flaky` kao dokaz prolaza rute.** Ciljani izvještaj ne pokriva ostale specove; ne unapređivati Matricu 03 na osnovu nepotpunog skupa tagiranih testova. Pogledati [`E2E-TRIAGE.md`](./E2E-TRIAGE.md) za rezultate.
 
 ---
 
