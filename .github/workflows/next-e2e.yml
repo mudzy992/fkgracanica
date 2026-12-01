@@ -29,11 +29,18 @@ jobs:
           run-id: 46594164537
           github-token: ${{ github.token }}
           path: recovered-e2e
-      - name: Publish original report for triage
+      - name: Prepare original report for triage
         run: |
           mkdir -p frontend-next/playwright-report
           cp recovered-e2e/frontend-next/playwright-report/results.json frontend-next/playwright-report/results.json
-          node scripts/e2e/gha-annotations.mjs
+      - name: Publish original report (1)
+        run: node scripts/e2e/gha-annotations.mjs --report-group=0
+      - name: Publish original report (2)
+        run: node scripts/e2e/gha-annotations.mjs --report-group=1
+      - name: Publish original report (3)
+        run: node scripts/e2e/gha-annotations.mjs --report-group=2
+      - name: Publish original report (4)
+        run: node scripts/e2e/gha-annotations.mjs --report-group=3
 
   next-e2e:
     name: Next.js full-stack Playwright
@@ -86,6 +93,18 @@ jobs:
       - name: Publish diagnostic annotations
         if: always()
         run: node scripts/e2e/gha-annotations.mjs
+      - name: Publish Playwright JSON (1)
+        if: always()
+        run: node scripts/e2e/gha-annotations.mjs --report-group=0
+      - name: Publish Playwright JSON (2)
+        if: always()
+        run: node scripts/e2e/gha-annotations.mjs --report-group=1
+      - name: Publish Playwright JSON (3)
+        if: always()
+        run: node scripts/e2e/gha-annotations.mjs --report-group=2
+      - name: Publish Playwright JSON (4)
+        if: always()
+        run: node scripts/e2e/gha-annotations.mjs --report-group=3
       - name: Upload Playwright reports, traces and stack logs
         if: always()
         uses: actions/upload-artifact@v4
