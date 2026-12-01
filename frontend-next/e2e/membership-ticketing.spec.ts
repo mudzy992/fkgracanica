@@ -72,8 +72,18 @@ test.describe('Membership & Ticketing with Monri sandbox/mock + Member Portal', 
     await page.goto('/ulaznice');
     await expect(page.locator('main')).toBeVisible();
 
+    const configResponse = await page.request.get('/api/backend/ticketing/config');
+    const config = await configResponse.json();
+    const diagnosis = {
+      httpStatus: configResponse.status(),
+      activeMatch: Boolean(config.activeTicketMatch),
+      categories: config.categories,
+      onlineReady: config.onlineReady,
+      readyProviders: config.readyProviders,
+      salesModes: config.salesModes,
+    };
     const buyButton = page.getByRole('button', { name: /Kupi online putem Monri|Buy online via Monri/i }).first();
-    await expect(buyButton).toBeVisible({ timeout: 15_000 });
+    await expect(buyButton, `ticketing config: ${JSON.stringify(diagnosis)}`).toBeVisible({ timeout: 15_000 });
     await buyButton.click();
 
     await page.waitForURL((url) => url.pathname === '/ulaznice' && url.searchParams.get('paid') === '1', {
@@ -93,9 +103,14 @@ test.describe('Membership & Ticketing with Monri sandbox/mock + Member Portal', 
     await loginAs(page, 'clan');
 
     // Direct navigation with a forged paid=1 & invalid digest must fail backend confirm-session
+    const confirmation = page.waitForResponse((response) => response.url().includes('/payments/tickets/confirm-session'));
     await page.goto('/ulaznice?paid=1&provider=monri&session_id=t-forged-order-id&digest=' + 'a'.repeat(128));
+    const response = await confirmation;
+    const responseBody = await response.json();
+    expect(response.status(), `Backend confirm response: ${JSON.stringify(responseBody)}`).toBe(400);
+    expect(responseBody.message).toMatch(/Monri digest nije validan/i);
     await expect(page.getByRole('main')).toBeVisible();
-    await expect(page.getByText(/Potvrda plaćanja nije uspjela|greška|neuspješno|nije pronađena/i).first()).toBeVisible({
+    await expect(page.getByText(/Potvrda plaćanja nije uspjela|greška|neuspješno|nije pronađena/i).first(), `Backend confirm response: ${JSON.stringify(responseBody)}`).toBeVisible({
       timeout: 12_000,
     });
   });
