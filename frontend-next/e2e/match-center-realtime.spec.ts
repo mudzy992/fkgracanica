@@ -1,4 +1,29 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function traceRealtime(page: Page, matchId: string) {
+  const cdp = await page.context().newCDPSession(page);
+  const socketIds = new Set<string>();
+  const evidence = { statuses: [] as number[], matchJoin: false, legacyJoin: false, commentReceived: false };
+  await cdp.send('Network.enable');
+  cdp.on('Network.webSocketCreated', ({ requestId, url }) => {
+    if (new URL(url).pathname.startsWith('/socket.io/')) socketIds.add(requestId);
+  });
+  cdp.on('Network.webSocketHandshakeResponseReceived', ({ requestId, response }) => {
+    if (socketIds.has(requestId)) evidence.statuses.push(response.status);
+  });
+  page.on('websocket', (socket) => {
+    if (!new URL(socket.url()).pathname.startsWith('/socket.io/')) return;
+    socket.on('framesent', ({ payload }) => {
+      const data = String(payload);
+      if (data.includes('"match:join"') && data.includes(matchId)) evidence.matchJoin = true;
+      if (data.includes('"join:match"') && data.includes(matchId)) evidence.legacyJoin = true;
+    });
+    socket.on('framereceived', ({ payload }) => {
+      if (String(payload).includes('"match:comment"')) evidence.commentReceived = true;
+    });
+  });
+  return evidence;
+}
 import {
   attachConsoleErrorGuard,
   fetchPublicMatches,
@@ -17,16 +42,20 @@ test.describe('Match Center Realtime (Socket.IO /realtime synchronization)', () 
     const spectatorContext = await browser.newContext();
     const commentatorContext = await browser.newContext();
 
-    try {
-      const spectatorPage = await spectatorContext.newPage();
-      const commentatorPage = await commentatorContext.newPage();
+    const spectatorPage = await spectatorContext.newPage();
+    const commentatorPage = await commentatorContext.newPage();
+    const spectatorTrace = await traceRealtime(spectatorPage, liveMatch.id);
+    const commentatorTrace = await traceRealtime(commentatorPage, liveMatch.id);
 
+    try {
       const spectatorGuard = attachConsoleErrorGuard(spectatorPage);
       const commentatorGuard = attachConsoleErrorGuard(commentatorPage);
 
       // 1. Open public Match Center on the live match
       await spectatorPage.goto(`/utakmice/${encodeURIComponent(liveMatch.id)}`);
       await expect(spectatorPage.locator('main')).toBeVisible();
+      await expect.poll(() => spectatorTrace.statuses, { message: 'public WebSocket upgrade must be HTTP 101' }).toContain(101);
+      await expect.poll(() => spectatorTrace.matchJoin, { message: 'public socket must join the seeded match room' }).toBe(true);
 
       // 2. Log in as Komentator and open the same match in Live Desk
       await loginAs(commentatorPage, 'komentator');
@@ -48,10 +77,17 @@ test.describe('Match Center Realtime (Socket.IO /realtime synchronization)', () 
 
       // 4. Verify public Match Center receives the comment via Socket.IO `/realtime` (no reload!)
       await expect(spectatorPage.getByText(uniqueComment)).toBeVisible({ timeout: 15_000 });
+      expect(spectatorTrace.commentReceived, 'public socket must receive match:comment').toBe(true);
 
       spectatorGuard.assertClean();
       commentatorGuard.assertClean();
     } finally {
+      // Only protocol flags and status codes: never record cookies, tokens or full frames.
+      const diagnostics = { spectator: spectatorTrace, commentator: commentatorTrace };
+      console.log(`E2E_REALTIME_DIAGNOSTICS ${JSON.stringify(diagnostics)}`);
+      await test.info().attach('realtime-protocol.json', {
+        body: JSON.stringify(diagnostics, null, 2), contentType: 'application/json',
+      });
       await spectatorContext.close();
       await commentatorContext.close();
     }
