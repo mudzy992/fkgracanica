@@ -259,6 +259,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           <Button
             variant="ghost"
             size="sm"
+            aria-label="Odjava"
             onClick={() => void handleLogout()}
             disabled={logoutPending}
           >

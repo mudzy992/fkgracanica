@@ -112,19 +112,7 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
       const severe = results.violations.filter(
         (v) => v.impact === 'critical' || v.impact === 'serious',
       );
-      // Capture only the affected control's non-sensitive accessibility state.
-      // Axe's serialized HTML can be truncated while React updates the DOM.
-      const buttonNameNodes = severe.filter((v) => v.id === 'button-name').flatMap((v) => v.nodes);
-      const buttonDetails = await Promise.all(buttonNameNodes.map(async (node) => {
-        const selector = node.target.filter((part): part is string => typeof part === 'string').join(' ');
-        return page.locator(selector).first().evaluate((button) => ({
-          text: button.textContent,
-          ariaLabel: button.getAttribute('aria-label'),
-          ariaHidden: button.getAttribute('aria-hidden'),
-          outerHTML: button.outerHTML,
-        })).catch(() => ({ detached: true }));
-      }));
-      expect(severe, `Member page button-name diagnostics: ${JSON.stringify(buttonDetails)}`).toEqual([]);
+      expect(severe).toEqual([]);
     } finally {
       await memberCtx.close();
     }
@@ -134,6 +122,8 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
       const page = await redarCtx.newPage();
       await loginAs(page, 'redar');
       await expect(page).toHaveURL(/\/admin\/scan/);
+      // Audit the rendered scanner and its admin header, not an auth-loading shell.
+      await expect(page.getByLabel('Ručni unos QR koda')).toBeVisible();
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
         .analyze();
