@@ -82,6 +82,9 @@ test.describe('Membership & Ticketing with Monri sandbox/mock + Member Portal', 
       readyProviders: config.readyProviders,
       salesModes: config.salesModes,
     };
+    // The real UI intentionally renders purchase actions only after a category
+    // is selected; checking the button before selection cannot reach checkout.
+    await page.getByLabel(/Kategorija ulaznice|Ticket category/i).selectOption('cat-zapad');
     const buyButton = page.getByRole('button', { name: /Kupi online putem Monri|Buy online via Monri/i }).first();
     await expect(buyButton, `ticketing config: ${JSON.stringify(diagnosis)}`).toBeVisible({ timeout: 15_000 });
     await buyButton.click();
