@@ -58,8 +58,8 @@ Provjerom stvarnog koda backenda potvrđeno je:
 ./scripts/e2e/up.sh
 ```
 Šta ova skripta radi:
-1. Gradi i pokreće `docker-compose.e2e.yml` (`postgres:16-alpine` na `127.0.0.1:5433`, `redis:7-alpine` na `127.0.0.1:6380`, NestJS `backend` na `127.0.0.1:3000`, Next.js standalone na `127.0.0.1:4175`).
-2. Čeka healthcheck oba servisa (`/api/v1/health` i `/o-klubu`).
+1. Gradi i pokreće `docker-compose.e2e.yml` (`postgres:16-alpine` na `127.0.0.1:5433`, `redis:7-alpine` na `127.0.0.1:6380`, NestJS `backend` na `127.0.0.1:3000`, te nginx na `127.0.0.1:4175` ispred Next.js standalone i backenda).
+2. Čeka healthcheck servisa i provjerava `/api/v1/health`, `/o-klubu` i Engine.IO polling handshake `/socket.io/` kroz nginx. Socket.IO namespace `/realtime` prenosi se unutar `/socket.io/` transporta; nginx prosljeđuje HTTP upgrade backendu i ostale zahtjeve Next-u.
 3. Poziva `./scripts/e2e/seed.sh` koji izvršava Prisma migracije, `SEED_DEMO=1 npm run db:seed` i `scripts/e2e/seed-e2e.mjs` (svih **6 uloga** + Monri test ključ + `LIVE` utakmica + aktivna članska kartica `FKG-E2E-0001` + plaćena QR ulaznica `ticket_e2e00000000000000000000000000001`).
 
 **Deterministički E2E nalozi (lozinka za sve: `E2ePassword123!`):**

@@ -10,14 +10,22 @@ cd "$ROOT_DIR"
 export E2E_BACKEND_PORT="${E2E_BACKEND_PORT:-3000}"
 export E2E_NEXT_PORT="${E2E_NEXT_PORT:-4175}"
 
-echo "[e2e/up] Building and starting docker-compose.e2e.yml (PostgreSQL + Redis + backend + frontend-next)..."
+echo "[e2e/up] Building and starting isolated stack (PostgreSQL + Redis + backend + Next.js + same-origin proxy)..."
 DOCKER_BUILDKIT=1 docker compose -f docker-compose.e2e.yml up -d --build --wait
 
 echo "[e2e/up] Verifying backend healthcheck..."
 curl -fsS "http://127.0.0.1:${E2E_BACKEND_PORT}/api/v1/health" >/dev/null
 
-echo "[e2e/up] Verifying Next.js standalone healthcheck..."
+echo "[e2e/up] Verifying Next.js through the same-origin proxy..."
 curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/o-klubu" >/dev/null
+
+echo "[e2e/up] Verifying Socket.IO Engine.IO handshake through the same proxy..."
+handshake="$(curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/socket.io/?EIO=4&transport=polling")"
+if [[ "$handshake" != 0\{* || "$handshake" != *'"websocket"'* ]]; then
+  echo "[e2e/up] Socket.IO proxy handshake failed or lacks websocket upgrade." >&2
+  exit 1
+fi
+unset handshake
 
 echo "[e2e/up] Seeding deterministic E2E fixtures..."
 bash scripts/e2e/seed.sh

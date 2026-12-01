@@ -2,6 +2,12 @@
 
 **Status:** `U TOKU`. Ranije navedeni korisnički prilozi nisu dostupni u workspaceu. Izolovani GitHub Actions run je izvršen i originalni Playwright JSON je oporavljen; pojedinačni padovi su ispod. HTML i traceovi su pohranjeni u GitHub artefaktu, čijem blob hostu ovaj sandbox nema direktan pristup. Klasifikacija i popravke su u toku.
 
+## Q5: izolovani realtime reverse proxy
+
+Provjera konfiguracije na početku nove iteracije: `docker-compose.e2e.yml` izlagao je Next na `:4175` bez reverse proxyja; browserova Socket.IO biblioteka koristi isti origin i Engine.IO putanju `/socket.io/`. Apsolutni `NEXT_PUBLIC_REALTIME_URL` prema backendu na `:3000` nije pružao same-origin routing (klijentski resolver odbija cross-origin URL). `LiveMatchDesk` također koristi relativni `io('/realtime', {path:'/socket.io'})`. Ovo je potvrđena infrastrukturna manjkavost, ali još nije dokazano da je jedini uzrok pada komentara.
+
+Dodan je nginx samo u izolovani E2E stack; `/socket.io/` prosljeđuje backendu uz HTTP/1.1 WebSocket upgrade, a ostalo Next-u na istoj browser origin. `/realtime` je Socket.IO namespace unutar tog transporta, ne zaseban HTTP endpoint. Start skripta provjerava polling handshake i ponuđeni websocket upgrade. Lokalni konfiguracijski test RED → GREEN; stvarni ciljani CI rerun je potreban (lokalni sandbox nema Docker).
+
 ## Trenutni presjek i grupisanje — puni run 46719791989
 
 [Run 46719791989](https://github.com/mudzy992/fkgracanica/actions/runs/46719791989), job `142901763202`, puni paket 39: **25 passed / 13 failed / 1 flaky / 0 skipped** (flaky prolazi na retryju, nije čist prolaz). SHA-256 izvornog JSON-a `b72d66b8652d3681afe56b9b3364703d4e88c2425f7708aa8b47f193126a3fcb`. Prethodni puni presjek `46598616977`: 10 / 29 / 0 flaky. Brojevi ispod su simptomi, a hipoteze nisu predstavljene kao dokazani korijenski uzroci.
