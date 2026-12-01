@@ -112,7 +112,19 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
       const severe = results.violations.filter(
         (v) => v.impact === 'critical' || v.impact === 'serious',
       );
-      expect(severe).toEqual([]);
+      // Capture only the affected control's non-sensitive accessibility state.
+      // Axe's serialized HTML can be truncated while React updates the DOM.
+      const buttonNameNodes = severe.filter((v) => v.id === 'button-name').flatMap((v) => v.nodes);
+      const buttonDetails = await Promise.all(buttonNameNodes.map(async (node) => {
+        const selector = node.target.filter((part): part is string => typeof part === 'string').join(' ');
+        return page.locator(selector).first().evaluate((button) => ({
+          text: button.textContent,
+          ariaLabel: button.getAttribute('aria-label'),
+          ariaHidden: button.getAttribute('aria-hidden'),
+          outerHTML: button.outerHTML,
+        })).catch(() => ({ detached: true }));
+      }));
+      expect(severe, `Member page button-name diagnostics: ${JSON.stringify(buttonDetails)}`).toEqual([]);
     } finally {
       await memberCtx.close();
     }
