@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import {
   attachConsoleErrorGuard,
@@ -17,6 +18,21 @@ async function mockMonriGateway(page: Page, outcome: 'approve' | 'cancel' | 'tam
     const formParams = new URLSearchParams(rawBody);
     const successUrl = formParams.get('success_url_override') ?? '';
     const cancelUrl = formParams.get('cancel_url_override') ?? '';
+    const orderNumber = formParams.get('order_number') ?? '';
+    const amount = formParams.get('amount') ?? '';
+    const currency = formParams.get('currency') ?? '';
+    const expectedFormDigest = createHash('sha512')
+      .update(`${E2E_MONRI_MERCHANT_KEY}${orderNumber}${amount}${currency}`)
+      .digest('hex');
+    const formDigestValid = formParams.get('digest') === expectedFormDigest;
+    console.log(`Monri form evidence: ${JSON.stringify({
+      kind: orderNumber.startsWith('m-') ? 'membership' : orderNumber.startsWith('t-') ? 'tickets' : 'other',
+      fields: [...formParams.keys()].sort(), amount, currency, formDigestValid,
+      successPath: successUrl ? new URL(successUrl).pathname : '',
+    })}`);
+    expect(formDigestValid, 'backend form digest must sign key + order number + amount + currency').toBe(true);
+    expect(currency).toBe('BAM');
+    expect(Number(amount)).toBeGreaterThan(0);
 
     let targetUrl = cancelUrl;
     if (outcome === 'approve' && successUrl) {
@@ -103,19 +119,43 @@ test.describe('Membership & Ticketing with Monri sandbox/mock + Member Portal', 
   test('Tampered Monri digest is rejected by backend and never unlocks paid status', async ({
     page,
   }) => {
+    await mockMonriGateway(page, 'tampered');
     await loginAs(page, 'clan');
+    await page.goto('/ulaznice');
+    await page.getByLabel(/Kategorija ulaznice|Ticket category/i).selectOption('cat-vip');
 
-    // Direct navigation with a forged paid=1 & invalid digest must fail backend confirm-session
+    // A real, owned, unpaid order prevents a nonexistent ID from masking the
+    // actual digest check. The external gateway mock returns a forged digest.
+    const reservation = page.waitForResponse((response) => response.url().endsWith('/ticketing/reserve') && response.request().method() === 'POST');
     const confirmation = page.waitForResponse((response) => response.url().includes('/payments/tickets/confirm-session'));
-    await page.goto('/ulaznice?paid=1&provider=monri&session_id=t-forged-order-id&digest=' + 'a'.repeat(128));
+    await page.getByRole('button', { name: /Kupi online putem Monri|Buy online via Monri/i }).first().click();
+    const reservationResponse = await reservation;
+    expect(reservationResponse.ok()).toBe(true);
+    const order = await reservationResponse.json();
+    expect(order.status).toBe('pending');
+    expect(order.tickets.map((ticket: { status: string }) => ticket.status)).toEqual(['RESERVED']);
+
     const response = await confirmation;
     const responseBody = await response.json();
     expect(response.status(), `Backend confirm response: ${JSON.stringify(responseBody)}`).toBe(400);
     expect(responseBody.message).toMatch(/Monri digest nije validan/i);
     await expect(page.getByRole('main')).toBeVisible();
-    await expect(page.getByText(/Potvrda plaćanja nije uspjela|greška|neuspješno|nije pronađena/i).first(), `Backend confirm response: ${JSON.stringify(responseBody)}`).toBeVisible({
-      timeout: 12_000,
-    });
+    // The real UI uses "uplate", not the old test's "plaćanja".
+    await expect(page.getByText(/Potvrda uplate nije uspjela|Payment confirmation failed/i)).toBeVisible();
+    await expect(page.getByText(/Monri digest nije validan/i)).toBeVisible();
+
+    const orderResponse = await page.request.get(`/api/backend/ticketing/orders/${encodeURIComponent(order.id)}`);
+    expect(orderResponse.ok()).toBe(true);
+    const after = await orderResponse.json();
+    expect(after.status).toBe('pending');
+    expect(after.payment.status).not.toBe('CONFIRMED');
+    expect(after.tickets.map((ticket: { status: string }) => ticket.status)).toEqual(['RESERVED']);
+    console.log(`Forged digest evidence: ${JSON.stringify({ httpStatus: response.status(), message: responseBody.message, orderStatus: after.status, paymentStatus: after.payment.status, ticketStatuses: after.tickets.map((ticket: { status: string }) => ticket.status) })}`);
+
+    await page.getByRole('button', { name: /Moje ulaznice|My tickets/i }).click();
+    const unpaidOrder = page.locator('article').filter({ hasText: 'VIP loža' }).first();
+    await expect(unpaidOrder).toBeVisible();
+    await expect(unpaidOrder.getByRole('button', { name: /Uvećaj ili smanji QR ulaznicu|Toggle QR ticket size/i })).toHaveCount(0);
   });
 
   test('Member portal /moj-racun displays active membership QR card and paid tickets [route:/moj-racun]', async ({
