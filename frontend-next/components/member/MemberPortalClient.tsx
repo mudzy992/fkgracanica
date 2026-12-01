@@ -330,7 +330,7 @@ function MemberPortalInner() {
               </p>
               <p className="pt-2 text-xs text-text-muted">
                 Za promjenu lozinke ili email adrese obratite se administraciji kluba putem{' '}
-                <Link href="/kontakt" className="text-primary-light hover:underline">
+                <Link href="/kontakt" className="text-primary-light underline">
                   kontakt stranice
                 </Link>
                 .
