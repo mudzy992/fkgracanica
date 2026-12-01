@@ -6,7 +6,9 @@
 
 Provjera konfiguracije na početku nove iteracije: `docker-compose.e2e.yml` izlagao je Next na `:4175` bez reverse proxyja; browserova Socket.IO biblioteka koristi isti origin i Engine.IO putanju `/socket.io/`. Apsolutni `NEXT_PUBLIC_REALTIME_URL` prema backendu na `:3000` nije pružao same-origin routing (klijentski resolver odbija cross-origin URL). `LiveMatchDesk` također koristi relativni `io('/realtime', {path:'/socket.io'})`. Ovo je potvrđena infrastrukturna manjkavost, ali još nije dokazano da je jedini uzrok pada komentara.
 
-Dodan je nginx samo u izolovani E2E stack; `/socket.io/` prosljeđuje backendu uz HTTP/1.1 WebSocket upgrade, a ostalo Next-u na istoj browser origin. `/realtime` je Socket.IO namespace unutar tog transporta, ne zaseban HTTP endpoint. Start skripta provjerava polling handshake i ponuđeni websocket upgrade. Lokalni konfiguracijski test RED → GREEN; stvarni ciljani CI rerun je potreban (lokalni sandbox nema Docker).
+Dodan je nginx samo u izolovani E2E stack; `/socket.io/` prosljeđuje backendu uz HTTP/1.1 WebSocket upgrade, a ostalo Next-u na istoj browser origin. `/realtime` je Socket.IO namespace unutar tog transporta, ne zaseban HTTP endpoint. Start skripta provjerava polling handshake i ponuđeni websocket upgrade. Lokalni konfiguracijski test RED → GREEN.
+
+Prvi ciljani CI [46752728705](https://github.com/mudzy992/fkgracanica/actions/runs/46752728705) nije stigao do testova: Next build odbija relativni `NEXT_PUBLIC_REALTIME_URL` (`Invalid URL in NEXT_PUBLIC_REALTIME_URL`). Ispravljeno konfiguracijom apsolutnog URL-a istog browser origina `http://127.0.0.1:4175/realtime` (port ostaje podesiv); bez promjene aplikacijskog koda. Dodat regresijski test i build s istim env varijablama prošao lokalno. Potreban ponovni ciljani CI (lokalni sandbox nema Docker).
 
 ## Trenutni presjek i grupisanje — puni run 46719791989
 

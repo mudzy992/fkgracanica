@@ -79,7 +79,7 @@ services:
       dockerfile: frontend-next/Dockerfile.e2e
       args:
         NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}"
-        NEXT_PUBLIC_REALTIME_URL: "/realtime"
+        NEXT_PUBLIC_REALTIME_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}/realtime"
     depends_on:
       backend:
         condition: service_healthy
@@ -89,7 +89,7 @@ services:
       PORT: 3000
       INTERNAL_API_URL: "http://backend:3000/api/v1"
       NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}"
-      NEXT_PUBLIC_REALTIME_URL: "/realtime"
+      NEXT_PUBLIC_REALTIME_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}/realtime"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/o-klubu').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s

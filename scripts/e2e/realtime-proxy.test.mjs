@@ -10,7 +10,10 @@ test('E2E browser uses same-origin proxy for Next and Socket.IO upgrades', () =>
   assert.ok(services.proxy, 'a reverse proxy must front the browser origin');
   assert.ok(services.proxy.ports.some((port) => port.includes('E2E_NEXT_PORT')));
   assert.equal(services['frontend-next'].ports, undefined, 'Next must not claim the proxy browser port');
-  assert.equal(services['frontend-next'].build.args.NEXT_PUBLIC_REALTIME_URL, '/realtime');
+  const args = services['frontend-next'].build.args;
+  assert.equal(args.NEXT_PUBLIC_REALTIME_URL, `${args.NEXT_PUBLIC_SITE_URL}/realtime`, 'build requires an absolute same-origin URL');
+  const builtUrl = new URL(args.NEXT_PUBLIC_REALTIME_URL.replace('${E2E_NEXT_PORT:-4175}', '4175'));
+  assert.equal(builtUrl.pathname, '/realtime');
   const conf = readFileSync(new URL('./nginx-e2e.conf', import.meta.url), 'utf8');
   assert.match(conf, /location\s+\^~\s+\/socket\.io\//);
   assert.match(conf, /proxy_pass\s+http:\/\/backend:3000;/);
