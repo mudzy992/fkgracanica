@@ -47,6 +47,21 @@ const mockBackend = http.createServer((req, res) => {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
 
+  if (path === '/auth/refresh') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      if (JSON.parse(body || '{}').refreshToken !== 'refresh-valid') {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ message: 'Unauthorized' }));
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ accessToken: 'tok-admin', refreshToken: 'refresh-rotated' }));
+    });
+    return;
+  }
+
   if (path === '/auth/me') {
     if (simulateMeFailure) {
       res.writeHead(503, { 'content-type': 'application/json' });
@@ -146,6 +161,19 @@ try {
   });
   assert.equal(expiredSession.status, 200);
   assert.equal(await expiredSession.json(), null);
+  const rotatedSession = await fetch(`http://127.0.0.1:${nextPort}/api/auth/me`, {
+    headers: { cookie: 'fk_access_token=expired-tok; fk_refresh_token=refresh-valid' },
+  });
+  assert.equal(rotatedSession.status, 200);
+  assert.equal((await rotatedSession.json()).id, 'u-admin');
+  assert.match(rotatedSession.headers.get('set-cookie'), /fk_access_token=/);
+  assert.match(rotatedSession.headers.get('cache-control'), /no-store/);
+  const invalidRefresh = await fetch(`http://127.0.0.1:${nextPort}/api/auth/me`, {
+    headers: { cookie: 'fk_refresh_token=refresh-invalid' },
+  });
+  assert.equal(invalidRefresh.status, 200);
+  assert.equal(await invalidRefresh.json(), null);
+  assert.match(invalidRefresh.headers.get('set-cookie'), /fk_refresh_token=/);
 
   // 2. Authenticated Admin BFF /auth/me + /settings/private + /notifications (Q3) -> 200
   const adminCookie = 'fk_access_token=tok-admin';
