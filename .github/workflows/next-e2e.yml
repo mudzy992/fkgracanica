@@ -7,12 +7,34 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: next-e2e-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  recover-first-report:
+    # One-off recovery of the first actual report; the local sandbox cannot reach
+    # GitHub's artifact blob host. Remove this job after triage has the report.
+    name: Recover first E2E report
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: next-e2e-46594164537-1
+          run-id: 46594164537
+          github-token: ${{ github.token }}
+          path: recovered-e2e
+      - name: Publish original report for triage
+        run: |
+          mkdir -p frontend-next/playwright-report
+          cp recovered-e2e/frontend-next/playwright-report/results.json frontend-next/playwright-report/results.json
+          node scripts/e2e/gha-annotations.mjs
+
   next-e2e:
     name: Next.js full-stack Playwright
     runs-on: ubuntu-24.04

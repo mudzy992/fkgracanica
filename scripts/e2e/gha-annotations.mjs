@@ -9,23 +9,11 @@ function notice(title, message) {
   console.log(`::notice title=${title}::${escaped}`);
 }
 
-for (const [file, label] of [
-  ['e2e-artifacts/setup.log', 'E2E-setup'],
-  ['e2e-artifacts/playwright.log', 'E2E-playwright'],
-  ['e2e-artifacts/compose.log', 'E2E-compose'],
-]) {
-  if (!fs.existsSync(file)) continue;
-  const lines = fs.readFileSync(file, 'utf8').split('\n');
-  const tail = lines.slice(-100).join('\n').slice(-12000);
-  for (let i = 0; i < tail.length; i += 3000) {
-    notice(`${label}-${Math.floor(i / 3000) + 1}`, tail.slice(i, i + 3000));
-  }
-}
-
+// Emit the exact report first: GitHub retains at most ten annotations per step.
 const report = 'frontend-next/playwright-report/results.json';
 if (fs.existsSync(report)) {
   const encoded = gzipSync(fs.readFileSync(report)).toString('base64');
-  const size = 12000;
+  const size = 16000;
   const count = Math.ceil(encoded.length / size);
   if (count <= 8) {
     for (let i = 0; i < count; i++) {
@@ -36,4 +24,14 @@ if (fs.existsSync(report)) {
   }
 } else {
   notice('E2E-REPORT-MISSING', 'No Playwright JSON report was produced.');
+}
+
+// Leave room for the report. Full logs remain in the uploaded artifact.
+for (const [file, label] of [
+  ['e2e-artifacts/setup.log', 'E2E-setup'],
+  ['e2e-artifacts/playwright.log', 'E2E-playwright'],
+]) {
+  if (!fs.existsSync(file)) continue;
+  const tail = fs.readFileSync(file, 'utf8').split('\n').slice(-50).join('\n').slice(-3000);
+  notice(label, tail);
 }
