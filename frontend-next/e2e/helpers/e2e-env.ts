@@ -43,7 +43,7 @@ export const ROLE_USERS: Record<
   komentator: {
     email: 'komentator@e2e.fkgracanica.test',
     roleName: 'Komentator',
-    expectedLandingPrefix: '/admin/live',
+    expectedLandingPrefix: '/admin',
   },
   redar: {
     email: 'redar@e2e.fkgracanica.test',

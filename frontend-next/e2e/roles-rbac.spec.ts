@@ -65,11 +65,14 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     guard.assertClean();
   });
 
-  test('Komentator lands on /admin/live and is blocked from /admin/vijesti and /admin/postavke [route:/admin/live]', async ({
+  test('Komentator lands on Matchday dashboard, accesses /admin/live and is blocked from /admin/vijesti and /admin/postavke [route:/admin/live]', async ({
     page,
   }) => {
     const guard = attachConsoleErrorGuard(page);
     await loginAs(page, 'komentator');
+    await expect(page).toHaveURL(/\/admin\/?$/);
+    await expect(page.getByRole('heading', { name: 'Matchday Live Desk' })).toBeVisible();
+    await page.getByRole('link', { name: 'Svi mečevi' }).click();
     await expect(page).toHaveURL(/\/admin\/live/);
     await expect(page.locator('main')).toBeVisible();
 

@@ -10,8 +10,9 @@ test.describe('Match Center Realtime (Socket.IO /realtime synchronization)', () 
     browser,
   }) => {
     const matches = await fetchPublicMatches();
-    const liveMatch = matches.find((m) => m.status === 'LIVE') ?? matches[0];
-    test.skip(!liveMatch, 'No seeded LIVE match found');
+    const liveMatch = matches.find((m) => m.status === 'LIVE');
+    expect(liveMatch, 'A seeded LIVE match is required for realtime coverage').toBeDefined();
+    if (!liveMatch) throw new Error('No seeded LIVE match found');
 
     const spectatorContext = await browser.newContext();
     const commentatorContext = await browser.newContext();

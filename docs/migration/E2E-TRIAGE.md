@@ -8,7 +8,7 @@
 
 | Uzrok / grupa | Broj | Dokaz | Hipoteza | Popravka / sljedeći korak |
 |---|---:|---|---|---|
-| Prijava / role landing timeouti | 4 | `loginAs` timeout: realtime komentator je na `/admin`, RBAC komentator također; admin i authenticated axe bez navigacije. | Komentator `live.manage` ima `/admin` u resolveru; druga dva timeouta mogu biti rate limiting ili drugi uzrok, ne moraju biti isti. | Razdvojiti redirect od neuspjelih prijava prema statusima; jedna hipoteza/commit. |
+| Prijava / role landing timeouti | 4 | `loginAs` timeout: realtime komentator je na `/admin`, RBAC komentator također; admin i authenticated axe bez navigacije. | Potvrđena nekonzistentna testna pretpostavka za komentatora: `F4-6` unit test i `STAGING-CHECKLIST.md` zahtijevaju Matchday dashboard na `/admin`, zatim `/admin/live`; druga dva timeouta imaju nepoznat uzrok. | Ispravljen test da provjeri tačan dashboard i navigaciju na `/admin/live`, bez izostavljanja dozvola ili realtime provjere; zamijenjen postojeći `test.skip` obaveznim LIVE fixture assertionom. Ciljani Actions rerun slijedi. |
 | Lokalizovani not-found | 2 | `language.spec.ts` desktop/mobile ne nalazi `Club not found`. | Ruta koristi zajednički 404 umjesto naslova koji test očekuje; potrebno utvrditi stvarni DOM/ugovor. | Izolovati 404 i ispraviti uz dokaz. |
 | React hidratacija | 2 | `public-flows` desktop/mobile React #418 na detaljima. | SSR/client tekst se razlikuje. | Identifikovati element i ispraviti uz RED → GREEN. |
 | Javni axe kontrast | 2 | `/` desktop/mobile `color-contrast`, šest elemenata. | Neispravne boje na svijetloj temi. | Ispraviti dizajn, ponoviti axe bez izuzetaka. |
