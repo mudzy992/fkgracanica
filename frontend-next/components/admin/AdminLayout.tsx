@@ -59,7 +59,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if (access.status === 'unauthenticated') {
+    if (access.status === 'unauthenticated' || access.status === 'member-denied') {
       router.replace(access.redirectTo);
       return;
     }

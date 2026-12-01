@@ -12,7 +12,7 @@
 | Lokalizovani not-found | 2 | `language.spec.ts` desktop/mobile ne nalazi `Club not found`. | Ruta koristi zajednički 404 umjesto naslova koji test očekuje; potrebno utvrditi stvarni DOM/ugovor. | Izolovati 404 i ispraviti uz dokaz. |
 | React hidratacija | 2 | `public-flows` desktop/mobile React #418 na detaljima. | SSR/client tekst se razlikuje. | Identifikovati element i ispraviti uz RED → GREEN. |
 | Javni axe kontrast | 2 | `/` desktop/mobile `color-contrast`, šest elemenata. | Neispravne boje na svijetloj temi. | Ispraviti dizajn, ponoviti axe bez izuzetaka. |
-| Član / admin redirect | 1 | `roles-rbac` linija 112: nakon odlaska na `/admin` nema očekivanog `/moj-racun`. | `AdminLayout` prikazuje `member-denied` umjesto automatskog redirecta. | Provjeriti Q4 ugovor i ispraviti bez slabljenja zabrane. |
+| Član / admin redirect | 1 | `roles-rbac` nakon odlaska na `/admin` nema očekivanog `/moj-racun`; Q4 checklist izričito zahtijeva preusmjerenje, ali `AdminLayout` ignorira `member-denied.redirectTo`. | Potvrđen izostao poziv `router.replace` za denied člana; protected children se već ne renderiraju. | Dodan redirect, fail-closed prikaz zadržan; lokalni RED → GREEN, ciljani RBAC rerun slijedi. |
 | Redar validacija | 1 | `redar-scanner` ne vidi očekivani status odobrenja. | Fixture, status ili prikaz validacije; nepoznato. | Pregledati backend odgovor i UI. |
 | Tiptap unos | 1 | Očekuje `Izvještaj sa utakmice`, dobije `štaj sa utakmice`. | Trka učitavanja i unosa. | Reproducirati i popraviti gubitak teksta. |
 
