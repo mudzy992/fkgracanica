@@ -19,9 +19,7 @@
  *     `/moj-racun` and Redar scanner E2E.
  */
 
-import bcrypt from 'bcrypt';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client';
+import { assertSafeE2eDatabase } from './assert-safe-database.mjs';
 
 const E2E_PASSWORD = process.env.E2E_PASSWORD ?? 'E2ePassword123!';
 const E2E_MONRI_MERCHANT_KEY =
@@ -78,32 +76,14 @@ const ROLE_ACCOUNTS = [
   },
 ];
 
-function assertSafeE2eDatabase() {
-  if (process.env.ALLOW_E2E_SEED !== '1') {
-    throw new Error('Refusing to seed E2E fixtures without ALLOW_E2E_SEED=1');
-  }
-  const rawUrl = process.env.DATABASE_URL?.trim();
-  if (!rawUrl) {
-    throw new Error('DATABASE_URL is required for E2E seed.');
-  }
-  const parsed = new URL(rawUrl);
-  if (parsed.protocol !== 'postgresql:' && parsed.protocol !== 'postgres:') {
-    throw new Error(`Expected PostgreSQL DATABASE_URL, got ${parsed.protocol}`);
-  }
-  const dbName = parsed.pathname.replace(/^\//, '').toLowerCase();
-  const host = parsed.hostname.toLowerCase();
-  const isLocalHost = host === '127.0.0.1' || host === 'localhost' || host === 'postgres';
-  const isTestDb = dbName.includes('e2e') || dbName.includes('test');
-  if (!isLocalHost || !isTestDb) {
-    throw new Error(
-      `SAFETY ABORT: Refusing to run E2E seed against non-test target host="${host}" db="${dbName}".`,
-    );
-  }
-  return rawUrl;
-}
-
 async function main() {
-  const databaseUrl = assertSafeE2eDatabase();
+  // Validate before loading Prisma or constructing an adapter/client.
+  const databaseUrl = assertSafeE2eDatabase(process.env.DATABASE_URL, process.env.ALLOW_E2E_SEED);
+  const [{ default: bcrypt }, { PrismaPg }, { PrismaClient }] = await Promise.all([
+    import('bcrypt'),
+    import('@prisma/adapter-pg'),
+    import('@prisma/client'),
+  ]);
   const adapter = new PrismaPg({ connectionString: databaseUrl, max: 5 });
   const prisma = new PrismaClient({ adapter });
 
@@ -327,7 +307,8 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error('E2E seed failed:', err);
+main().catch(() => {
+  // Prisma errors can contain URLs and seed values; do not log them.
+  console.error('E2E seed failed (details suppressed to protect credentials).');
   process.exit(1);
 });

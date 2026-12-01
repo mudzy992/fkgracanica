@@ -2,9 +2,9 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
-- **Trenutna faza:** `F6` — `F6-0` **`U TOKU`**, blokiran nedostupnim E2E izvještajem i traceovima; korisnik je odobrio `GO F6`.
-- **Zadnji završeni zadatak:** `F5-2` — Playwright E2E paket pripremljen i statički provjeren; stvarni E2E rezultati nisu dostupni u ovom workspaceu.
-- **Sljedeći zadatak:** Pribaviti `results.json`, HTML izvještaj i traceove; popuniti [`E2E-TRIAGE.md`](./E2E-TRIAGE.md), izvršiti potrebne popravke i ponovne testove, a Matricu 03 ažurirati isključivo updaterom iz stvarnog izvještaja. Tek nakon `F6-0` slijede novi korisnički zadaci `F6-1` i `F6-2`; `F6-3` nakon stabilizacije `F6-0`.
+- **Trenutna faza:** `F6` — novi korisnički redoslijed: `F6-1` sigurnost seeda, `F6-2` Actions workflow, `F6-3` korijenski uzroci E2E padova.
+- **Zadnji završeni zadatak:** `F6-1` sigurnosna zaštita seeda: shell i E2E seeder provjeravaju host/ime baze prije pristupa; testovi odbijanja bez otvaranja socket konekcije i bez ispisa lozinki prolaze. Stvarni izolovani DB seed treba ponoviti u Actions.
+- **Sljedeći zadatak:** `F6-2` pregled Actions workflowa i `workflow_dispatch` input za ciljane specifikacije; zatim `F6-3` trijaža i ciljano ponovno pokretanje.
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -34,6 +34,6 @@
 ## Blokeri i napomene
 
 - **`F6-0` u toku:** izolovani GitHub Actions runner je aktivan uz odobreni uski izuzetak za `.github/workflows/next-e2e.yml`. Greška u seedu popravljena je i stvarno ponovljena. [Treći puni run 46598616977](https://github.com/mudzy992/fkgracanica/actions/runs/46598616977): **10 passed, 29 failed, 0 flaky**; članov axe test prolazi desktop + mobile nakon RED → GREEN popravke. Monri test je ponovljen ali još pada; svi padovi su u `E2E-TRIAGE.md`. Updater nad izvornim JSON-om unaprijedio je **0 redova**; strogi % ostaje **0/70**. F6-1, F6-2 i F6-3 nisu završeni.
-- **F6-1 sigurnosni rizik:** `scripts/e2e/seed.sh` koristi eventualni postojeći `DATABASE_URL` i pokreće migracije i backend seed prije zaštite u `seed-e2e.mjs`. Ne koristiti lokalni seed sa nepoznatim/produkcijskim URL-om; Actions job koristi fiksni izolovani testni URL. Potrebna je zaštita cijelog seed toka i testovi.
+- **F6-1 zaštita seeda:** `seed.sh` sada poziva zajednički fail-closed validator prije svih npm/Prisma komandi, a `seed-e2e.mjs` ga poziva prije učitavanja Prisma klijenta. Odobreni su samo hostovi `localhost`, `127.0.0.1`, `e2e-postgres` i DB ime s `e2e`/`test`; query override parametri su zabranjeni. Testovi `seed-safety.test.mjs` potvrđuju odbijanje i 0 otvorenih konekcija za ispitane nesigurne URL-ove, kao i izostanak lozinki u izlazu. Ovo ne može zaštititi od administratora koji namenski proslijedi udaljenu produkcijsku bazu kroz lokalni tunel ili DNS alias; koristite izolovani runner i testnu bazu.
 - `/mnt/user-data/outputs/` nije writable u ovom sandboxu (`Permission denied`); raniji verifikovani `.bundle` i `.patch` artefakti čuvani su u git-ignorisanoj putanji `migration-exports/` i nisu dio GitHub grane.
 - Sve provjere koje zahtijevaju pravi staging backend, PostgreSQL, Monri sandbox, HTTPS fizičku kameru i headless Chromium objedinjene su u [`docs/migration/STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md).

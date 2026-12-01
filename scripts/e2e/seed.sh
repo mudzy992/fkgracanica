@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Never echo expanded credentials, even when invoked with bash -x.
+set +x
 set -euo pipefail
 
 # F5-2 — Seed deterministic E2E fixtures into the isolated PostgreSQL DB.
@@ -20,16 +22,30 @@ export ADMIN_RESET_PASSWORD=1
 export SEED_DEMO=1
 export ALLOW_E2E_SEED=1
 
-echo "[e2e/seed] Ensuring Prisma client is generated..."
-npm run db:generate >/dev/null
+# This check must happen before npm, Prisma, the backend seed, or any DB access.
+node scripts/e2e/assert-safe-database.mjs
 
-echo "[e2e/seed] Applying Prisma migrations to E2E PostgreSQL (port ${E2E_DB_PORT})..."
-(cd backend && npx prisma migrate deploy)
+# These tools can echo connection strings or credentials on failures. Suppress
+# their output entirely; report only which operation failed, never its values.
+run_private() {
+  local description="$1"
+  shift
+  if ! "$@" >/dev/null 2>&1; then
+    echo "[e2e/seed] ${description} failed (details suppressed to protect credentials)." >&2
+    return 1
+  fi
+}
+
+echo "[e2e/seed] Ensuring Prisma client is generated..."
+run_private 'Prisma client generation' npm run db:generate
+
+echo "[e2e/seed] Applying Prisma migrations to the isolated E2E database..."
+run_private 'Prisma migrations' bash -c 'cd backend && npx prisma migrate deploy'
 
 echo "[e2e/seed] Running backend baseline RBAC + demo seed (SEED_DEMO=1)..."
-npm run db:seed
+run_private 'Backend seed' npm run db:seed
 
-echo "[e2e/seed] Seeding deterministic 6-role E2E users, Monri test settings, LIVE match & Redar ticket..."
-node scripts/e2e/seed-e2e.mjs
+echo "[e2e/seed] Seeding deterministic E2E fixtures..."
+run_private 'E2E fixture seed' node scripts/e2e/seed-e2e.mjs
 
 echo "[e2e/seed] E2E database ready."

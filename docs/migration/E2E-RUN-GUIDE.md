@@ -31,7 +31,7 @@ Provjerom stvarnog koda backenda potvrđeno je:
 
 ## 2. Preduslovi na mašini na kojoj pokrećete E2E
 
-**Sigurnosno upozorenje:** `seed.sh` prihvata postojeći `DATABASE_URL` i izvršava migracije i backend seed prije E2E seederove provjere. Ne pokretati lokalni seed s produkcijskim ili nepoznatim `DATABASE_URL`; do zatvaranja F6-1 koristite isključivo izolovani Actions workflow s fiksnom testnom bazom.
+**Sigurnost seeda:** prije svih migracija i seedova `seed.sh` provjerava `DATABASE_URL`, a `seed-e2e.mjs` ponavlja istu provjeru prije kreiranja Prisma klijenta. Dozvoljeni su isključivo `localhost`, `127.0.0.1`, `e2e-postgres` i imena baze koja sadrže `e2e` ili `test`; dodatni parametri veze nisu dopušteni (osim `schema=public`). Detaljni izlazi seed komandi su potisnuti kako ne bi ispisali lozinke. Zaštita ne može otkriti namjerno podešen tunel ili DNS alias ka produkciji; koristite izolovanu testnu bazu.
 
 - Docker Engine + Docker Compose v2 (`docker compose version`)
 - Node.js 22+ / 24 (`node -v`) i instalirani `node_modules` (`npm ci --legacy-peer-deps`)
