@@ -4,7 +4,7 @@
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
 - **Trenutna faza:** `F6` — novi korisnički redoslijed: `F6-1` sigurnost seeda, `F6-2` Actions workflow, `F6-3` korijenski uzroci E2E padova.
 - **Zadnji završeni zadatak:** `F6-1` sigurnosna zaštita seeda: shell i E2E seeder provjeravaju host/ime baze prije pristupa; testovi odbijanja bez otvaranja socket konekcije i bez ispisa lozinki prolaze. Stvarni izolovani DB seed treba ponoviti u Actions.
-- **Sljedeći zadatak:** `F6-3` grupisanje 29 padova po dokazanim/hipotetičkim korijenskim uzrocima i ciljane iteracije. `F6-2` workflow je pregledan i ima validirani `spec` input; GitHub zahtijeva workflow na default grani za ručni dispatch, pa bez izmjene `main` koristimo validirani `E2E-SPEC` commit trailer za ciljane push runove. Stvarna provjera u Actions slijedi.
+- **Sljedeći zadatak:** `F6-3` grupisanje 29 padova i ciljane iteracije. `F6-2` workflow je pregledan: stvarni `workflow_dispatch` sa `spec=language.spec.ts` pokrenuo je [run 46704852519](https://github.com/mudzy992/fkgracanica/actions/runs/46704852519) (2 passed / 2 failed); izolovani stack i zaštićeni seed su uspješno izvršeni. Dostupan je i validirani `E2E-SPEC` trailer kao fallback.
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -33,7 +33,7 @@
 
 ## Blokeri i napomene
 
-- **`F6-0` u toku:** izolovani GitHub Actions runner je aktivan uz odobreni uski izuzetak za `.github/workflows/next-e2e.yml`. Greška u seedu popravljena je i stvarno ponovljena. [Treći puni run 46598616977](https://github.com/mudzy992/fkgracanica/actions/runs/46598616977): **10 passed, 29 failed, 0 flaky**; članov axe test prolazi desktop + mobile nakon RED → GREEN popravke. Monri test je ponovljen ali još pada; svi padovi su u `E2E-TRIAGE.md`. Updater nad izvornim JSON-om unaprijedio je **0 redova**; strogi % ostaje **0/70**. F6-1, F6-2 i F6-3 nisu završeni.
+- **E2E paritet u toku:** [puni run 46598616977](https://github.com/mudzy992/fkgracanica/actions/runs/46598616977): **10 passed, 29 failed, 0 flaky**; naknadni ciljani run 46704852519 imao je **2 passed / 2 failed**. Updater nad posljednjim punim JSON-om unaprijedio je 0 redova; strogi % ostaje 0/70. F6-3 je u toku; ciljano testiranje ne dokazuje status cijele rute.
 - **F6-1 zaštita seeda:** `seed.sh` sada poziva zajednički fail-closed validator prije svih npm/Prisma komandi, a `seed-e2e.mjs` ga poziva prije učitavanja Prisma klijenta. Odobreni su samo hostovi `localhost`, `127.0.0.1`, `e2e-postgres` i DB ime s `e2e`/`test`; query override parametri su zabranjeni. Testovi `seed-safety.test.mjs` potvrđuju odbijanje i 0 otvorenih konekcija za ispitane nesigurne URL-ove, kao i izostanak lozinki u izlazu. Ovo ne može zaštititi od administratora koji namenski proslijedi udaljenu produkcijsku bazu kroz lokalni tunel ili DNS alias; koristite izolovani runner i testnu bazu.
 - `/mnt/user-data/outputs/` nije writable u ovom sandboxu (`Permission denied`); raniji verifikovani `.bundle` i `.patch` artefakti čuvani su u git-ignorisanoj putanji `migration-exports/` i nisu dio GitHub grane.
 - Sve provjere koje zahtijevaju pravi staging backend, PostgreSQL, Monri sandbox, HTTPS fizičku kameru i headless Chromium objedinjene su u [`docs/migration/STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md).

@@ -76,8 +76,8 @@ export function TicketsClient() {
       const cfg = cfgRes.ok ? ((await cfgRes.json()) as PublicTicketingConfig) : null;
       if (cfg) setConfig(cfg);
 
-      if (meRes.ok) {
-        const me = (await meRes.json()) as AuthUserSummary;
+      const me = meRes.ok ? (await meRes.json()) as AuthUserSummary | null : null;
+      if (me?.id) {
         setUser(me);
         const matchId = cfg?.activeTicketMatch?.id;
         const [ordersRes, availRes, seasonRes] = await Promise.all([

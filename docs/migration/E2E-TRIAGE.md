@@ -2,6 +2,24 @@
 
 **Status:** `U TOKU`. Ranije navedeni korisnički prilozi nisu dostupni u workspaceu. Izolovani GitHub Actions run je izvršen i originalni Playwright JSON je oporavljen; pojedinačni padovi su ispod. HTML i traceovi su pohranjeni u GitHub artefaktu, čijem blob hostu ovaj sandbox nema direktan pristup. Klasifikacija i popravke su u toku.
 
+## Grupisanje 29 padova prema prvom dokazanom simptomu i hipotezi uzroka
+
+Izvor: [puni run 46598616977](https://github.com/mudzy992/fkgracanica/actions/runs/46598616977), `results.json`; broje se odvojeno desktop/mobile i pojedinačni viewport testovi. **Uzroci označeni kao hipoteze nisu potvrđeni samo zato što je simptom zajednički.** Zbir = 29; detalji svakog testa su u narednoj tabeli. Posljednji ciljani language run [46704852519](https://github.com/mudzy992/fkgracanica/actions/runs/46704852519): 2 passed / 2 failed; nije puni paket i ne dokazuje status ostalih 27 slučajeva.
+
+| Uzrok / grupa | Broj testova | Dokaz (JSON / log / kod) | Hipoteza | Popravka / status |
+|---|---:|---|---|---|
+| Neuspješne HTTP sesijske/ostale provjere u browser konzoli | 12 | Testni console guard: 401 i/ili 404 na javnim, responsive i auth tokovima; `AuthProvider` zove BFF `/auth/me` i za gosta; tri klijenta zovu nepostojeći `/api/auth/me`. | Nepostojeći Next session endpoint i normalan 401 za goste uzrokuju dio ovih padova; preostale 404 tek identificirati. | Next `/api/auth/me` provjerava sesiju kroz postojeći BFF, za gosta vraća `null` i zadržava fail-closed; lokalni RED → GREEN, ciljani Actions run slijedi. |
+| Login/role redirecti | 5 | `waitForURL` timeout u `roles-rbac` i realtime testu; neki završavaju na `/admin`. | RBAC landing, seed uloge ili rate limiting; nije još potvrđeno. | Pregledati trace/status prijave, ne povećavati samo timeout. |
+| Monri checkout / povrat | 3 | Dugmad nedostaju i poruka na lažirani povrat nije pronađena; poziv nepostojećeg `/api/auth/me` prije checkouta. `monriSuccessDigest` u backendu i mocku oba računaju SHA-512 nad `merchantKey + URL`; backend `stripMonriDigest` uklanja `&digest=` i provjerava opcioni `response_code`. Seeder postavlja test mode, merchant i auth key. | Nedostajući session endpoint objašnjava zašto UI ne prepoznaje korisnika; nije dokaz da je digest potvrđen, jer gateway POST u tim padovima nije dosegnut. | Nakon session popravke ciljano ponoviti; pregledati bridge `payments/monri/form`, `success_url_override`, tačan redoslijed polja i odgovor backenda. Bez izmjene backenda. |
+| React hidratacija #418 | 2 | `public-flows` desktop/mobile JSON prijavljuje React #418 na detaljima. | SSR/client tekst se razlikuje; tačan element treba trace. | Izolovati deterministički mismatch, RED → GREEN. |
+| Ozbiljan WCAG kontrast | 2 | axe `color-contrast`, 6 čvorova na `/`, desktop/mobile. | Boje teksta i podloga nisu usklađene. | Ispraviti kontrast, ponoviti axe bez slabljenja. |
+| Lokalizovani not-found naslov | 2 | `language.spec.ts`: na `/klub/nonexistent-club` nije pronađen `Club not found`, desktop/mobile. | Pravi backend ili ruta vraća drugačiji status/sadržaj nego fixture. | Pregledati HTTP/DOM i ispraviti uzrok. |
+| HTTP 429 / rate limiting | 1 | Administrator `roles-rbac` console guard zabilježio 429. | Zajednički testni IP ili limitacija; nepoznat konkretni endpoint. | Identifikovati zahtjeve i izolovati testne tokove bez slabljenja. |
+| Redar rezultat | 1 | `redar-scanner`: očekivani tekst odobrenja nije vidljiv. | Status, odgovor ili selektor se razlikuje; potrebno dokazati. | Pregledati trace skena i ponovo pokrenuti. |
+| Tiptap unos | 1 | Editor očekuje `Izvještaj sa utakmice`, dobija `štaj sa utakmice`. | Trka inicijalizacije ili gubitak unosa; nije potvrđeno. | Izolovati fokus/stanje editora i ponoviti. |
+
+## Pojedinačni testovi i tragovi
+
 | Test | Uzrok (OKOLINA / TEST / STVARNI BUG NEXT / STVARNI BUG BACKEND / NEJASNO) | Dokaz (trace/log) | Popravka i ponovno pokretanje |
 |---|---|---|---|
 | GitHub Actions — Build, start and seed isolated E2E stack | NEJASNO | [Run 46592687853](https://github.com/mudzy992/fkgracanica/actions/runs/46592687853), job 142454153109: setup je pao (exit 1), Playwright je preskočen; artefakt je uploadovan, ali njegov blob host i GitHub log host nisu dostupni iz sandboxa. | Dodati dijagnostičke check anotacije i ponoviti run radi identifikacije stvarnog uzroka; popravka još nije potvrđena. |

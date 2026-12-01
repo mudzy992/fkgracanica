@@ -69,8 +69,8 @@ export function MembershipClient() {
         fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' }),
       ]);
       if (cfgRes.ok) setConfig((await cfgRes.json()) as PublicTicketingConfig);
-      if (meRes.ok) {
-        const me = (await meRes.json()) as AuthUserSummary;
+      const me = meRes.ok ? (await meRes.json()) as AuthUserSummary | null : null;
+      if (me?.id) {
         setUser(me);
         const memRes = await fetch('/api/backend/membership/me', {
           credentials: 'same-origin',

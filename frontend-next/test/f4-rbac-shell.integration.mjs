@@ -135,8 +135,26 @@ try {
     );
   }
 
+  // F6: same-origin session endpoint is quiet for guests, but never trusts cookies
+  // without backend verification and must not expose either token.
+  const guestSession = await fetch(`http://127.0.0.1:${nextPort}/api/auth/me`);
+  assert.equal(guestSession.status, 200);
+  assert.equal(await guestSession.json(), null);
+  assert.match(guestSession.headers.get('cache-control'), /no-store/);
+  const expiredSession = await fetch(`http://127.0.0.1:${nextPort}/api/auth/me`, {
+    headers: { cookie: 'fk_access_token=expired-tok' },
+  });
+  assert.equal(expiredSession.status, 200);
+  assert.equal(await expiredSession.json(), null);
+
   // 2. Authenticated Admin BFF /auth/me + /settings/private + /notifications (Q3) -> 200
   const adminCookie = 'fk_access_token=tok-admin';
+  const session = await fetch(`http://127.0.0.1:${nextPort}/api/auth/me`, { headers: { cookie: adminCookie } });
+  assert.equal(session.status, 200);
+  const sessionBody = await session.json();
+  assert.ok(sessionBody.permissions.includes('settings.read'));
+  assert.equal('accessToken' in sessionBody, false);
+  assert.equal('refreshToken' in sessionBody, false);
   const meBefore = await fetch(`http://127.0.0.1:${nextPort}/api/backend/auth/me`, {
     headers: { cookie: adminCookie },
   });
@@ -178,6 +196,8 @@ try {
     headers: { cookie: adminCookie },
   });
   assert.equal(meFail.status, 503);
+  const sessionFail = await fetch(`http://127.0.0.1:${nextPort}/api/auth/me`, { headers: { cookie: adminCookie } });
+  assert.equal(sessionFail.status, 503, 'session verification outages must fail closed');
   simulateMeFailure = false;
 
   // 5. Logout clears cookies (Max-Age=0)

@@ -10,7 +10,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getApiUrl } from './media';
 import {
   AUTH_LOGOUT_STORAGE_KEY,
   AUTH_STATUS_EVENT,
@@ -49,8 +48,8 @@ const FOCUS_REVALIDATE_THROTTLE_MS = 15_000;
 
 async function fetchMe(): Promise<FetchMeResult> {
   try {
-    // The BFF reads the httpOnly cookie and attaches the bearer token server-side.
-    const res = await fetch(`${getApiUrl()}/auth/me`, { cache: 'no-store' });
+    // The BFF validates cookies server-side and returns null for guests.
+    const res = await fetch('/api/auth/me', { cache: 'no-store' });
     if (res.status === 401) {
       return { kind: 'unauthenticated' };
     }
@@ -60,7 +59,8 @@ async function fetchMe(): Promise<FetchMeResult> {
         message: `Provjera sesije nije uspjela (HTTP ${res.status}).`,
       };
     }
-    const payload = (await res.json()) as User;
+    const payload = (await res.json()) as User | null;
+    if (payload === null) return { kind: 'unauthenticated' };
     if (!payload || typeof payload.id !== 'string' || !Array.isArray(payload.permissions)) {
       return {
         kind: 'error',
