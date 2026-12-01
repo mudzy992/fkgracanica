@@ -8,7 +8,9 @@
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
-- **Strogi procenat dovršenosti (`VERIFIKOVANO (staging/E2E) / 70`):** **`21,4%`** (`15 / 70`).
+**UPOZORENJE:** Sljedeće su historijske automatske brojke, ne auditovani strogi CI ni staging procenat. Novozatraženi audit sadržaja 15 ruta i razdvajanje CI/staging statusa još nisu završeni; nema dokumentovanog završenog staging checklist-a. Ne tumačiti 15/70 kao dokaz staging verifikacije.
+
+- **Historijski tagirani E2E rezultat (`VERIFIKOVANO (staging/E2E) / 70`):** **`21,4%`** (`15 / 70`), podložno auditu.
 - **Mock-verifikovano:** **`25,7%`** (`18 / 70`).
 - **Ponderisani napredak koda:** **`81,2%`** (`56,85 / 70` — 15 E2E, 18 mock, 31 implementirano, 6 u toku). Izračun iz matrice ažurirane isključivo skriptom nad punim runom 46719791989; provjera se oslanja na route tagove i eksplicitnu putanju iz axe poruke.
 - **Mobile & backend safety:** `git diff --stat 270cc85..HEAD -- backend/ mobile/ frontend/` = **0 izmijenjenih fajlova**.

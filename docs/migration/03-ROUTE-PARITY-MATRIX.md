@@ -4,6 +4,8 @@
 **Status:** Automatski ažurirano iz Playwright rezultata. GitHub Actions run 46719791989.
 **Sažetak:** Popis 70 legacy Vite ruta; ADR-07 razlikuje staging/E2E i mock verifikaciju. GitHub Actions run 46719791989.
 
+> **Audit u toku:** oznaka `staging/E2E` i broj 15/70 u ovoj verziji predstavljaju historijski automatski rezultat po route tagovima, **ne dokaz stvarnog staginga niti auditovanog funkcionalnog pariteta**. Obavezan je pregled stvarnih asercija svake od 15 ruta, democija load-only ruta i razdvajanje CI i staging nivoa. `STAGING-CHECKLIST.md` nije potvrđen kao izvršen.
+
 ---
 
 ## 1. Formula za procenat dovršenosti (`ADR-07`, §4.3)
