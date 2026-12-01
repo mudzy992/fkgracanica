@@ -6,6 +6,20 @@
 
 ---
 
+## GitHub Actions — izolovani E2E (F6-0)
+
+`.github/workflows/next-e2e.yml` pokreće puni Next.js Playwright paket na GitHub-hosted Ubuntu runneru nakon push-a na aktivnu migracijsku granu. Koristi poseban Compose projekt po runu, PostgreSQL u `tmpfs`, Redis, backend i Next standalone sa sintetičkim testnim podacima, bez produkcijskih GitHub tajni; na kraju radi `down --volumes`. Svaki run čuva `next-e2e-<run-id>-<attempt>` artefakt s JSON/HTML izvještajem, traceovima i logovima **3 dana**, uključujući pri padu. Artefakti i anotacije mogu biti vidljivi onima koji imaju pristup Actions runu; nikada ne koristiti produkcijske podatke u ovom workflowu.
+
+Primjer pregleda i preuzimanja:
+```bash
+gh run view 46598616977
+gh run download 46598616977 --name next-e2e-46598616977-1 --dir ./e2e-artifacts-download
+```
+
+Ako sandbox ne može pristupiti GitHub blob hostu, originalni JSON je dostupan i kao gzip/base64 segmenti `E2E-REPORT-<n>-OF-<total>` u check anotacijama; složiti po broju i dekodirati prije korištenja updatera. **Ne tretirati listanje testova niti `flaky` kao dokaz prolaza rute.** Ručni `workflow_dispatch` je moguć kad GitHub vidi workflow i na default grani; dok je samo na migracijskoj grani, trigger je push na tu granu. Pogledati [`E2E-TRIAGE.md`](./E2E-TRIAGE.md) za stvarne rezultate i neriješene padove.
+
+---
+
 ## 1. Verifikacija baze podataka (PostgreSQL vs zastarjeli MySQL navodi)
 
 Provjerom stvarnog koda backenda potvrđeno je:
@@ -16,6 +30,8 @@ Provjerom stvarnog koda backenda potvrđeno je:
 ---
 
 ## 2. Preduslovi na mašini na kojoj pokrećete E2E
+
+**Sigurnosno upozorenje:** `seed.sh` prihvata postojeći `DATABASE_URL` i izvršava migracije i backend seed prije E2E seederove provjere. Ne pokretati lokalni seed s produkcijskim ili nepoznatim `DATABASE_URL`; do zatvaranja F6-1 koristite isključivo izolovani Actions workflow s fiksnom testnom bazom.
 
 - Docker Engine + Docker Compose v2 (`docker compose version`)
 - Node.js 22+ / 24 (`node -v`) i instalirani `node_modules` (`npm ci --legacy-peer-deps`)
