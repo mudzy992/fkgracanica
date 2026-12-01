@@ -58,11 +58,22 @@ export function extractRouteOutcomes(playwrightJson) {
     for (const spec of suite.specs ?? []) {
       const title = `${suite.title ?? ''} ${spec.title ?? ''}`;
       const routes = [...title.matchAll(ROUTE_TAG_REGEX)].map((m) => m[1].trim());
-      if (routes.length === 0) continue;
 
       for (const t of spec.tests ?? []) {
         const outcome = t.status ?? (spec.ok ? 'expected' : 'unexpected');
-        for (const route of routes) {
+        const affectedRoutes = new Set(routes);
+        // The public axe audit loops through routes and reports the actual failing
+        // path in its assertion message rather than a title tag. A tagged smoke
+        // pass must not promote that path despite an explicit failed axe audit.
+        if (outcome !== 'expected') {
+          for (const result of t.results ?? []) {
+            const message = result.error?.message ?? '';
+            for (const match of message.matchAll(/WCAG critical\/serious violations on (\/[^\s:]*):/g)) {
+              affectedRoutes.add(match[1]);
+            }
+          }
+        }
+        for (const route of affectedRoutes) {
           record(route, outcome);
         }
       }
@@ -111,7 +122,7 @@ function classifyStatus(cell) {
  * Apply verified E2E routes to the Matrix 03 Markdown text and recalculate
  * the §1 ADR-07 summary table.
  */
-export function updateMatrixMarkdown(markdown, verifiedRoutes, runDate = new Date().toISOString().slice(0, 10)) {
+export function updateMatrixMarkdown(markdown, verifiedRoutes, runDate = new Date().toISOString().slice(0, 10), runId = '') {
   const lines = markdown.split('\n');
   let section = 'header';
   const promoted = [];
@@ -145,13 +156,17 @@ export function updateMatrixMarkdown(markdown, verifiedRoutes, runDate = new Dat
 
         if (statusKind) {
           const nextPaths = extractBacktickPaths(nextCell);
-          const matched = nextPaths.find((p) => verifiedRoutes.has(p));
+          // A Vite route can map to several Next paths; one green path does not
+          // prove parity for the others (including redirects/return paths).
+          const matched = nextPaths.length > 0 && nextPaths.every((p) => verifiedRoutes.has(p))
+            ? nextPaths.join(' + ')
+            : null;
 
           let finalStatus = statusKind;
           if (matched && statusKind !== 'e2e') {
             cells[3] = ' `VERIFIKOVANO (staging/E2E)` ';
             const trimmedEv = evidenceCell.trim();
-            cells[4] = ` ${trimmedEv}; Playwright E2E PASS (${runDate}) `;
+            cells[4] = ` ${trimmedEv}; Playwright E2E PASS (${runDate}${runId ? `, GitHub run ${runId}` : ''}) `;
             finalStatus = 'e2e';
             promoted.push({ section, route: matched, previousStatus: statusKind });
           }
@@ -182,6 +197,13 @@ export function updateMatrixMarkdown(markdown, verifiedRoutes, runDate = new Dat
     const pubW = weight(counts.public);
     const admW = weight(counts.admin);
     const totW = pubW + admW;
+    const provenance = runId ? ` GitHub Actions run ${runId}.` : '';
+
+    output = output.replace(/^\*\*Status:\*\*.*$/m, `**Status:** Automatski ažurirano iz Playwright rezultata.${provenance}`);
+    output = output.replace(/^\*\*Sažetak:\*\*.*$/m, `**Sažetak:** Popis ${total.total} legacy Vite ruta; ADR-07 razlikuje staging/E2E i mock verifikaciju.${provenance}`);
+    output = output.replace(/^1\. \*\*Strogi procenat dovršenosti.*$/m, `1. **Strogi procenat dovršenosti (staging/E2E):** **\`${total.e2e} / ${total.total} = ${fmtPct(total.e2e, total.total)}\`**`);
+    output = output.replace(/^2\. \*\*Mock-verifikovano.*$/m, `2. **Mock-verifikovano:** **\`${total.mock} / ${total.total} = ${fmtPct(total.mock, total.total)}\`**`);
+    output = output.replace(/^3\. \*\*Ponderisani napredak koda.*$/m, `3. **Ponderisani napredak koda (informativno):** **\`${fmtDec(totW)} / ${total.total} = ${fmtPct(totW, total.total)}\`**`);
 
     output = output.replace(
       /\| Javne rute \|[^\n]+/,
@@ -205,13 +227,16 @@ function parseCliArgs(argv) {
     reportPath: DEFAULT_REPORT_PATH,
     matrixPath: DEFAULT_MATRIX_PATH,
     write: false,
+    runId: '',
   };
   for (const arg of argv) {
     if (arg === '--write') opts.write = true;
     else if (arg === '--dry-run') opts.write = false;
     else if (arg.startsWith('--report=')) opts.reportPath = path.resolve(arg.slice('--report='.length));
     else if (arg.startsWith('--matrix=')) opts.matrixPath = path.resolve(arg.slice('--matrix='.length));
+    else if (arg.startsWith('--run-id=')) opts.runId = arg.slice('--run-id='.length);
   }
+  if (opts.runId && !/^\d+$/.test(opts.runId)) throw new Error('Invalid run ID');
   return opts;
 }
 
@@ -225,7 +250,7 @@ function runCli() {
   const report = JSON.parse(fs.readFileSync(opts.reportPath, 'utf8'));
   const { verifiedRoutes, routeStats } = extractRouteOutcomes(report);
   const currentMd = fs.readFileSync(opts.matrixPath, 'utf8');
-  const result = updateMatrixMarkdown(currentMd, verifiedRoutes);
+  const result = updateMatrixMarkdown(currentMd, verifiedRoutes, undefined, opts.runId);
 
   console.log(`Tagged routes found in Playwright report: ${routeStats.size}`);
   console.log(`Routes passing 100% (eligible for VERIFIKOVANO (staging/E2E)): ${verifiedRoutes.size}`);

@@ -1,71 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import {
-  extractRouteOutcomes,
-  updateMatrixMarkdown,
-} from './update-matrix-from-playwright.mjs';
+import { extractRouteOutcomes, updateMatrixMarkdown } from './update-matrix-from-playwright.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const MATRIX_PATH = path.join(REPO_ROOT, 'docs', 'migration', '03-ROUTE-PARITY-MATRIX.md');
+const matrix = `## 1. Summary
+| Javne rute | 2 | 0 | 1 | 1 | 0 | 0 | **0,0%** | **50,0%** | **82,5%** (\`1,65/2\`) |
+| Admin / role rute | 1 | 0 | 0 | 1 | 0 | 0 | **0,0%** | **0,0%** | **75,0%** (\`0,75/1\`) |
+| **UKUPNO (Vite paritet)** | **3** | **0** | **1** | **2** | **0** | **0** | **0,0%** | **33,3%** | **80,0%** (\`2,40/3\`) |
+## 2. Javne rute
+| \`/\` | \`/\` | Javno | \`VERIFIKOVANO (mock)\` | prior | low |
+| \`/vijesti\` | \`/vijesti\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | prior | low |
+## 3. Admin i role rute
+| \`/admin/scan\` | \`/admin/scan\` | Auth | \`IMPLEMENTIRANO (neverifikovano)\` | prior | low |
+## 4. Other
+`;
 
-test('F5-2 matrix updater promotes only 100%-passing tagged routes and rejects failed/skipped routes', () => {
-  const syntheticReport = {
-    suites: [
-      {
-        title: 'public-flows.spec.ts',
-        specs: [
-          {
-            title: 'core public routes [route:/] [route:/vijesti]',
-            ok: true,
-            tests: [{ status: 'expected' }],
-          },
-          {
-            title: 'broken route [route:/kontakt]',
-            ok: false,
-            tests: [{ status: 'unexpected' }],
-          },
-          {
-            title: 'skipped route [route:/galerija]',
-            ok: true,
-            tests: [{ status: 'skipped' }],
-          },
-        ],
-      },
-      {
-        title: 'redar-scanner.spec.ts',
-        specs: [
-          {
-            title: 'validates ticket [route:/admin/scan]',
-            ok: true,
-            tests: [{ status: 'expected' }],
-          },
-        ],
-      },
-    ],
-  };
-
-  const { verifiedRoutes } = extractRouteOutcomes(syntheticReport);
-  assert.equal(verifiedRoutes.has('/'), true);
-  assert.equal(verifiedRoutes.has('/vijesti'), true);
-  assert.equal(verifiedRoutes.has('/admin/scan'), true);
-  assert.equal(verifiedRoutes.has('/kontakt'), false, 'Failed route must NOT be promoted');
-  assert.equal(verifiedRoutes.has('/galerija'), false, 'Skipped route must NOT be promoted');
-
-  const realMatrix = fs.readFileSync(MATRIX_PATH, 'utf8');
-  const updated = updateMatrixMarkdown(realMatrix, verifiedRoutes, '2026-11-30');
-
-  assert.equal(updated.total.total, 70);
+test('matrix updater promotes only 100%-passing tagged routes and rejects failed/skipped routes', () => {
+  const report = { suites: [
+    { title: 'public', specs: [
+      { title: 'core [route:/] [route:/vijesti]', ok: true, tests: [{ status: 'expected' }] },
+      { title: 'broken [route:/kontakt]', ok: false, tests: [{ status: 'unexpected' }] },
+      { title: 'skipped [route:/galerija]', ok: true, tests: [{ status: 'skipped' }] },
+    ] },
+    { title: 'redar', specs: [{ title: 'scanner [route:/admin/scan]', ok: true, tests: [{ status: 'expected' }] }] },
+  ] };
+  const { verifiedRoutes } = extractRouteOutcomes(report);
+  assert.deepEqual([...verifiedRoutes], ['/', '/vijesti', '/admin/scan']);
+  const updated = updateMatrixMarkdown(matrix, verifiedRoutes, '2026-11-30');
+  assert.equal(updated.total.total, 3);
   assert.equal(updated.total.e2e, 3);
   assert.equal(updated.promoted.length, 3);
-  assert.match(updated.markdown, /\| `\/` \| `\/` \| Javno \| `VERIFIKOVANO \(staging\/E2E\)`/);
-  assert.match(updated.markdown, /\| `\/vijesti` \| `\/vijesti` \| Javno \| `VERIFIKOVANO \(staging\/E2E\)`/);
-  assert.match(updated.markdown, /\| \*\*UKUPNO \(Vite paritet\)\*\* \| \*\*70\*\* \| \*\*3\*\* \|/);
+  assert.match(updated.markdown, /\| \`\/\` \| \`\/\` \| Javno \| \`VERIFIKOVANO \(staging\/E2E\)\`/);
+});
 
-  // Real Matrix 03 on disk must remain untouched at 0/70 staging/E2E until real Playwright run
-  const onDisk = fs.readFileSync(MATRIX_PATH, 'utf8');
-  assert.match(onDisk, /\| \*\*UKUPNO \(Vite paritet\)\*\* \| \*\*70\*\* \| \*\*0\*\* \| \*\*22\*\*/);
+test('a row with multiple mapped routes cannot be promoted from a partial route pass', () => {
+  const row = `## 2. Javne rute\n| \`/historija\` | \`/muzej\` + \`/trofeji\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | prior | low |\n## 3. Admin i role rute\n`;
+  assert.equal(updateMatrixMarkdown(row, new Set(['/muzej'])).promoted.length, 0);
+  assert.equal(updateMatrixMarkdown(row, new Set(['/muzej', '/trofeji'])).promoted.length, 1);
+});
+
+test('untagged axe failure with explicit route prevents promotion of that route', () => {
+  const report = { suites: [{ title: 'suite', specs: [
+    { title: 'public [route:/] [route:/vijesti]', tests: [{ status: 'expected' }] },
+    { title: 'audit', tests: [{ status: 'unexpected', results: [{ error: { message: 'Error: WCAG critical/serious violations on /:\ncolor-contrast' } }] }] },
+  ] }] };
+  const { verifiedRoutes, routeStats } = extractRouteOutcomes(report);
+  assert.equal(verifiedRoutes.has('/'), false, 'failed home axe must override a separate tagged pass');
+  assert.equal(verifiedRoutes.has('/vijesti'), true);
+  assert.equal(routeStats.get('/').failed, 1);
 });

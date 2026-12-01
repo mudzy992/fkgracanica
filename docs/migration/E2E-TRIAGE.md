@@ -2,6 +2,22 @@
 
 **Status:** `U TOKU`. Ranije navedeni korisnički prilozi nisu dostupni u workspaceu. Izolovani GitHub Actions run je izvršen i originalni Playwright JSON je oporavljen; pojedinačni padovi su ispod. HTML i traceovi su pohranjeni u GitHub artefaktu, čijem blob hostu ovaj sandbox nema direktan pristup. Klasifikacija i popravke su u toku.
 
+## Trenutni presjek i grupisanje — puni run 46719791989
+
+[Run 46719791989](https://github.com/mudzy992/fkgracanica/actions/runs/46719791989), job `142901763202`, puni paket 39: **25 passed / 13 failed / 1 flaky / 0 skipped** (flaky prolazi na retryju, nije čist prolaz). SHA-256 izvornog JSON-a `b72d66b8652d3681afe56b9b3364703d4e88c2425f7708aa8b47f193126a3fcb`. Prethodni puni presjek `46598616977`: 10 / 29 / 0 flaky. Brojevi ispod su simptomi, a hipoteze nisu predstavljene kao dokazani korijenski uzroci.
+
+| Uzrok / grupa | Broj | Dokaz | Hipoteza | Popravka / sljedeći korak |
+|---|---:|---|---|---|
+| Prijava / role landing timeouti | 4 | `loginAs` timeout: realtime komentator je na `/admin`, RBAC komentator također; admin i authenticated axe bez navigacije. | Komentator `live.manage` ima `/admin` u resolveru; druga dva timeouta mogu biti rate limiting ili drugi uzrok, ne moraju biti isti. | Razdvojiti redirect od neuspjelih prijava prema statusima; jedna hipoteza/commit. |
+| Lokalizovani not-found | 2 | `language.spec.ts` desktop/mobile ne nalazi `Club not found`. | Ruta koristi zajednički 404 umjesto naslova koji test očekuje; potrebno utvrditi stvarni DOM/ugovor. | Izolovati 404 i ispraviti uz dokaz. |
+| React hidratacija | 2 | `public-flows` desktop/mobile React #418 na detaljima. | SSR/client tekst se razlikuje. | Identifikovati element i ispraviti uz RED → GREEN. |
+| Javni axe kontrast | 2 | `/` desktop/mobile `color-contrast`, šest elemenata. | Neispravne boje na svijetloj temi. | Ispraviti dizajn, ponoviti axe bez izuzetaka. |
+| Član / admin redirect | 1 | `roles-rbac` linija 112: nakon odlaska na `/admin` nema očekivanog `/moj-racun`. | `AdminLayout` prikazuje `member-denied` umjesto automatskog redirecta. | Provjeriti Q4 ugovor i ispraviti bez slabljenja zabrane. |
+| Redar validacija | 1 | `redar-scanner` ne vidi očekivani status odobrenja. | Fixture, status ili prikaz validacije; nepoznato. | Pregledati backend odgovor i UI. |
+| Tiptap unos | 1 | Očekuje `Izvještaj sa utakmice`, dobije `štaj sa utakmice`. | Trka učitavanja i unosa. | Reproducirati i popraviti gubitak teksta. |
+
+Odvojeno: 1 flaky horizontal-overflow na `/vijesti` (1287 > 1280, retry prošao). Ostala četiri puna runa su raspoloživa; ovo nije završetak F6-3.
+
 ## Regresija: mobile authenticated axe (`button-name`)
 
 [Puni run 46598616977](https://github.com/mudzy992/fkgracanica/actions/runs/46598616977) prijavio je desktop i mobile authenticated axe kao prolazne. U [ciljanom runu 46706881760](https://github.com/mudzy992/fkgracanica/actions/runs/46706881760) mobile pada dva puta na `button-name`; ponovno potvrđeno u [46710232505](https://github.com/mudzy992/fkgracanica/actions/runs/46710232505), obje probe. Stack iz JSON-a pokazuje da je greška na provjeri **redar** stranice `/admin/scan`, ne članske stranice. Axe selector `.hover\\:bg-surface.px-3.text-\\[13px\\]` odgovara admin header dugmetu Odjava: ikona ima `aria-hidden`, a tekst `hidden sm:inline`, pa na mobile nema pristupačno ime.
