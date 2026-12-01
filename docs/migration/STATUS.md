@@ -4,7 +4,7 @@
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
 - **Trenutna faza:** `F6` — novi korisnički redoslijed: `F6-1` sigurnost seeda, `F6-2` Actions workflow, `F6-3` korijenski uzroci E2E padova.
 - **Zadnji završeni zadatak:** `F6-1` sigurnosna zaštita seeda: shell i E2E seeder provjeravaju host/ime baze prije pristupa; testovi odbijanja bez otvaranja socket konekcije i bez ispisa lozinki prolaze; izolovani DB seed je uspješno izvršen u runovima 46704852519 i 46706881760.
-- **Sljedeći zadatak:** `F6-3` grupisanje 29 padova i ciljane iteracije. `F6-2` workflow je pregledan: stvarni `workflow_dispatch` sa `spec=language.spec.ts` pokrenuo je [run 46704852519](https://github.com/mudzy992/fkgracanica/actions/runs/46704852519) (2 passed / 2 failed); izolovani stack i zaštićeni seed su uspješno izvršeni. Dostupan je i validirani `E2E-SPEC` trailer kao fallback.
+- **Sljedeći zadatak:** F6-3 puni run, matrica iz njegovog izvještaja i grupisanje preostalih padova. Mobile redar axe je prošao u [46711652983](https://github.com/mudzy992/fkgracanica/actions/runs/46711652983); Monri suite je 4/4 prošao u [46718449732](https://github.com/mudzy992/fkgracanica/actions/runs/46718449732), uključujući odbijanje lažnog digesta na stvarnoj neplaćenoj narudžbi. Nije dokazan backend sigurnosni nalaz. `workflow_dispatch` radi; validirani `E2E-SPEC` trailer je fallback.
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
