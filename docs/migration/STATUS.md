@@ -2,9 +2,9 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
-- **Trenutna faza:** **`F5` ZAVRŠENA (`F5-0`, `F5-1`, `F5-2`)** — ZAUSTAVLJENO prije `F6`, čeka rezultate korisničkog E2E run-a i eksplicitno odobrenje **`GO F6`**
-- **Zadnji završeni zadatak:** `F5-2` — Playwright E2E paket (`8` spec fajlova / `39` testova, `eslint` + `tsc` + `playwright test --list` PASS), `docker-compose.e2e.yml` (`postgres:16-alpine` + `redis:7-alpine` + stvarni `backend` + Next standalone), `scripts/e2e/{up,seed,run}.sh` + `seed-e2e.mjs` + `update-matrix-from-playwright.mjs` + `docs/migration/E2E-RUN-GUIDE.md` (Matrica 03 zadržava `VERIFIKOVANO (mock)` do stvarnog Chromium run-a)
-- **Sljedeći zadatak:** Korisničko pokretanje `./scripts/e2e/up.sh && ./scripts/e2e/run.sh` (po `docs/migration/E2E-RUN-GUIDE.md`) i tek potom **`F6`** (nakon eksplicitnog odobrenja **`GO F6`**)
+- **Trenutna faza:** `F6` — `F6-0` **`U TOKU`**, blokiran nedostupnim E2E izvještajem i traceovima; korisnik je odobrio `GO F6`.
+- **Zadnji završeni zadatak:** `F5-2` — Playwright E2E paket pripremljen i statički provjeren; stvarni E2E rezultati nisu dostupni u ovom workspaceu.
+- **Sljedeći zadatak:** Pribaviti `results.json`, HTML izvještaj i traceove; popuniti [`E2E-TRIAGE.md`](./E2E-TRIAGE.md), izvršiti potrebne popravke i ponovne testove, a Matricu 03 ažurirati isključivo updaterom iz stvarnog izvještaja. Tek nakon `F6-0` slijede novi korisnički zadaci `F6-1` i `F6-2`; `F6-3` nakon stabilizacije `F6-0`.
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -33,6 +33,6 @@
 
 ## Blokeri i napomene
 
-- **Nema otvorenih blokera za ulazak u `F5`.**
+- **`F6-0` u toku:** ranije navedeni E2E artefakti nisu dostupni u workspaceu. Docker nije dostupan u ovom sandboxu; korisnik je zahtijevao izolovani GitHub Actions runner i odobrio uski izuzetak za `.github/workflows/next-e2e.yml`. Workflow je pripremljen; stvarni run i rezultati tek slijede.
 - `/mnt/user-data/outputs/` nije writable u ovom sandboxu (`Permission denied`); svi verifikovani `.bundle` i `.patch` artefakti nalaze se u `migration-exports/`.
 - Sve provjere koje zahtijevaju pravi staging backend, PostgreSQL, Monri sandbox, HTTPS fizičku kameru i headless Chromium objedinjene su u [`docs/migration/STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md).

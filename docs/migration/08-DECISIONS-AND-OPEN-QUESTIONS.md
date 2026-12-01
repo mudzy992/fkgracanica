@@ -46,3 +46,11 @@
 | ID | Prijedlog | Status | Dokaz (grep across cijelog repozitorija, `F1-2`) | Ciljna faza |
 |---|---|---|---|---|
 | `P-F8-01` | Ukloniti mrtvi unos `/admin/loyalty` iz `frontend-next/components/admin/admin-nav.ts` | **PREDLOŽENO ZA `F8`** *(trenutno nije obrisano; sakriveno iza `FEATURE_PREMIUM_MODULES`)* | Grep provjera u `F1`: `frontend/src/` = **0 pogodaka**; `mobile/` = **0 pogodaka**; `frontend-next/` = samo stavka u `components/admin/admin-nav.ts:89` (nema `app/admin/loyalty/page.tsx`, nije u `NEXT_ADMIN_ROUTES`) i javni preview link `/premium/loyalty`; `backend/src/loyalty/loyalty.controller.ts` izlaže samo `GET /loyalty/tiers`, `GET /loyalty/points`, `POST /loyalty/earn` (**0 admin endpointa**). Ruta je dokazano mrtva na webu i ne koristi je nijedan dio backenda ni mobilne aplikacije. | `F8` |
+
+---
+
+## 4. Otvoreno pitanje — F6 GitHub Actions E2E
+
+- **Zahtjev:** E2E konfigurisati i pokretati na GitHub Actions u izolovanom okruženju, uz izvještaj i traceove potrebne za F6-0.
+- **Sukob ograničenja:** raniji zahtjev izričito traži prazan diff za `.github/`. Postojeći `.github/workflows/ci.yml` ima Next browser smoke u mock jobu, ali ne zaseban Next full-stack job sa seedovanom E2E bazom i uploadom Playwright JSON/HTML izvještaja. Pretvaranje postojećeg mock joba u full-stack prikrivenim izmjenama npm skripti nije preporučljivo jer mijenja njegovu svrhu i ne rješava pouzdano prikupljanje svih artefakata.
+- **Odluka korisnika:** odobren je uski izuzetak za novi `.github/workflows/next-e2e.yml` na aktivnoj grani. `backend/`, `mobile/` i `frontend/` ostaju netaknuti. Workflow koristi kratkotrajni GitHub-hosted runner, izolovane testne servise i sintetičke podatke te upload izvještaja i logova i pri padu. Rezultate tek treba provjeriti nakon stvarnog pokretanja.

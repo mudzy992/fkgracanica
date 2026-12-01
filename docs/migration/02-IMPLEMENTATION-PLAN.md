@@ -195,6 +195,9 @@
 ---
 
 ## FAZA `F6` — Performanse, SEO, `next/image`, `next/font`, PWA i pristupačnost
+
+**Aktivni redoslijed po nalogu `GO F6`:** `F6-0` trijaža svih padova i iterativne popravke (prvo; čekaju se E2E artefakti); `F6-1` sigurnost E2E seeda i provjera tajni; `F6-2` dokumentovanje granica API snapshot guarda i MOBILE-CRITICAL responsea; `F6-3` Lighthouse/Web Vitals i E2E SEO provjere nakon stabilizacije `F6-0`. Ispod su raniji opisi SEO/PWA zadataka; njihove oznake nisu aktivne za ovaj nalog. Jedan zadatak = jedan commit; prije `F7` obavezno stati.
+
 - **Ulazni kriterij:** `F5` završena.
 - **Izlazni kriterij:** Svi SEO/OG/sitemap/robots/JSON-LD zahtjevi ispunjeni; `next/image` i `next/font` aktivni; PWA SW siguran; Lighthouse Performance/SEO/Accessibility ≥ 90; 0 high/critical ranjivosti u `frontend-next/`.
 
