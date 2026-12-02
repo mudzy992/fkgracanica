@@ -142,7 +142,7 @@ export function LiveMatchDesk() {
 
     socket.on('connect', () => {
       setSocketState('connected');
-      socket.emit('join:match', id);
+      socket.emit('match:join', { matchId: id });
       invalidateMatch();
     });
     socket.on('disconnect', () => setSocketState('reconnecting'));
@@ -155,7 +155,7 @@ export function LiveMatchDesk() {
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      socket.emit('leave:match', id);
+      socket.emit('match:leave', { matchId: id });
       socket.disconnect();
     };
   }, [id, qc]);

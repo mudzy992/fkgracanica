@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function traceRealtime(page: Page, matchId: string) {
   const cdp = await page.context().newCDPSession(page);
   const socketIds = new Set<string>();
-  const evidence = { statuses: [] as number[], matchJoin: false, legacyJoin: false, commentReceived: false };
+  const evidence = { statuses: [] as number[], matchJoin: false, commentReceived: false };
   await cdp.send('Network.enable');
   cdp.on('Network.webSocketCreated', ({ requestId, url }) => {
     if (new URL(url).pathname.startsWith('/socket.io/')) socketIds.add(requestId);
@@ -11,14 +11,13 @@ async function traceRealtime(page: Page, matchId: string) {
   cdp.on('Network.webSocketHandshakeResponseReceived', ({ requestId, response }) => {
     if (socketIds.has(requestId)) evidence.statuses.push(response.status);
   });
-  page.on('websocket', (socket) => {
-    if (!new URL(socket.url()).pathname.startsWith('/socket.io/')) return;
-    socket.on('framesent', ({ payload }) => {
+  page.on('websocket', (ws) => {
+    if (!new URL(ws.url()).pathname.startsWith('/socket.io/')) return;
+    ws.on('framesent', ({ payload }) => {
       const data = String(payload);
       if (data.includes('"match:join"') && data.includes(matchId)) evidence.matchJoin = true;
-      if (data.includes('"join:match"') && data.includes(matchId)) evidence.legacyJoin = true;
     });
-    socket.on('framereceived', ({ payload }) => {
+    ws.on('framereceived', ({ payload }) => {
       if (String(payload).includes('"match:comment"')) evidence.commentReceived = true;
     });
   });
@@ -61,6 +60,8 @@ test.describe('Match Center Realtime (Socket.IO /realtime synchronization)', () 
       await loginAs(commentatorPage, 'komentator');
       await commentatorPage.goto(`/admin/live/${encodeURIComponent(liveMatch.id)}`);
       await expect(commentatorPage.locator('main')).toBeVisible();
+      await expect.poll(() => commentatorTrace.statuses, { message: 'commentator WebSocket upgrade must be HTTP 101' }).toContain(101);
+      await expect.poll(() => commentatorTrace.matchJoin, { message: 'commentator socket must join the same match room' }).toBe(true);
 
       const commentInput = commentatorPage.getByPlaceholder('Napiši komentar…').first();
       await expect(commentInput).toBeVisible({ timeout: 15_000 });
@@ -78,6 +79,7 @@ test.describe('Match Center Realtime (Socket.IO /realtime synchronization)', () 
       // 4. Verify public Match Center receives the comment via Socket.IO `/realtime` (no reload!)
       await expect(spectatorPage.getByText(uniqueComment)).toBeVisible({ timeout: 15_000 });
       expect(spectatorTrace.commentReceived, 'public socket must receive match:comment').toBe(true);
+      await expect.poll(() => commentatorTrace.commentReceived, { message: 'commentator socket must receive match:comment' }).toBe(true);
 
       spectatorGuard.assertClean();
       commentatorGuard.assertClean();
