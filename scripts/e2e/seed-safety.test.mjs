@@ -59,6 +59,8 @@ test('seed and scanner reset entrypoints reject unsafe URLs before spawning DB t
       `postgresql://user:${secret}@127.0.0.1:${port}/production`,
       `postgresql://user:${secret}@localhost:${port}/production`,
       `postgresql://user:${secret}@unknown.example/e2e`,
+      `postgresql://user:${secret}@production.example.com/fkgracanica`,
+      `postgresql://user:${secret}@production.example.com/fkgracanica_e2e`,
       `postgresql://user:${secret}@127.0.0.1:${port}/e2e?host=unknown.example`,
     ];
     for (const url of urls) {

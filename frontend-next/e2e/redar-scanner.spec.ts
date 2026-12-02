@@ -60,6 +60,19 @@ test.describe('Redar QR Scanner (manual input + strict PII minimization)', () =>
     expect((await invalidScan).status()).toBe(404);
     await expect(page.getByRole('status').getByText('ODBIJEN ULAZ', { exact: true })).toBeVisible();
 
+    // Exercise the exact retry reset against the isolated CI database, then
+    // prove the consumed ticket is accepted once again by the real backend.
+    execFileSync(process.execPath, ['../scripts/e2e/reset-scanner-ticket.mjs'], {
+      env: { ...process.env, ALLOW_E2E_SEED: '1' }, stdio: 'ignore',
+    });
+    await manualInput.fill(E2E_TICKET_QR);
+    const resetScan = page.waitForResponse((response) => response.url().endsWith('/ticketing/validate') && response.request().method() === 'POST');
+    await validateBtn.click();
+    const afterReset = await resetScan;
+    expect(afterReset.status(), 'reset fixture must be accepted by the real backend').toBe(200);
+    expect((await afterReset.json()).status).toBe('USED');
+    await expect(page.getByRole('status').getByText('DOZVOLJEN ULAZ', { exact: true })).toBeVisible();
+
     // 4. PII minimization assertion: Redar scanner must NEVER fetch user/member/admin-order lists
     const forbiddenFetches = apiRequests.filter((r) =>
       /\/api\/backend\/(users|membership|ticketing\/admin\/orders)/.test(r),
