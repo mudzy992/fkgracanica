@@ -69,7 +69,7 @@ test.describe('Redar QR Scanner (manual input + strict PII minimization)', () =>
     const resetScan = page.waitForResponse((response) => response.url().endsWith('/ticketing/validate') && response.request().method() === 'POST');
     await validateBtn.click();
     const afterReset = await resetScan;
-    expect(afterReset.status(), 'reset fixture must be accepted by the real backend').toBe(200);
+    expect(afterReset.status(), 'reset fixture must be accepted by the real backend').toBe(201);
     expect((await afterReset.json()).status).toBe('USED');
     await expect(page.getByRole('status').getByText('DOZVOLJEN ULAZ', { exact: true })).toBeVisible();
 
