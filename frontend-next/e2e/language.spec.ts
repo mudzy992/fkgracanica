@@ -62,7 +62,7 @@ test('language choice updates html lang, translates shell labels, and persists a
   await page.goto('/muzej');
   await expect(page.getByRole('heading', { name: 'Museum' })).toBeVisible();
   await page.goto('/sponzori');
-  await expect(page.getByRole('heading', { name: 'Sponsors' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sponsors', exact: true, level: 1 })).toBeVisible();
   await page.goto('/trofeji');
   await expect(page.getByRole('heading', { name: 'Trophies' })).toBeVisible();
   await page.goto('/ulaznice');
