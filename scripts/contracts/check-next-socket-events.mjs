@@ -20,29 +20,53 @@ export function loadEventContract() {
 export function checkSource(source, file, contract) {
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const ioNames = new Set();
+  const socketTypes = new Set(['Socket']);
   const sockets = new Set();
-  function collect(node) {
+  function collectImports(node) {
     if (ts.isImportDeclaration(node) && node.moduleSpecifier.text === 'socket.io-client') {
       const bindings = node.importClause?.namedBindings;
       if (bindings && ts.isNamedImports(bindings)) for (const e of bindings.elements) {
         if ((e.propertyName ?? e.name).text === 'io') ioNames.add(e.name.text);
+        if ((e.propertyName ?? e.name).text === 'Socket') socketTypes.add(e.name.text);
       }
     }
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
-      if (/socket/i.test(node.name.text)) sockets.add(node.name.text);
-      if (node.initializer && ts.isCallExpression(node.initializer) && ts.isIdentifier(node.initializer.expression) && ioNames.has(node.initializer.expression.text)) sockets.add(node.name.text);
-    }
-    ts.forEachChild(node, collect);
+    ts.forEachChild(node, collectImports);
   }
-  collect(ast);
+  collectImports(ast);
+  function references(node, names) {
+    let found = false;
+    function scan(n) { if (ts.isIdentifier(n) && names.has(n.text)) found = true; else ts.forEachChild(n, scan); }
+    if (node) scan(node);
+    return found;
+  }
+  // Propagate simple aliases and Socket-typed useRef/parameters to a fixed
+  // point, including socketRef.current receivers. This is still not a full
+  // interprocedural type analysis, so retain explicit limits in triage.
+  function collectBindings(node) {
+    if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && ts.isIdentifier(node.name)) {
+      if (/socket/i.test(node.name.text) || references(node.type, socketTypes) || references(node.initializer, socketTypes) || references(node.initializer, ioNames) || references(node.initializer, sockets)) sockets.add(node.name.text);
+    }
+    ts.forEachChild(node, collectBindings);
+  }
+  let previous = -1;
+  while (previous !== sockets.size) { previous = sockets.size; collectBindings(ast); }
   const errors = [];
   const lifecycle = new Set(['connect', 'disconnect', 'connect_error']);
   function visit(node) {
+    if (ts.isTypeAliasDeclaration(node) && node.name.text === 'LiveRealtimeEventName') {
+      const variants = ts.isUnionTypeNode(node.type) ? node.type.types : [node.type];
+      for (const variant of variants) {
+        const line = ast.getLineAndCharacterOfPosition(variant.getStart(ast)).line + 1;
+        if (!ts.isLiteralTypeNode(variant) || !ts.isStringLiteral(variant.literal) || !contract.outbound.has(variant.literal.text)) {
+          errors.push(`${file}:${line}: LiveRealtimeEventName variant ${variant.getText(ast)} is absent from outbound gateway snapshot`);
+        }
+      }
+    }
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const method = node.expression.name.text;
       const object = node.expression.expression;
       const receiver = ts.isIdentifier(object) ? object.text : ts.isPropertyAccessExpression(object) ? object.name.text : '';
-      if ((sockets.has(receiver) || /socket/i.test(receiver)) && ['emit', 'on', 'once', 'off', 'addListener', 'removeListener'].includes(method)) {
+      if ((sockets.has(receiver) || /socket/i.test(receiver) || references(object, sockets)) && ['emit', 'on', 'once', 'off', 'addListener', 'removeListener'].includes(method)) {
         const event = node.arguments[0];
         const line = ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1;
         if (!event || !ts.isStringLiteralLike(event)) errors.push(`${file}:${line}: dynamic Socket.IO event is not verifiable`);

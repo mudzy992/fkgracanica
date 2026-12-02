@@ -20,6 +20,17 @@ test('socket scanner rejects unknown, reversed, wrong-direction and dynamic even
   assert.match(errors.join('\n'), /match:madeup/);
 });
 
+test('socket scanner rejects unknown events through aliases, refs and typed parameters', () => {
+  const source = `import { io, type Socket } from 'socket.io-client';
+    const client = io('/realtime'); const alias = client;
+    alias.emit('wrong:alias', {});
+    const ref = useRef<Socket | null>(null); ref.current?.emit('wrong:ref', {});
+    function subscribe(conn: Socket) { conn.on('wrong:typed', () => {}); }
+    type LiveRealtimeEventName = 'match:score' | 'wrong:union';`;
+  const errors = checkSource(source, 'aliases.ts', contract);
+  for (const name of ['wrong:alias', 'wrong:ref', 'wrong:typed', 'wrong:union']) assert.match(errors.join('\n'), new RegExp(name));
+});
+
 test('socket scanner accepts gateway events and Socket.IO lifecycle events', () => {
   const source = `import { io } from 'socket.io-client';
     const s = io('/realtime');
