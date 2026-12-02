@@ -1,63 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractRouteOutcomes, updateMatrixMarkdown } from './update-matrix-from-playwright.mjs';
+import { extractRouteOutcomes, updateMatrixMarkdown, assertFullReport } from './update-matrix-from-playwright.mjs';
 
-const matrix = `## 1. Summary
-| Javne rute | 2 | 0 | 1 | 1 | 0 | 0 | **0,0%** | **50,0%** | **82,5%** (\`1,65/2\`) |
-| Admin / role rute | 1 | 0 | 0 | 1 | 0 | 0 | **0,0%** | **0,0%** | **75,0%** (\`0,75/1\`) |
-| **UKUPNO (Vite paritet)** | **3** | **0** | **1** | **2** | **0** | **0** | **0,0%** | **33,3%** | **80,0%** (\`2,40/3\`) |
-## 2. Javne rute
-| \`/\` | \`/\` | Javno | \`VERIFIKOVANO (mock)\` | prior | low |
-| \`/vijesti\` | \`/vijesti\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | prior | low |
+const good = 'Membership online checkout via Monri bridge activates membership and unlocks QR card';
+const hash = '9e8b4a2789307b5dd0f81f6413992f9f53a0d813777bc35e0e833161973d9c7e';
+const matrix = `## 2. Javne rute
+| \`/vijesti\` | \`/vijesti\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | evidence | samo učitavanje | low |
+| \`/clanstvo\` | \`/clanstvo\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | evidence | QR i digest; {{ci:membership-ticketing.spec.ts::${good}}} {{sha256:${hash}}} | low |
 ## 3. Admin i role rute
-| \`/admin/scan\` | \`/admin/scan\` | Auth | \`IMPLEMENTIRANO (neverifikovano)\` | prior | low |
+| \`/admin\` | \`/admin\` | Auth | \`VERIFIKOVANO (staging)\` | manual | staging checklist | low |
 ## 4. Other
 `;
+function report(status = 'expected') { return { suites: [{ title: 'membership-ticketing.spec.ts', file: 'membership-ticketing.spec.ts', specs: [
+  { title: 'load [route:/vijesti]', file: 'public-flows.spec.ts', tests: [{ status: 'expected', projectName: 'desktop' }] },
+  { title: `${good} [route:/clanstvo]`, file: 'membership-ticketing.spec.ts', tests: [{ status, projectName: 'desktop' }] },
+] }] }; }
 
-test('matrix updater promotes only 100%-passing tagged routes and rejects failed/skipped routes', () => {
-  const report = { suites: [
-    { title: 'public', specs: [
-      { title: 'core [route:/] [route:/vijesti]', ok: true, tests: [{ status: 'expected' }] },
-      { title: 'broken [route:/kontakt]', ok: false, tests: [{ status: 'unexpected' }] },
-      { title: 'skipped [route:/galerija]', ok: true, tests: [{ status: 'skipped' }] },
-    ] },
-    { title: 'redar', specs: [{ title: 'scanner [route:/admin/scan]', ok: true, tests: [{ status: 'expected' }] }] },
-  ] };
-  const { verifiedRoutes } = extractRouteOutcomes(report);
-  assert.deepEqual([...verifiedRoutes], ['/', '/vijesti', '/admin/scan']);
-  const updated = updateMatrixMarkdown(matrix, verifiedRoutes, '2026-11-30');
-  assert.equal(updated.total.total, 3);
-  assert.equal(updated.total.e2e, 3);
-  assert.equal(updated.promoted.length, 3);
-  assert.match(updated.markdown, /\| \`\/\` \| \`\/\` \| Javno \| \`VERIFIKOVANO \(staging\/E2E\)\`/);
+test('only the exact audited spec and source hash can promote its legacy row to CI, never staging', () => {
+  const updated = updateMatrixMarkdown(matrix, extractRouteOutcomes(report()), '2026-12-01', '123');
+  assert.equal(updated.promoted.length, 1);
+  assert.match(updated.markdown, /`\/vijesti` \| Javno \| `IMPLEMENTIRANO \(neverifikovano\)`/);
+  assert.match(updated.markdown, /`\/clanstvo` \| Javno \| `VERIFIKOVANO \(CI E2E\)`/);
+  assert.match(updated.markdown, /`\/admin` \| Auth \| `VERIFIKOVANO \(staging\)`/);
+  assert.equal(updated.total.e2e, 1); assert.equal(updated.total.staging, 1);
+  assert.equal(updateMatrixMarkdown(matrix, extractRouteOutcomes(report(), () => 'changed source')).promoted.length, 0);
 });
 
-test('flaky retry is NEVERIFIKOVANO even alongside a clean pass for the same route', () => {
-  const report = { suites: [{ title: 'mobile', specs: [
-    { title: 'smoke [route:/vijesti]', tests: [{ status: 'expected', results: [{ status: 'passed' }] }] },
-    { title: 'overflow [route:/vijesti]', tests: [{ status: 'flaky', results: [{ status: 'failed' }, { status: 'passed' }] }] },
-  ] }] };
-  const { verifiedRoutes, routeStats } = extractRouteOutcomes(report);
-  assert.deepEqual(routeStats.get('/vijesti'), { passed: 1, failed: 1, skipped: 0 });
-  assert.equal(verifiedRoutes.has('/vijesti'), false);
-  const updated = updateMatrixMarkdown(matrix, verifiedRoutes, '2026-11-30');
-  assert.equal(updated.promoted.length, 0);
-  assert.match(updated.markdown, /\| `\/vijesti` \| `\/vijesti` \| Javno \| `IMPLEMENTIRANO \(neverifikovano\)`/);
+test('flaky, skipped, wrong file and missing proof cannot promote', () => {
+  for (const status of ['flaky', 'skipped', 'unexpected']) {
+    const current = matrix.replace('`IMPLEMENTIRANO (neverifikovano)` | evidence | QR', '`VERIFIKOVANO (CI E2E)` | evidence | QR');
+    const updated = updateMatrixMarkdown(current, extractRouteOutcomes(report(status)));
+    assert.equal(updated.total.e2e, 0, status);
+  }
+  const wrong = report(); wrong.suites[0].specs[1].file = 'other.spec.ts';
+  assert.equal(updateMatrixMarkdown(matrix, extractRouteOutcomes(wrong)).promoted.length, 0);
+  assert.equal(updateMatrixMarkdown(matrix.replace('{{ci:', '{{not-ci:'), extractRouteOutcomes(report())).promoted.length, 0);
 });
 
-test('a row with multiple mapped routes cannot be promoted from a partial route pass', () => {
-  const row = `## 2. Javne rute\n| \`/historija\` | \`/muzej\` + \`/trofeji\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | prior | low |\n## 3. Admin i role rute\n`;
-  assert.equal(updateMatrixMarkdown(row, new Set(['/muzej'])).promoted.length, 0);
-  assert.equal(updateMatrixMarkdown(row, new Set(['/muzej', '/trofeji'])).promoted.length, 1);
+test('separate route failure vetoes promotion even if audited test passed', () => {
+  const r = report(); r.suites[0].specs.push({ title: 'audit', tests: [{ status: 'unexpected', results: [{ error: { message: 'WCAG critical/serious violations on /clanstvo:\ncolor-contrast' } }] }] });
+  assert.equal(updateMatrixMarkdown(matrix, extractRouteOutcomes(r)).promoted.length, 0);
 });
 
-test('untagged axe failure with explicit route prevents promotion of that route', () => {
-  const report = { suites: [{ title: 'suite', specs: [
-    { title: 'public [route:/] [route:/vijesti]', tests: [{ status: 'expected' }] },
-    { title: 'audit', tests: [{ status: 'unexpected', results: [{ error: { message: 'Error: WCAG critical/serious violations on /:\ncolor-contrast' } }] }] },
-  ] }] };
-  const { verifiedRoutes, routeStats } = extractRouteOutcomes(report);
-  assert.equal(verifiedRoutes.has('/'), false, 'failed home axe must override a separate tagged pass');
-  assert.equal(verifiedRoutes.has('/vijesti'), true);
-  assert.equal(routeStats.get('/').failed, 1);
+test('write guard rejects a targeted or partial report even if every suite is present', () => {
+  assert.throws(() => assertFullReport(report(), ['membership-ticketing.spec.ts', 'public-flows.spec.ts']), /incomplete/i);
+  const all = report(); const partial = report(); partial.suites[0].specs.pop();
+  assert.doesNotThrow(() => assertFullReport(all, ['membership-ticketing.spec.ts'], all));
+  assert.throws(() => assertFullReport(partial, ['membership-ticketing.spec.ts'], all), /inventory/i);
 });

@@ -1,276 +1,173 @@
 #!/usr/bin/env node
-/**
- * F5-2 — Update docs/migration/03-ROUTE-PARITY-MATRIX.md from Playwright JSON report.
- *
- * Strictly enforces ADR-07:
- *  - Promotes a route row to `VERIFIKOVANO (staging/E2E)` ONLY if every Playwright
- *    spec tagged with `[route:<nextPath>]` PASSED (zero failures, zero skips).
- *  - Recalculates the §1 ADR-07 summary table (Strogi %, Mock %, Ponderisani %).
- *  - Runs in `--dry-run` mode by default; pass `--write` to update the file on disk.
- *
- * Usage:
- *   node scripts/e2e/update-matrix-from-playwright.mjs \
- *     --report=frontend-next/playwright-report/results.json --dry-run
- *
- *   node scripts/e2e/update-matrix-from-playwright.mjs \
- *     --report=frontend-next/playwright-report/results.json --write
- */
-
+// Matrix promotions require an explicitly audited, named spec in the row's
+// "Šta test dokazuje" cell AND its passing result in a full Playwright report.
+// Route tags alone are never sufficient evidence; staging is never assigned.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const routeRegex = /\[route:(\/(?:[^\[\]]|\[[^\]]+\])+)\]/g;
+const keyFor = (file, title) => `${file}::${title.split(' [route:')[0]}`;
 
-const DEFAULT_REPORT_PATH = path.join(
-  REPO_ROOT,
-  'frontend-next',
-  'playwright-report',
-  'results.json',
-);
-const DEFAULT_MATRIX_PATH = path.join(
-  REPO_ROOT,
-  'docs',
-  'migration',
-  '03-ROUTE-PARITY-MATRIX.md',
-);
-
-const ROUTE_TAG_REGEX = /\[route:([^\]]+)\]/g;
-
-/**
- * Extract map of route -> { passed: number, failed: number, skipped: number }
- * from Playwright's JSON reporter output.
- */
-export function extractRouteOutcomes(playwrightJson) {
+export function extractRouteOutcomes(report, readSource = (file) => {
+  if (!/^[a-z0-9-]+\.spec\.ts$/.test(file)) return null;
+  try { return fs.readFileSync(path.join(root, 'frontend-next/e2e', file)); } catch { return null; }
+}) {
+  const specs = new Map();
   const routeStats = new Map();
-
-  function record(route, outcome) {
-    const entry = routeStats.get(route) ?? { passed: 0, failed: 0, skipped: 0 };
-    if (outcome === 'expected') entry.passed += 1;
-    else if (outcome === 'skipped') entry.skipped += 1;
-    else entry.failed += 1;
-    routeStats.set(route, entry);
+  function record(route, status) {
+    const item = routeStats.get(route) ?? { passed: 0, failed: 0, skipped: 0 };
+    if (status === 'expected') item.passed++;
+    else if (status === 'skipped') item.skipped++;
+    else item.failed++;
+    routeStats.set(route, item);
   }
-
-  function visitSuite(suite) {
+  function visit(suite, inheritedFile = '') {
+    const file = suite.file || inheritedFile;
     for (const spec of suite.specs ?? []) {
-      const title = `${suite.title ?? ''} ${spec.title ?? ''}`;
-      const routes = [...title.matchAll(ROUTE_TAG_REGEX)].map((m) => m[1].trim());
-
-      for (const t of spec.tests ?? []) {
-        const outcome = t.status ?? (spec.ok ? 'expected' : 'unexpected');
-        const affectedRoutes = new Set(routes);
-        // The public axe audit loops through routes and reports the actual failing
-        // path in its assertion message rather than a title tag. A tagged smoke
-        // pass must not promote that path despite an explicit failed axe audit.
-        if (outcome !== 'expected') {
-          for (const result of t.results ?? []) {
-            const message = result.error?.message ?? '';
-            for (const match of message.matchAll(/WCAG critical\/serious violations on (\/[^\s:]*):/g)) {
-              affectedRoutes.add(match[1]);
-            }
+      const routes = [...spec.title.matchAll(routeRegex)].map((m) => m[1]);
+      const tests = spec.tests ?? [];
+      const clean = tests.length > 0 && tests.every((t) => t.status === 'expected' && (!t.results || (t.results.length === 1 && t.results[0].status === 'passed')));
+      const specFile = spec.file || file;
+      const key = keyFor(specFile, spec.title);
+      const source = readSource(specFile);
+      const sha256 = source == null ? '' : createHash('sha256').update(source).digest('hex');
+      // Duplicate identities fail closed: a title/file alone cannot distinguish them.
+      if (specs.has(key)) specs.set(key, { clean: false, routes: [], sha256: '' });
+      else specs.set(key, { clean, routes, sha256 });
+      for (const t of tests) {
+        const affected = new Set(routes);
+        if (t.status !== 'expected') for (const result of t.results ?? []) {
+          for (const error of [result.error, ...(result.errors ?? [])]) {
+            for (const m of (error?.message ?? '').matchAll(/WCAG critical\/serious violations on (\/[^\s:]*):/g)) affected.add(m[1]);
           }
         }
-        for (const route of affectedRoutes) {
-          record(route, outcome);
-        }
+        for (const route of affected) record(route, t.status);
       }
     }
-    for (const child of suite.suites ?? []) {
-      visitSuite(child);
+    for (const child of suite.suites ?? []) visit(child, file);
+  }
+  for (const suite of report.suites ?? []) visit(suite);
+  return { specs, routeStats };
+}
+
+// Guard against writing a selected-spec report. Compare file, title and project
+// identities against the full Playwright --list inventory in the same checkout.
+export function assertFullReport(report, requiredFiles, inventory) {
+  const present = new Set();
+  function count(s) {
+    return (s.specs ?? []).some((sp) => (sp.tests ?? []).some((t) => (t.projectName ?? t.projectId) === 'desktop')) || (s.suites ?? []).some(count);
+  }
+  for (const suite of report.suites ?? []) if (suite.file && count(suite)) present.add(suite.file);
+  const missing = requiredFiles.filter((f) => !present.has(f));
+  if (missing.length) throw new Error(`Incomplete report; missing spec suites: ${missing.join(', ')}`);
+  if (inventory) {
+    function identities(source) {
+      const result = [];
+      function visit(suite, inherited = '') {
+        const file = suite.file || inherited;
+        for (const spec of suite.specs ?? []) for (const t of spec.tests ?? []) {
+          result.push(JSON.stringify([spec.file || file, spec.title, t.projectName ?? t.projectId]));
+        }
+        for (const child of suite.suites ?? []) visit(child, file);
+      }
+      for (const suite of source.suites ?? []) visit(suite);
+      return result.sort();
     }
+    const expected = identities(inventory);
+    const actual = identities(report);
+    if (!expected.length || JSON.stringify(expected) !== JSON.stringify(actual)) throw new Error('Incomplete report; test/project inventory does not match the full Playwright list');
   }
-
-  for (const suite of playwrightJson.suites ?? []) {
-    visitSuite(suite);
-  }
-
-  const verifiedRoutes = new Set();
-  for (const [route, stat] of routeStats) {
-    if (stat.passed > 0 && stat.failed === 0 && stat.skipped === 0) {
-      verifiedRoutes.add(route);
-    }
-  }
-
-  return { routeStats, verifiedRoutes };
 }
 
-function fmtPct(num, total) {
-  return `${((num / total) * 100).toFixed(1).replace('.', ',')}%`;
-}
-
-function fmtDec(num) {
-  return num.toFixed(2).replace('.', ',');
-}
-
-function extractBacktickPaths(cell) {
-  return [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1].trim());
-}
-
-function classifyStatus(cell) {
-  if (cell.includes('`VERIFIKOVANO (staging/E2E)`')) return 'e2e';
+function classify(cell) {
+  if (/`VERIFIKOVANO \(staging\)`/.test(cell)) return 'staging';
+  if (/`VERIFIKOVANO \(CI E2E(?:, [^)]*)?\)`/.test(cell)) return 'e2e';
   if (cell.includes('`VERIFIKOVANO (mock)`')) return 'mock';
   if (cell.includes('`IMPLEMENTIRANO (neverifikovano)`')) return 'impl';
   if (cell.includes('`U TOKU`')) return 'inProgress';
   if (cell.includes('`NIJE POČETO`')) return 'notStarted';
   return null;
 }
+const pct = (n, d) => `${(d ? 100 * n / d : 0).toFixed(1).replace('.', ',')}%`;
+const dec = (n) => n.toFixed(2).replace('.', ',');
+const blank = () => ({ total: 0, staging: 0, e2e: 0, mock: 0, impl: 0, inProgress: 0, notStarted: 0 });
+const weight = (c) => c.staging + c.e2e + c.mock * 0.9 + c.impl * 0.75 + c.inProgress * 0.4;
 
-/**
- * Apply verified E2E routes to the Matrix 03 Markdown text and recalculate
- * the §1 ADR-07 summary table.
- */
-export function updateMatrixMarkdown(markdown, verifiedRoutes, runDate = new Date().toISOString().slice(0, 10), runId = '') {
-  const lines = markdown.split('\n');
-  let section = 'header';
+export function updateMatrixMarkdown(markdown, outcomes, date = new Date().toISOString().slice(0, 10), runId = '') {
+  const counts = { public: blank(), admin: blank() };
   const promoted = [];
-
-  const counts = {
-    public: { total: 0, e2e: 0, mock: 0, impl: 0, inProgress: 0, notStarted: 0 },
-    admin: { total: 0, e2e: 0, mock: 0, impl: 0, inProgress: 0, notStarted: 0 },
-  };
-
-  const updatedLines = lines.map((line) => {
-    if (line.startsWith('## 2. Javne rute')) {
-      section = 'public';
-      return line;
-    }
-    if (line.startsWith('## 3. Admin i role rute')) {
-      section = 'admin';
-      return line;
-    }
-    if (line.startsWith('## 4.') || line.startsWith('## 5.')) {
-      section = 'other';
-      return line;
-    }
-
-    if ((section === 'public' || section === 'admin') && line.startsWith('| `')) {
-      const cells = line.split('|').slice(1, -1);
-      if (cells.length >= 6) {
-        const nextCell = cells[1];
-        const statusCell = cells[3];
-        const evidenceCell = cells[4];
-        const statusKind = classifyStatus(statusCell);
-
-        if (statusKind) {
-          const nextPaths = extractBacktickPaths(nextCell);
-          // A Vite route can map to several Next paths; one green path does not
-          // prove parity for the others (including redirects/return paths).
-          const matched = nextPaths.length > 0 && nextPaths.every((p) => verifiedRoutes.has(p))
-            ? nextPaths.join(' + ')
-            : null;
-
-          let finalStatus = statusKind;
-          if (matched && statusKind !== 'e2e') {
-            cells[3] = ' `VERIFIKOVANO (staging/E2E)` ';
-            const trimmedEv = evidenceCell.trim();
-            cells[4] = ` ${trimmedEv}; Playwright E2E PASS (${runDate}${runId ? `, GitHub run ${runId}` : ''}) `;
-            finalStatus = 'e2e';
-            promoted.push({ section, route: matched, previousStatus: statusKind });
-          }
-
-          counts[section].total += 1;
-          counts[section][finalStatus] += 1;
-          return `|${cells.join('|')}|`;
-        }
+  let section = '';
+  const lines = markdown.split('\n').map((line) => {
+    if (line.startsWith('## 2. Javne rute')) section = 'public';
+    else if (line.startsWith('## 3. Admin i role rute')) section = 'admin';
+    else if (/^## [4-9]\./.test(line)) section = '';
+    if (!section || !line.startsWith('| `')) return line;
+    const cells = line.split('|').slice(1, -1);
+    if (cells.length !== 7) return line;
+    let status = classify(cells[3]);
+    if (!status) return line;
+    const paths = [...cells[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const required = [...cells[5].matchAll(/\{\{ci:([^}]+)\}\}/g)].map((m) => m[1]);
+    const records = required.map((key) => outcomes.specs.get(key));
+    const hashes = [...cells[5].matchAll(/\{\{sha256:([a-f0-9]{64})\}\}/g)].map((m) => m[1]);
+    const audited = paths.length > 0 && required.length > 0 && records.every((r) => r?.clean && hashes.includes(r.sha256)) &&
+      paths.every((p) => records.some((r) => r.routes.includes(p))) &&
+      paths.every((p) => { const s = outcomes.routeStats.get(p); return !s || (!s.failed && !s.skipped); });
+    if (status !== 'staging') {
+      if (audited && status !== 'e2e') {
+        const scope = cells[5].includes('{{scope:mock Monri}}') ? ', ograničen tok: mock Monri' : '';
+        cells[3] = ` \`VERIFIKOVANO (CI E2E${scope})\` `;
+        cells[4] = ` ${cells[4].trim()}; CI dokaz ${date}${runId ? `, run ${runId}` : ''} `;
+        promoted.push({ section, route: paths.join(' + '), previousStatus: status });
+        status = 'e2e';
+      } else if (!audited && status === 'e2e') {
+        cells[3] = ' `IMPLEMENTIRANO (neverifikovano)` ';
+        status = 'impl';
       }
     }
-
-    return line;
+    counts[section].total++; counts[section][status]++;
+    return `|${cells.join('|')}|`;
   });
-
-  const weight = (c) => c.e2e * 1.0 + c.mock * 0.9 + c.impl * 0.75 + c.inProgress * 0.4;
-  const total = {
-    total: counts.public.total + counts.admin.total,
-    e2e: counts.public.e2e + counts.admin.e2e,
-    mock: counts.public.mock + counts.admin.mock,
-    impl: counts.public.impl + counts.admin.impl,
-    inProgress: counts.public.inProgress + counts.admin.inProgress,
-    notStarted: counts.public.notStarted + counts.admin.notStarted,
-  };
-
-  let output = updatedLines.join('\n');
-
-  if (total.total > 0) {
-    const pubW = weight(counts.public);
-    const admW = weight(counts.admin);
-    const totW = pubW + admW;
-    const provenance = runId ? ` GitHub Actions run ${runId}.` : '';
-
-    output = output.replace(/^\*\*Status:\*\*.*$/m, `**Status:** Automatski ažurirano iz Playwright rezultata.${provenance}`);
-    output = output.replace(/^\*\*Sažetak:\*\*.*$/m, `**Sažetak:** Popis ${total.total} legacy Vite ruta; ADR-07 razlikuje staging/E2E i mock verifikaciju.${provenance}`);
-    output = output.replace(/^1\. \*\*Strogi procenat dovršenosti.*$/m, `1. **Strogi procenat dovršenosti (staging/E2E):** **\`${total.e2e} / ${total.total} = ${fmtPct(total.e2e, total.total)}\`**`);
-    output = output.replace(/^2\. \*\*Mock-verifikovano.*$/m, `2. **Mock-verifikovano:** **\`${total.mock} / ${total.total} = ${fmtPct(total.mock, total.total)}\`**`);
-    output = output.replace(/^3\. \*\*Ponderisani napredak koda.*$/m, `3. **Ponderisani napredak koda (informativno):** **\`${fmtDec(totW)} / ${total.total} = ${fmtPct(totW, total.total)}\`**`);
-
-    output = output.replace(
-      /\| Javne rute \|[^\n]+/,
-      `| Javne rute | ${counts.public.total} | ${counts.public.e2e} | ${counts.public.mock} | ${counts.public.impl} | ${counts.public.inProgress} | ${counts.public.notStarted} | **${fmtPct(counts.public.e2e, counts.public.total)}** | **${fmtPct(counts.public.mock, counts.public.total)}** | **${fmtPct(pubW, counts.public.total)}** (\`${fmtDec(pubW)}/${counts.public.total}\`) |`,
-    );
-    output = output.replace(
-      /\| Admin \/ role rute \|[^\n]+/,
-      `| Admin / role rute | ${counts.admin.total} | ${counts.admin.e2e} | ${counts.admin.mock} | ${counts.admin.impl} | ${counts.admin.inProgress} | ${counts.admin.notStarted} | **${fmtPct(counts.admin.e2e, counts.admin.total)}** | **${fmtPct(counts.admin.mock, counts.admin.total)}** | **${fmtPct(admW, counts.admin.total)}** (\`${fmtDec(admW)}/${counts.admin.total}\`) |`,
-    );
-    output = output.replace(
-      /\| \*\*UKUPNO \(Vite paritet\)\*\* \|[^\n]+/,
-      `| **UKUPNO (Vite paritet)** | **${total.total}** | **${total.e2e}** | **${total.mock}** | **${total.impl}** | **${total.inProgress}** | **${total.notStarted}** | **${fmtPct(total.e2e, total.total)}** | **${fmtPct(total.mock, total.total)}** | **${fmtPct(totW, total.total)}** (\`${fmtDec(totW)}/${total.total}\`) |`,
-    );
+  const total = blank();
+  for (const key of Object.keys(total)) total[key] = counts.public[key] + counts.admin[key];
+  let output = lines.join('\n');
+  if (total.total) {
+    output = output.replace(/^\*\*Status:\*\*.*$/m, `**Status:** CI dokaz ažuriran iz punog Playwright JSON-a${runId ? `, GitHub Actions run ${runId}` : ''}; staging je zaseban ručni nivo.`);
+    output = output.replace(/^1\. \*\*Strogi CI.*$/m, `1. **Strogi CI E2E:** **\`${total.e2e} / ${total.total} = ${pct(total.e2e, total.total)}\`** (uključuje ograničene mock-Monri tokove).`);
+    output = output.replace(/^2\. \*\*Strogi staging.*$/m, `2. **Strogi staging:** **\`${total.staging} / ${total.total} = ${pct(total.staging, total.total)}\`** (samo dokumentovani staging).`);
+    output = output.replace(/^3\. \*\*Mock-verifikovano.*$/m, `3. **Mock-verifikovano:** **\`${total.mock} / ${total.total} = ${pct(total.mock, total.total)}\`**.`);
+    output = output.replace(/^4\. \*\*Ponderisani napredak koda.*$/m, `4. **Ponderisani napredak koda (informativno):** **\`${dec(weight(total))} / ${total.total} = ${pct(weight(total), total.total)}\`**.`);
+    function row(label, c) { return `| ${label} | ${c.total} | ${c.e2e} | ${c.staging} | ${c.mock} | ${c.impl} | ${c.inProgress} | ${c.notStarted} | **${pct(c.e2e, c.total)}** | **${pct(c.staging, c.total)}** | **${pct(weight(c), c.total)}** (\`${dec(weight(c))}/${c.total}\`) |`; }
+    output = output.replace(/^\| Javne rute \|[^\n]+/m, row('Javne rute', counts.public));
+    output = output.replace(/^\| Admin \/ role rute \|[^\n]+/m, row('Admin / role rute', counts.admin));
+    output = output.replace(/^\| \*\*UKUPNO \(Vite paritet\)\*\* \|[^\n]+/m, row('**UKUPNO (Vite paritet)**', total));
   }
-
   return { markdown: output, promoted, counts, total };
 }
 
-function parseCliArgs(argv) {
-  const opts = {
-    reportPath: DEFAULT_REPORT_PATH,
-    matrixPath: DEFAULT_MATRIX_PATH,
-    write: false,
-    runId: '',
-  };
-  for (const arg of argv) {
-    if (arg === '--write') opts.write = true;
-    else if (arg === '--dry-run') opts.write = false;
-    else if (arg.startsWith('--report=')) opts.reportPath = path.resolve(arg.slice('--report='.length));
-    else if (arg.startsWith('--matrix=')) opts.matrixPath = path.resolve(arg.slice('--matrix='.length));
-    else if (arg.startsWith('--run-id=')) opts.runId = arg.slice('--run-id='.length);
+function main() {
+  const args = process.argv.slice(2);
+  const opt = (prefix, fallback) => args.find((a) => a.startsWith(prefix))?.slice(prefix.length) ?? fallback;
+  const reportPath = path.resolve(opt('--report=', 'frontend-next/playwright-report/results.json'));
+  const matrixPath = path.resolve(opt('--matrix=', 'docs/migration/03-ROUTE-PARITY-MATRIX.md'));
+  const runId = opt('--run-id=', '');
+  if (runId && !/^\d+$/.test(runId)) throw new Error('Invalid run ID');
+  const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+  if (args.includes('--write')) {
+    if (!runId) throw new Error('A full-run ID is required for --write');
+    const requiredFiles = fs.readdirSync(path.join(root, 'frontend-next/e2e')).filter((f) => f.endsWith('.spec.ts'));
+    const inventory = JSON.parse(execFileSync(process.execPath, [path.join(root, 'node_modules/@playwright/test/cli.js'), 'test', '--list', '--reporter=json'], {
+      cwd: path.join(root, 'frontend-next'), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    }));
+    assertFullReport(report, requiredFiles, inventory);
   }
-  if (opts.runId && !/^\d+$/.test(opts.runId)) throw new Error('Invalid run ID');
-  return opts;
+  const result = updateMatrixMarkdown(fs.readFileSync(matrixPath, 'utf8'), extractRouteOutcomes(report), undefined, runId);
+  console.log(`CI=${result.total.e2e}, staging=${result.total.staging}, mock=${result.total.mock}, implemented=${result.total.impl}; promoted=${result.promoted.length}`);
+  if (args.includes('--write')) { fs.writeFileSync(matrixPath, result.markdown); console.log('Wrote matrix'); }
+  else console.log('DRY RUN — no files modified');
 }
-
-function runCli() {
-  const opts = parseCliArgs(process.argv.slice(2));
-  if (!fs.existsSync(opts.reportPath)) {
-    console.error(`ERROR: Playwright JSON report not found at ${opts.reportPath}`);
-    console.error('Run ./scripts/e2e/run.sh first to generate frontend-next/playwright-report/results.json.');
-    process.exit(1);
-  }
-  const report = JSON.parse(fs.readFileSync(opts.reportPath, 'utf8'));
-  const { verifiedRoutes, routeStats } = extractRouteOutcomes(report);
-  const currentMd = fs.readFileSync(opts.matrixPath, 'utf8');
-  const result = updateMatrixMarkdown(currentMd, verifiedRoutes, undefined, opts.runId);
-
-  console.log(`Tagged routes found in Playwright report: ${routeStats.size}`);
-  console.log(`Routes passing 100% (eligible for VERIFIKOVANO (staging/E2E)): ${verifiedRoutes.size}`);
-  console.log(`Matrix rows promoted: ${result.promoted.length}`);
-  for (const p of result.promoted) {
-    console.log(`  + [${p.section}] ${p.route} (${p.previousStatus} -> VERIFIKOVANO (staging/E2E))`);
-  }
-  console.log(
-    `Updated totals (${result.total.total} Vite routes): E2E=${result.total.e2e}, Mock=${result.total.mock}, Impl=${result.total.impl}, InProgress=${result.total.inProgress}, NotStarted=${result.total.notStarted}`,
-  );
-
-  if (opts.write) {
-    fs.writeFileSync(opts.matrixPath, result.markdown, 'utf8');
-    console.log(`WROTE updated matrix: ${path.relative(REPO_ROOT, opts.matrixPath)}`);
-  } else {
-    console.log('DRY RUN — no files modified. Re-run with --write to apply.');
-  }
-}
-
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
-if (isMain) {
-  runCli();
-}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
