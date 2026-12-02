@@ -173,10 +173,10 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
       <SectionShell>
         <div className="grid gap-5 rounded-3xl border border-white/10 bg-surface-deep p-7 sm:grid-cols-[1fr_auto] sm:items-center sm:p-10">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-200">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-light">
               <PublicText bs="Dokumentar kluba" en="Club documentary" />
             </p>
-            <h2 className="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">
+            <h2 className="mt-3 font-display text-2xl font-bold text-text sm:text-3xl">
               <PublicText
                 bs="Upoznaj priču i ljude koji su gradili klub."
                 en="Meet the story and people who built the club."
@@ -198,7 +198,7 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
             </SafeLink>
             <SafeLink
               href="/o-klubu/kuca-slavnih"
-              className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold text-white"
+              className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold text-text"
             >
               <PublicText bs="Kuća slavnih" en="Hall of Fame" />
             </SafeLink>

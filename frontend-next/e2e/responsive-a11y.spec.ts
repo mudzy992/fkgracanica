@@ -76,25 +76,30 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
   test('WCAG 2.1 AA axe-core audit has zero critical/serious violations on core public & auth pages', async ({
     page,
   }) => {
-    for (const route of ['/', '/vijesti', '/liga', '/o-klubu', '/clanstvo', '/ulaznice', '/prijava']) {
-      await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('main')).toBeVisible();
+    for (const theme of ['dark', 'light']) {
+      await page.goto('/');
+      await page.evaluate((value) => localStorage.setItem('fk_theme', value), theme);
+      for (const route of ['/', '/vijesti', '/liga', '/o-klubu', '/clanstvo', '/ulaznice', '/prijava']) {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.locator('main')).toBeVisible();
 
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-        .analyze();
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+          .analyze();
 
-      const severe = results.violations.filter(
-        (v) => v.impact === 'critical' || v.impact === 'serious',
-      );
-      expect(
-        severe,
-        `WCAG critical/serious violations on ${route}:\n${JSON.stringify(
-          severe.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length })),
-          null,
-          2,
-        )}`,
-      ).toEqual([]);
+        const severe = results.violations.filter(
+          (v) => v.impact === 'critical' || v.impact === 'serious',
+        );
+        expect(
+          severe,
+          `WCAG critical/serious violations on ${route}:\ntheme=${theme}\n${JSON.stringify(
+            severe.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length })),
+            null,
+            2,
+          )}`,
+        ).toEqual([]);
+      }
     }
   });
 

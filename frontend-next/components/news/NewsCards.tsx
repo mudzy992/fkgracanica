@@ -32,7 +32,7 @@ export function NewsCompactCard({ item, language = 'bs' }: { item: NewsItem; lan
               <span>🕒</span>
               {item.publishedAt ? formatDate(item.publishedAt, language) : ''}
             </div>
-            <h3 className="font-display mb-3 text-lg font-bold uppercase leading-snug text-white group-hover:text-primary-light">
+            <h3 className="font-display mb-3 text-lg font-bold uppercase leading-snug text-text group-hover:text-primary-light">
               {item.title}
             </h3>
             <p className="line-clamp-2 text-sm text-text-muted">
@@ -65,7 +65,7 @@ export function NewsGridCard({ item, language = 'bs' }: { item: NewsItem; langua
               <span>🕒</span>
               {item.publishedAt ? formatDate(item.publishedAt, language) : ''}
             </div>
-            <h3 className="font-display text-base font-bold uppercase leading-snug text-white group-hover:text-primary-light">
+            <h3 className="font-display text-base font-bold uppercase leading-snug text-text group-hover:text-primary-light">
               {item.title}
             </h3>
           </div>
