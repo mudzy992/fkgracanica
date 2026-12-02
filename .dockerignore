@@ -2,6 +2,14 @@
 # build ne koristi i što bi samo povećalo kontekst.
 .git
 **/node_modules
+**/.next
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+.cache
+**/.npmrc
+**/.env
+**/.env.*
 **/dist
 **/.expo
 **/coverage

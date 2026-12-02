@@ -76,7 +76,8 @@ services:
   frontend-next:
     build:
       context: .
-      dockerfile: frontend-next/Dockerfile.e2e
+      # Exercise the exact production Dockerfile in isolated E2E CI; never push it.
+      dockerfile: frontend-next/Dockerfile
       args:
         NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}"
         NEXT_PUBLIC_REALTIME_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}/realtime"

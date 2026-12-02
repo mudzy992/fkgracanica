@@ -13,6 +13,18 @@ export E2E_NEXT_PORT="${E2E_NEXT_PORT:-4175}"
 echo "[e2e/up] Building and starting isolated stack (PostgreSQL + Redis + backend + Next.js + same-origin proxy)..."
 DOCKER_BUILDKIT=1 docker compose -f docker-compose.e2e.yml up -d --build --wait
 
+# Compose just built the production Next Dockerfile with synthetic public args.
+# Record size/user without printing image config or runtime credentials.
+next_image_id="$(docker compose -f docker-compose.e2e.yml images -q frontend-next)"
+[[ -n "$next_image_id" ]] || { echo '[e2e/up] Next image not found' >&2; exit 1; }
+next_size="$(docker image inspect --format '{{.Size}}' "$next_image_id")"
+next_user="$(docker image inspect --format '{{.Config.User}}' "$next_image_id")"
+[[ "$next_user" == 'node' ]] || { echo '[e2e/up] Next image is not configured for the non-root node user' >&2; exit 1; }
+echo "[e2e/up] Production Next image built: size_bytes=${next_size}, user=${next_user}"
+
+echo "[e2e/up] Verifying Next /api/health through the same-origin proxy..."
+curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/api/health" >/dev/null
+
 echo "[e2e/up] Verifying backend healthcheck..."
 curl -fsS "http://127.0.0.1:${E2E_BACKEND_PORT}/api/v1/health" >/dev/null
 
