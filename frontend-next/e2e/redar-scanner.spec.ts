@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import {
   attachConsoleErrorGuard,
@@ -10,6 +11,13 @@ test.describe('Redar QR Scanner (manual input + strict PII minimization)', () =>
   test('validates ticket once, flags duplicate second scan, rejects invalid code, and never fetches/renders holder PII [route:/admin/scan]', async ({
     page,
   }) => {
+    // A failed attempt may already have consumed the one-use ticket. Reset only
+    // that isolated fixture before a retry, with the shared fail-closed DB guard.
+    if (test.info().retry) {
+      execFileSync(process.execPath, ['../scripts/e2e/reset-scanner-ticket.mjs'], {
+        env: { ...process.env, ALLOW_E2E_SEED: '1' }, stdio: 'ignore',
+      });
+    }
     const guard = attachConsoleErrorGuard(page);
 
     const apiRequests: string[] = [];
@@ -62,6 +70,11 @@ test.describe('Redar QR Scanner (manual input + strict PII minimization)', () =>
     const bodyText = (await page.locator('main').innerText()).toLowerCase();
     expect(bodyText).not.toContain(ROLE_USERS.clan.email.toLowerCase());
 
-    guard.assertClean();
+    // Chromium reports expected HTTP failures as console resource errors. Each
+    // must match the validated endpoint and status exactly; all others still fail.
+    guard.assertClean([
+      { path: '/api/backend/ticketing/validate', status: 400 },
+      { path: '/api/backend/ticketing/validate', status: 404 },
+    ]);
   });
 });

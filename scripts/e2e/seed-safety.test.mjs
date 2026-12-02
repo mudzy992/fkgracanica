@@ -42,7 +42,7 @@ test('allowlist requires an exact isolated host and E2E/test DB; rejects URL ove
   assert.throws(() => assertSafeE2eDatabase('postgresql://localhost/e2e', '0'));
 });
 
-test('both seed entrypoints reject unsafe URLs before spawning DB tools or opening a local socket', async () => {
+test('seed and scanner reset entrypoints reject unsafe URLs before spawning DB tools or opening a local socket', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'seed-guard-'));
   const marker = path.join(dir, 'db-tool-invoked');
   let connections = 0;
@@ -67,6 +67,7 @@ test('both seed entrypoints reject unsafe URLs before spawning DB tools or openi
       for (const [command, args] of [
         ['bash', ['-x', 'scripts/e2e/seed.sh']],
         [process.execPath, ['scripts/e2e/seed-e2e.mjs']],
+        [process.execPath, ['scripts/e2e/reset-scanner-ticket.mjs']],
       ]) {
         const result = await run(command, args, env);
         assert.notEqual(result.code, 0, `${command} should reject`);

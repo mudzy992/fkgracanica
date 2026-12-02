@@ -62,13 +62,13 @@ export const ROLE_USERS: Record<
   },
 };
 
-export function attachConsoleErrorGuard(page: Page): { assertClean: () => void } {
-  const consoleErrors: string[] = [];
+export function attachConsoleErrorGuard(page: Page): { assertClean: (expectedResourceErrors?: { path: string; status: number }[]) => void } {
+  const consoleErrors: { text: string; url: string }[] = [];
   const pageErrors: string[] = [];
 
   page.on('console', (msg) => {
     if (msg.type() === 'error') {
-      consoleErrors.push(msg.text());
+      consoleErrors.push({ text: msg.text(), url: msg.location().url });
     }
   });
   page.on('pageerror', (err) => {
@@ -76,9 +76,19 @@ export function attachConsoleErrorGuard(page: Page): { assertClean: () => void }
   });
 
   return {
-    assertClean: () => {
+    assertClean: (expectedResourceErrors = []) => {
       expect(pageErrors, `Uncaught page errors:\n${pageErrors.join('\n')}`).toEqual([]);
-      expect(consoleErrors, `Browser console errors:\n${consoleErrors.join('\n')}`).toEqual([]);
+      const remaining = [...consoleErrors];
+      for (const { path, status } of expectedResourceErrors) {
+        const index = remaining.findIndex(({ text, url }) => {
+          let pathname = '';
+          try { pathname = new URL(url).pathname; } catch { /* Not a resource URL. */ }
+          return pathname === path && text.startsWith(`Failed to load resource: the server responded with a status of ${status} `);
+        });
+        expect(index, `Missing expected browser resource error HTTP ${status} on ${path}`).toBeGreaterThanOrEqual(0);
+        remaining.splice(index, 1);
+      }
+      expect(remaining, `Unexpected browser console errors:\n${JSON.stringify(remaining)}`).toEqual([]);
     },
   };
 }
