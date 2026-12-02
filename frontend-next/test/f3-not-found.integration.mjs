@@ -114,12 +114,12 @@ const child = spawn(process.execPath, [serverJs], {
 });
 
 const DYNAMIC_ROUTES = [
-  { name: '/utakmice/[id]', missing: '/utakmice/nepostojeca-utakmica', ok: '/utakmice/m-ok', okMatch: /FK Gračanica/ },
-  { name: '/klub/[slug]', missing: '/klub/nepostojeci-klub', ok: '/klub/fk-gracanica', okMatch: /FK Gračanica/ },
-  { name: '/igrac/[id]', missing: '/igrac/nepostojeci-igrac', ok: '/igrac/p-ok', okMatch: /Amar Karić/ },
+  { name: '/utakmice/[id]', missing: '/utakmice/nepostojeca-utakmica', missingEn: 'Match not found', ok: '/utakmice/m-ok', okMatch: /FK Gračanica/ },
+  { name: '/klub/[slug]', missing: '/klub/nepostojeci-klub', missingEn: 'Club not found', ok: '/klub/fk-gracanica', okMatch: /FK Gračanica/ },
+  { name: '/igrac/[id]', missing: '/igrac/nepostojeci-igrac', missingEn: 'Player not found', ok: '/igrac/p-ok', okMatch: /Amar Karić/ },
   { name: '/vijesti/[slug]', missing: '/vijesti/nepostojeca-vijest', ok: '/vijesti/ok-vijest', okMatch: /Testna vijest/ },
   { name: '/p/[slug]', missing: '/p/nepostojeca-stranica', ok: '/p/ok-stranica', okMatch: /Testna CMS stranica/ },
-  { name: '/live/[id]', missing: '/live/nepostojeci-live', ok: '/live/m-ok', okMatch: /FK Gračanica/ },
+  { name: '/live/[id]', missing: '/live/nepostojeci-live', missingEn: 'Match not found', ok: '/live/m-ok', okMatch: /FK Gračanica/ },
   { name: '/galerija/[slug]', missing: '/galerija/nepostojeci-album', ok: '/galerija/ok-album', okMatch: /Testni album/ },
 ];
 
@@ -135,6 +135,13 @@ try {
       `Expected HTTP 404 (not soft-404 200) for missing ${route.name} (${route.missing}), got ${missingRes.status}`,
     );
     assert.match(missingHtml, /404|nije pronađen|not found/i);
+    if (route.missingEn) {
+      const english = await fetch(`${origin}${route.missing}`, { headers: { cookie: 'fk_lang=en' } });
+      assert.equal(english.status, 404);
+      const englishHtml = await english.text();
+      assert.ok(englishHtml.includes(route.missingEn), `English 404 for ${route.name} should identify the missing resource`);
+      if (route.name === '/live/[id]') assert.ok(englishHtml.includes('Back to league'));
+    }
 
     const okRes = await fetch(`${origin}${route.ok}`);
     const okHtml = await okRes.text();
