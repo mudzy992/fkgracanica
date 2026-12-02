@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+function luminance(hex) {
+  const rgb = hex.match(/[0-9a-f]{2}/gi).map((part) => parseInt(part, 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+function ratio(a, b) { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); }
+
+test('success text palette token passes measured dark and light badge backgrounds', () => {
+  const dark = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1];
+  const light = css.match(/html\[data-theme='light'\]\s*\{([\s\S]*?)\n\}/)?.[1];
+  const token = (text) => text?.match(/--color-green-700:\s*(#[0-9a-f]{6})/i)?.[1];
+  const darkValue = token(dark); const lightValue = token(light);
+  assert.ok(darkValue && lightValue, 'both theme token overrides are required');
+  assert.ok(ratio(darkValue, '#092729') >= 4.5);
+  assert.ok(ratio(lightValue, '#e5faee') >= 4.5);
+});
