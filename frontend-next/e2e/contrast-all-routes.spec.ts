@@ -1,0 +1,108 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { E2E_BACKEND_URL, loginAs, type E2eRoleKey } from './helpers/e2e-env';
+import { matrixContrastRoutes } from './helpers/matrix-contrast-routes';
+
+type JsonObject = Record<string, unknown>;
+type Finding = { route: string; theme: string; kind: string; detail: unknown };
+
+function first(value: unknown): JsonObject | undefined {
+  const list = Array.isArray(value) ? value : value && typeof value === 'object' ? (value as JsonObject).data : undefined;
+  return Array.isArray(list) && list[0] && typeof list[0] === 'object' ? list[0] as JsonObject : undefined;
+}
+async function api(endpoint: string): Promise<unknown> {
+  try {
+    const response = await fetch(`${E2E_BACKEND_URL}/api/v1${endpoint}`, { signal: AbortSignal.timeout(5000) });
+    return response.ok ? await response.json() : null;
+  } catch { return null; }
+}
+function prop(value: unknown, key: string): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const field = (value as JsonObject)[key];
+  return typeof field === 'string' && field ? field : undefined;
+}
+async function fixtures(): Promise<Record<string, string | undefined>> {
+  const [news, matches, players, gallery, club, home] = await Promise.all([
+    api('/news/published'), api('/matches'), api('/players'), api('/gallery'), api('/clubs/own'), api('/cms/pages/home'),
+  ]);
+  return {
+    newsSlug: prop(first(news), 'slug'), newsId: prop(first(news), 'id'), matchId: prop(first(matches), 'id'),
+    playerId: prop(first(players), 'id'), gallerySlug: prop(first(gallery), 'slug'), galleryId: prop(first(gallery), 'id'),
+    clubSlug: prop(club, 'slug'), cmsId: prop(home, 'id'), cmsSlug: prop(home, 'slug'),
+  };
+}
+function resolveRoute(route: string, values: Record<string, string | undefined>): string | null {
+  if (!route.includes('[')) return route;
+  const key = route.startsWith('/admin/vijesti/') ? 'newsId'
+    : route.startsWith('/vijesti/') ? 'newsSlug'
+      : route.startsWith('/admin/galerija/') ? 'galleryId'
+        : route.startsWith('/galerija/') ? 'gallerySlug'
+          : route.startsWith('/igrac/') || route.startsWith('/admin/igraci/') ? 'playerId'
+            : route.startsWith('/klub/') ? 'clubSlug'
+              : route.startsWith('/admin/stranice/') ? 'cmsId'
+                : route.startsWith('/p/') ? 'cmsSlug'
+                  : route.includes('utakmice/') || route.includes('/live/') ? 'matchId' : '';
+  const value = values[key];
+  return value ? route.replace(/\[(?:slug|id)\]/, encodeURIComponent(value)) : null;
+}
+async function makePage(browser: Browser, baseURL: string, role?: E2eRoleKey): Promise<{ context: BrowserContext; page: Page | null; error?: string }> {
+  const context = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  page.setDefaultNavigationTimeout(12000);
+  try {
+    if (role) await loginAs(page, role);
+    else await page.goto('/');
+    return { context, page };
+  } catch (error) { return { context, page: null, error: String(error) }; }
+}
+
+test('matrix public/admin pages: collect all WCAG AA failures in dark and light', async ({ browser, baseURL }, testInfo) => {
+  test.setTimeout(24 * 60 * 1000);
+  expect(baseURL, 'E2E base URL is required').toBeTruthy();
+  if (!baseURL) throw new Error('Missing base URL');
+  const routes = matrixContrastRoutes();
+  const values = await fixtures();
+  const findings: Finding[] = [];
+  const visited: Array<{ route: string; resolved: string; theme: string }> = [];
+  const pages = {
+    public: await makePage(browser, baseURL),
+    admin: await makePage(browser, baseURL, 'admin'),
+    redar: await makePage(browser, baseURL, 'redar'),
+    member: await makePage(browser, baseURL, 'clan'),
+  };
+  try {
+    for (const theme of ['dark', 'light']) for (const route of routes) {
+      const role = route === '/admin/scan' ? 'redar' : route === '/moj-racun' ? 'member' : route.startsWith('/admin') ? 'admin' : 'public';
+      const { page, error } = pages[role];
+      const resolved = resolveRoute(route, values);
+      if (!resolved || !page) {
+        findings.push({ route, theme, kind: 'not-scanned', detail: error ?? 'Missing seeded route fixture' });
+        continue;
+      }
+      try {
+        await page.evaluate((mode) => localStorage.setItem('fk_theme', mode), theme);
+        const response = await page.goto(resolved, { waitUntil: 'domcontentloaded' });
+        const expectedPath = new URL(resolved, baseURL).pathname;
+        const actualPath = new URL(page.url()).pathname;
+        if (!response || response.status() >= 400 || actualPath !== expectedPath) {
+          findings.push({ route, theme, kind: 'not-scanned', detail: { status: response?.status(), actualPath } });
+          continue;
+        }
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme, { timeout: 5000 });
+        await expect(page.locator('main')).toBeVisible({ timeout: 5000 });
+        const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+        visited.push({ route, resolved, theme });
+        for (const violation of results.violations) findings.push({ route, theme, kind: violation.id, detail: violation.nodes.map((node) => ({ html: node.html, target: node.target, any: node.any.map((check) => check.data) })) });
+        for (const incomplete of results.incomplete) findings.push({ route, theme, kind: `manual-review:${incomplete.id}`, detail: incomplete.nodes.map((node) => ({ html: node.html, target: node.target })) });
+      } catch (error) { findings.push({ route, theme, kind: 'not-scanned', detail: String(error) }); }
+    }
+  } finally {
+    await testInfo.attach('contrast-all-routes.json', { body: Buffer.from(JSON.stringify({ routes, visited, findings }, null, 2)), contentType: 'application/json' });
+    await Promise.all(Object.values(pages).map(({ context }) => context.close()));
+  }
+  // Do not count incomplete/manual-review results as passing evidence; report
+  // them separately while failing on actual violations and unscanned routes.
+  const failures = findings.filter((finding) => !finding.kind.startsWith('manual-review:'));
+  const summary = failures.map(({ route, theme, kind }) => ({ route, theme, kind }));
+  expect(summary, `WCAG failures/unscanned routes (full node details in contrast-all-routes.json): ${JSON.stringify(summary)}`).toEqual([]);
+});
