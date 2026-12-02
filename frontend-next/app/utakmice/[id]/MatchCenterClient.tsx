@@ -68,23 +68,16 @@ function ClubSide({
   );
 }
 
-function formatMetaDate(iso: string, language: 'bs' | 'en'): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'bs-BA', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(d);
-}
-
 export function MatchCenterClient({
   initialMatch,
   initialStats,
   relatedNews,
+  dateLabels,
 }: {
   initialMatch: LiveMatchData;
   initialStats: MatchStatisticsOverview | null;
   relatedNews: RelatedMatchNewsItem[];
+  dateLabels: { bs: string; en: string };
 }) {
   const { language } = usePublicLanguage();
   const [match, setMatch] = useState<LiveMatchData>(initialMatch);
@@ -163,7 +156,7 @@ export function MatchCenterClient({
   const metaParts = [
     match.edition?.competition?.name,
     match.roundRel?.name ?? (match.roundRel?.number ? `${language === 'en' ? 'Round' : 'Kolo'} ${match.roundRel.number}` : null),
-    formatMetaDate(match.scheduledAt, language),
+    dateLabels[language],
     match.venue,
   ].filter(Boolean);
 

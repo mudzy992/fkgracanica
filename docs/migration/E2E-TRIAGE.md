@@ -2,6 +2,14 @@
 
 **Status:** `U TOKU`. Ranije navedeni korisnički prilozi nisu dostupni u workspaceu. Izolovani GitHub Actions run je izvršen i originalni Playwright JSON je oporavljen; pojedinačni padovi su ispod. HTML i traceovi su pohranjeni u GitHub artefaktu, čijem blob hostu ovaj sandbox nema direktan pristup. Klasifikacija i popravke su u toku.
 
+## F6-3: hydration #418 — lokalna reprodukcija i hipoteze
+
+Puni [46757027350](https://github.com/mudzy992/fkgracanica/actions/runs/46757027350) prijavio je #418 u realtime testu na public `/utakmice/[id]` i u dva projekta testa koji obilazi `/vijesti/[slug]` pa `/utakmice/[id]`; potonji guard skuplja greške kroz obje stranice, pa sam CI JSON ne dokazuje na kojoj je nastala. GitHub trace ZIP nije dostupan iz sandboxa (blob host vraća EOF); ne tvrditi da je pročitana njegova detaljna komponenta.
+
+**Rangiranje:** (1) format datuma/locale/timezone — lokalno potvrđena reprodukcija; (2) `<PublicText>` / jezik — provider prvo renderuje `bs`, a preference čita u effectu, bez dokaza da je čvor ovog pada; (3) tema — inicijalni script mijenja `<html>`, gdje je postojeći `suppressHydrationWarning` opravdan, ali nije čvor greške; (4) `Date.now`/`Math.random` — live sat koristi `useState(0)` i ažurira vrijeme u effectu, bez dokaza za ovaj pad; (5) ISR/klijentski podaci — inicijalni match se prenosi kao snapshot, nema dokaza za ovaj čvor.
+
+**Dokaz:** lokalni development React diff s mock backendom i Chromiumom na `/utakmice/m-ok` pokazuje baš `<MatchCenterClient> → section[aria-live] → p` s datumom: server `29. nov 2026. u 14:00 · Stadion Luke`; browser UTC `2026 M11 29 14:00 · Stadion Luke`, Sarajevo `2026 M11 29 15:00 · Stadion Luke`. Lokalni Chromium ima ograničene ICU locale podatke, pa se njegov konkretan format ne smije pripisivati CI browseru. Na zasebnoj `/vijesti/ok-vijest` lokalni probe nije prijavio hydration grešku; CI nije zasebno atribuiran. Test `hydration-isr.spec.ts` bio je RED na oba browser timezonea i GREEN nakon popravke na lokalnom mocku, razvojnom i produkcijskom Next serveru. Server sada formatira oba jezika u eksplicitnoj `Europe/Sarajevo` zoni i šalje nepromjenjive stringove u client snapshot; promjena jezika i dalje bira odgovarajuću vrijednost. Nije dodan `suppressHydrationWarning`. Ciljani CI na stvarnom backendu potreban je za zaključak o CI padu.
+
 ## Q5: izolovani realtime reverse proxy
 
 Provjera konfiguracije na početku nove iteracije: `docker-compose.e2e.yml` izlagao je Next na `:4175` bez reverse proxyja; browserova Socket.IO biblioteka koristi isti origin i Engine.IO putanju `/socket.io/`. Apsolutni `NEXT_PUBLIC_REALTIME_URL` prema backendu na `:3000` nije pružao same-origin routing (klijentski resolver odbija cross-origin URL). `LiveMatchDesk` također koristi relativni `io('/realtime', {path:'/socket.io'})`. Ovo je potvrđena infrastrukturna manjkavost, ali još nije dokazano da je jedini uzrok pada komentara.

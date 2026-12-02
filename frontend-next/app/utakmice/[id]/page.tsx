@@ -4,6 +4,7 @@ import { getApiUrl } from '../../../lib/media';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
 import type { LiveMatchData } from '../../../lib/live-match';
+import { matchDateLabels } from '../../../lib/match-date-server';
 import {
   filterRelatedNewsForMatch,
   highlightEmbedUrl,
@@ -92,5 +93,5 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     getRelatedNews(match.id, language),
   ]);
 
-  return <MatchCenterClient initialMatch={match} initialStats={stats} relatedNews={relatedNews} />;
+  return <MatchCenterClient initialMatch={match} initialStats={stats} relatedNews={relatedNews} dateLabels={matchDateLabels(match.scheduledAt)} />;
 }
