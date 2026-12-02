@@ -29,24 +29,28 @@ test.describe('Redar QR Scanner (manual input + strict PII minimization)', () =>
 
     // 1. First scan of seeded PAID ticket -> valid admission
     await manualInput.fill(E2E_TICKET_QR);
+    const firstScan = page.waitForResponse((response) => response.url().endsWith('/ticketing/validate') && response.request().method() === 'POST');
     await validateBtn.click();
-    await expect(page.getByText(/ULAZ ODOBREN|Validna|Odobreno/i).first()).toBeVisible({
-      timeout: 10_000,
-    });
+    const accepted = await firstScan;
+    expect(accepted.ok(), 'the real backend must accept the first scan').toBe(true);
+    const acceptedBody = await accepted.json();
+    expect(acceptedBody.kind).toBe('ticket');
+    expect(acceptedBody.status).toBe('USED');
+    await expect(page.getByRole('status').getByText('DOZVOLJEN ULAZ', { exact: true })).toBeVisible();
 
     // 2. Second scan of the exact same ticket -> duplicate / already used rejection
     await manualInput.fill(E2E_TICKET_QR);
+    const duplicateScan = page.waitForResponse((response) => response.url().endsWith('/ticketing/validate') && response.request().method() === 'POST');
     await validateBtn.click();
-    await expect(page.getByText(/Već iskorišten|iskorištena|VEĆ SKENIRANO|Odbijeno/i).first()).toBeVisible({
-      timeout: 10_000,
-    });
+    expect((await duplicateScan).status()).toBe(400);
+    await expect(page.getByRole('status').getByText('VEĆ ISKORIŠTENA ULAZNICA', { exact: true })).toBeVisible();
 
     // 3. Invalid QR code -> invalid rejection
     await manualInput.fill('ticket_invalid_0000000000000000000000000000');
+    const invalidScan = page.waitForResponse((response) => response.url().endsWith('/ticketing/validate') && response.request().method() === 'POST');
     await validateBtn.click();
-    await expect(page.getByText(/Neispravn|nije pronađena|Odbijeno|Nevažeć/i).first()).toBeVisible({
-      timeout: 10_000,
-    });
+    expect((await invalidScan).status()).toBe(404);
+    await expect(page.getByRole('status').getByText('ODBIJEN ULAZ', { exact: true })).toBeVisible();
 
     // 4. PII minimization assertion: Redar scanner must NEVER fetch user/member/admin-order lists
     const forbiddenFetches = apiRequests.filter((r) =>
