@@ -307,7 +307,8 @@
   - **Preporuka:** Dodati centralnu CSRF provjeru `Origin`/`Sec-Fetch-Site` na svim state-changing BFF rutama u fazi `F0`.
   - **Procjena napora:** `S` | **Zavisnosti:** —.
 
-- **`F-SEC-010` | SREDNJA | Oblast F**
+- **`F-SEC-010` | SREDNJA | Oblast F | OTVORENO**
+  - **F6 dopuna:** `npm audit --workspace frontend-next --omit=dev --json` vratio je izlaz 1 i **3 high / 0 critical** prijave u dependency lancu `socket.io-client → engine.io-client → ws@8.21.1`: [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr), memory exhaustion automatskim pong odgovorima, popravljen u `ws >=8.23.0`. Tri prijave su jedan lanac, ne tri nezavisna advisora. Audit predlaže downgrade socket.io-client na 4.2.0; to nije primijenjeno jer mijenja realtime ugovor. Browser koristi nativni WebSocket; stvarna server-side izloženost ovog zavisnog koda nije utvrđena. Root workspace lock/override dijeli se s backend/mobile pa treba izolovano i regresijski sigurno rješenje; dok nije urađeno ne tvrditi da je security gate čist. Povezano: `09-BACKLOG-E2E.md` E2E-SEC-01.
   - **Dokaz:** `npm audit --json` prijavio **41 ranjivost** (0 critical, 13 high, 28 moderate) u monorepo zavisnostima.
   - **Uticaj na web:** Sigurnosni dug u alatima i zavisnostima.
   - **Uticaj na mobilnu:** `MOGUĆ` (ako se dira root/mobile lockfile bez opreza — ne dirati `mobile/` pakete!).
