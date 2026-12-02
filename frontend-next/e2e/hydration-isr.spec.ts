@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fetchFirstPublishedNewsSlug, fetchPublicMatches } from './helpers/e2e-env';
+import { isHydrationDiagnostic } from './helpers/hydration-diagnostics';
 
 // Direct document requests exercise server/ISR HTML, not only client navigation.
 for (const timezoneId of ['UTC', 'Europe/Sarajevo']) {
@@ -16,7 +17,7 @@ for (const timezoneId of ['UTC', 'Europe/Sarajevo']) {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
         page.on('console', (message) => {
-          if (message.type() === 'error' && /hydration|react error #418/i.test(message.text())) errors.push(message.text());
+          if (message.type() === 'error' && isHydrationDiagnostic(message.text())) errors.push(message.text());
         });
         const response = await page.goto(route);
         expect(response?.status(), `${route} must render a real fixture`).toBe(200);
