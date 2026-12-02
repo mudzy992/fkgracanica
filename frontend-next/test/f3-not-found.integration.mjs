@@ -38,8 +38,9 @@ function startMockBackend() {
       res.end(JSON.stringify([]));
       return;
     }
-    if (url === '/api/v1/clubs/slug/fk-gracanica') {
-      res.end(JSON.stringify({ id: 'c1', name: 'FK Gračanica', slug: 'fk-gracanica', city: 'Gračanica' }));
+    // Mirror the real public backend route and its { club, ... } envelope.
+    if (url === '/api/v1/clubs/public/fk-gracanica') {
+      res.end(JSON.stringify({ club: { id: 'c1', name: 'FK Gračanica', slug: 'fk-gracanica', city: 'Gračanica' }, squad: {}, players: [] }));
       return;
     }
     if (url === '/api/v1/players/p-ok') {

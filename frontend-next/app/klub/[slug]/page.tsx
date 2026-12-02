@@ -13,15 +13,19 @@ export const dynamicParams = true;
 type Club = { id: string; name: string; slug: string; city?: string | null; stadium?: string | null; description?: string | null; logoPath?: string | null };
 
 async function getClub(slug: string): Promise<Club | null> {
-  for (const url of [
-    `${getApiUrl()}/clubs/slug/${encodeURIComponent(slug)}`,
-    `${getApiUrl()}/clubs/${encodeURIComponent(slug)}`,
-  ]) {
-    try {
-      const res = await fetch(url, { next: { revalidate: 60 } });
-      if (res.ok) return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as Club;
-    } catch { /* Upstream/storage failure uses the explicit fallback. */ }
-  }
+  const language = await getRequestPublicLanguage();
+  // The public slug endpoint returns an envelope, unlike the ID endpoint.
+  try {
+    const res = await fetch(`${getApiUrl()}/clubs/public/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+    if (res.ok) {
+      const payload = await res.json() as { club?: Club };
+      if (payload.club?.id && payload.club.slug) return localizeCmsValue(payload.club, language) as Club;
+    }
+  } catch { /* Preserve the ID fallback on upstream failure. */ }
+  try {
+    const res = await fetch(`${getApiUrl()}/clubs/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+    if (res.ok) return localizeCmsValue(await res.json(), language) as Club;
+  } catch { /* Upstream/storage failure uses the explicit fallback. */ }
   return null;
 }
 
