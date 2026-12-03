@@ -1,10 +1,10 @@
 # 03 — Matrica pariteta ruta (Vite → Next.js)
 
 **Datum:** 2026-11-29  
-**Status:** Auditna democija prema stvarnim asercijama i punom JSON-u runa 46757027350; konačno ažuriranje statusa slijedi nakon novog punog runa. Korisnik je odobrio raniju korekciju dokazano pogrešnih putanja bez promjene statusa (vidi `E2E-TRIAGE.md`).
+**Status:** CI dokaz ažuriran iz punog Playwright JSON-a, GitHub Actions run 47175826630; staging je zaseban ručni nivo.
 **Sažetak:** 70 legacy Vite ruta; CI i staging su zasebni nivoi dokaza.
 
-> **Audit:** 13 load-only promocija democirano; dva mock-Monri toka imaju samo ograničeni CI dokaz. Detalji u `F6-ROUTE-EVIDENCE-AUDIT.md`. Nakon korisnički naložene democije 11 nerazriješenih admin redova tabelarni sažetak ispod je **zastario**; preračunava ga isključivo updater iz novog punog JSON-a. Nezavisni pregled je pokazao da neke od 70 stavki nisu zasebne Vite rute; procente ne tumačiti kao potvrđeni inventar svih stvarnih Vite URL-ova.
+> **Audit:** 13 load-only promocija democirano; dva mock-Monri toka imaju samo ograničeni CI dokaz. Detalji u `F6-ROUTE-EVIDENCE-AUDIT.md`. Nakon korisnički naložene democije 11 nerazriješenih admin redova, sažetak je ponovo izračunat updaterom iz punog JSON-a 47175826630. Nezavisni pregled je pokazao da neke od 70 stavki nisu zasebne Vite rute; procente ne tumačiti kao potvrđeni inventar svih stvarnih Vite URL-ova.
 
 ---
 
@@ -12,18 +12,18 @@
 
 Oznake `VERIFIKOVANO (CI E2E)` i `VERIFIKOVANO (staging)` su **odvojeni nivoi**. CI oznaka može biti ograničena samo na navedeni tok; mock Monri nije pravi gateway ni staging. Staging zahtijeva dokazano izvršen `STAGING-CHECKLIST.md`; nema dokumentovane staging provjere. Mock, implementirano i u toku ostaju zasebni nivoi.
 
-1. **Strogi CI E2E:** **`2 / 70 = 2,9%`** (oba ograničena mock-Monri toka; puni JSON 46757027350).
-2. **Strogi staging:** **`0 / 70 = 0,0%`** (nema dokumentovanog staging prolaza).
+1. **Strogi CI E2E:** **`2 / 70 = 2,9%`** (uključuje ograničene mock-Monri tokove).
+2. **Strogi staging:** **`0 / 70 = 0,0%`** (samo dokumentovani staging).
 3. **Mock-verifikovano:** **`18 / 70 = 25,7%`**.
-4. **Ponderisani napredak koda (informativno):** **`53,60 / 70 = 76,6%`**.
+4. **Ponderisani napredak koda (informativno):** **`47,70 / 70 = 68,1%`**.
 
 Ponderisanje je informativno: CI/staging 1,00, mock 0,90, implementirano 0,75, u toku 0,40, nije početo 0. Updater smije dodijeliti samo CI nivo uz tačan auditirani test i njegove asercije u koloni „Šta test dokazuje“, uspješan puni JSON i bez relevantnih padova; route tag sam nije dokaz. Staging se utvrđuje odvojeno. Hash auditanog spec fajla veže dokaz za pregledane asercije; promjena fajla zahtijeva ponovni pregled (promjene u uvezenim helperima se zasebno pregledaju).
 
 | Segment | Ukupno | CI E2E | Staging | Mock | Implementirano | U toku | Nije početo | CI % | Staging % | Ponderisani % |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Javne rute | 27 | 2 | 0 | 10 | 15 | 0 | 0 | **7,4%** | **0,0%** | **82,4%** (`22,25/27`) |
-| Admin / role rute | 43 | 0 | 0 | 8 | 29 | 6 | 0 | **0,0%** | **0,0%** | **72,9%** (`31,35/43`) |
-| **UKUPNO (Vite paritet)** | 70 | 2 | 0 | 18 | 44 | 6 | 0 | **2,9%** | **0,0%** | **76,6%** (`53,60/70`) |
+| Admin / role rute | 43 | 0 | 0 | 8 | 19 | 10 | 6 | **0,0%** | **0,0%** | **59,2%** (`25,45/43`) |
+| **UKUPNO (Vite paritet)** | 70 | 2 | 0 | 18 | 34 | 10 | 6 | **2,9%** | **0,0%** | **68,1%** (`47,70/70`) |
 
 ---
 

@@ -49,3 +49,13 @@ Iz prvog pokušaja [47153937756](https://github.com/mudzy992/fkgracanica/actions
 | E2E-AXE-C14 | `/admin/vijesti/[id]/uredi` | `aria-prohibited-attr` na loading divu u obje teme; provjeriti stanje editora |
 | E2E-AXE-C15 | `/admin/postavke` | dark warning 3,63:1 prije token ispravke, lokalno 10,96:1 poslije; CI retest potreban |
 | E2E-AXE-C16 | `/admin/live/[id]` | light status 2,06:1 prije token ispravke, lokalno 5,47:1 poslije; CI retest potreban |
+
+### Rezultati punog runa 47175826630 — dodatni otvoreni poslovi
+
+- **E2E-12 / F-PAR-006-A–K:** razriješiti 11 administrativnih 404 zahtjeva i dokazati hub podtabove, RBAC i fixture. Ne brisati retke.
+- **E2E-13:** axe kontrast `/vijesti` light i ostali agregirani `color-contrast`, `select-name`, `label`, `aria-prohibited-attr`, `scrollable-region-focusable`; istražiti i `/live/[id]` light theme-mismatch. Zadržati sve WCAG provjere.
+- **E2E-14:** trace/console za auth navigaciju (`waitForURL` administrator, authenticated axe, mobile overflow), RBAC moderator/writer denial i writer editor skraćeni tekst; utvrditi stvarni app/test uzrok bez slabljenja asercija.
+- **E2E-15:** public overflow flaky desktop/mobile; ispraviti uzrok i dokazati pet uzastopnih prolaza istog testa (ne samo veći timeout). Dodatno istražiti flaky komentator RBAC i premium mobile language.
+- **E2E-16 / F-SEC-010:** Next standalone i dalje isporučuje `next/dist/compiled/ws`; razriješiti produkcijski rizik/provjeriti sve putanje prije zatvaranja. `MOB-08` za kasniju nadogradnju mobilnog engine.io-client/ws.
+- **E2E-17:** punom CI obuhvatiti sve ISR rute, očitati tačne hydration mismatch DOM čvorove iz trace/console i rangirati hipoteze; uključiti #418/#423 kada se taj posao obavlja.
+- **E2E-18:** izvršiti konkretan `docker history --no-trunc` i analizu slojeva završne produkcijske slike na Docker hostu; izmjeriti prije/poslije svake buduće optimizacije. Sandbox nema Docker, zato sada nije urađena mjerena redukcija.
