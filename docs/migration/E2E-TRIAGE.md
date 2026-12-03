@@ -159,3 +159,25 @@ Matrica 03 ostaje neizmijenjena nakon obrade stvarnog izvještaja updaterom. Za 
 
 - [Run 46598616977](https://github.com/mudzy992/fkgracanica/actions/runs/46598616977), commit `6d164ae2`: **10 passed / 29 failed / 0 flaky**. Dva axe testa iz `responsive-a11y.spec.ts:101` sada prolaze bez retryja; preostalih 29 slučajeva iz prvog runa i dalje padaju. Ne slijedi da su svi WCAG nalazi riješeni: drugi axe test na javnim stranicama i dalje pada.
 - Izvorni JSON rekonstruisan iz anotacija; SHA-256 `b7b285baf97a4a3b771675cf5487880359496f8d1da509091fa371a04f6705f6`, git-ignorisano `migration-exports/f6-run-46598616977-results.json`. Updater sa `--write`: **0 unaprijeđenih redova**, strogi % **0/70**. HTML i traceovi dostupni su kroz GitHub artefakt runa (retencija 3 dana).
+
+### Audit 13 admin 404 putanja — izvori i ispravke
+
+Izvorni Vite router: `frontend/src/router/app-routes.tsx`; Next stranice i redirecti: `frontend-next/app/admin/**/page.tsx`, `frontend-next/lib/legacy-route-redirects.mjs`. Test je do sada doslovno koristio Next kolonu matrice. `Ne` znači da **nema te zasebne rute**, ne da Vite nema povezanu funkciju.
+
+| Putanja matrice | Vite ruta / kod | Next stranica / redirect | Uzrok | Popravka / stanje |
+|---|---|---|---|---|
+| `/admin/ankete` | Ne; router nema polls admin | Ne | Netačno mapiranje/zahtjev bez dokazive Vite rute | `F-PAR-006-A`, `NIJE POČETO`; potvrditi zahtjev, nema izmišljenog redirecta. |
+| `/admin/audio` | Ne; router nema audio admin | Ne | Netačno mapiranje/zahtjev bez dokazive Vite rute | `F-PAR-006-B`, `NIJE POČETO`. |
+| `/admin/clanovi` | `/admin/membership` (`MembershipAdminPage`) | `/admin/clanstvo-admin` (`MembershipAdmin`, lista članova) | Pogrešno mapiranje testa | Matrica sada pokazuje stvarni membership hub; cilj je zadržan, funkcionalni paritet nije promovisan. |
+| `/admin/ekipe` | Nema zasebne rute; `/admin/clubs/:id` ima `ClubFormationTab` | Nema zasebne; `/admin/klub/[id]`, `ClubHub` formation tab | Nepostojeća samostalna ruta / hub zahtijeva tab i fixture | `F-PAR-006-G`, `U TOKU`; dokazati tab i RBAC prije zamjene. |
+| `/admin/igraci/[id]` | Nema player ID rute; `/admin/players` redirect, club players tab | Nema zasebne; club hub ima players formu | Nedostaje zahtijevani direktni cilj, puni paritet nije dokazan | `F-PAR-006-H`, `U TOKU`; ne izjednačavati klub ID s player ID. |
+| `/admin/kategorije` | Nema zasebne admin rute; news ima kategorijska polja | Ne; news editor ima kategorijska polja | Netačno mapiranje, nema dokaza zasebnog CRUD-a | `F-PAR-006-E`, `NIJE POČETO`. |
+| `/admin/navigacija` | Nema zasebne; `/admin/cms` ima meni | Nema zasebne; `/admin/cms`, `CmsMenuPanel` tab Meni | Pogrešno zasebno mapiranje, funkcija u tabu | `F-PAR-006-I`, `U TOKU`; test mora otvoriti i skenirati Meni, ne samo CMS default. |
+| `/admin/osoblje` | Nema zasebne admin rute | Nema zasebne stranice | Netačno mapiranje / funkcija nije dokazana | `F-PAR-006-D`, `NIJE POČETO`. |
+| `/admin/sezone` | `/admin/competitions`, `CompetitionsAdminPage` lista sezona; detalj `/admin/seasons/:seasonId` | `/admin/takmicenja`, `CompetitionsAdmin` lista; detalj `/admin/sezone/[id]` | Pogrešno mapiranje testa | Matrica sada cilja listu hub-a; detaljna funkcionalnost nije promovisana. |
+| `/admin/stadion` | Nema zasebne; `/admin/clubs/:id` tab stadium | Nema zasebne; `/admin/klub/[id]` tab Stadion | Pogrešno zasebno mapiranje, funkcija u tabu | `F-PAR-006-J`, `U TOKU`; test mora otvoriti stadium tab s club ID. |
+| `/admin/tabela` | Nema zasebne admin rute | Nema zasebne stranice | Netačno mapiranje / funkcija nije dokazana | `F-PAR-006-F`, `NIJE POČETO`. |
+| `/admin/utakmice/[id]` | Nema ove rute; `/admin/matches/:id/report` i season edition hub | `/admin/matches/[id]/report` i `/admin/sezone/[id]/takmicenja/[editionId]`, ne traženi direktni cilj | Nedostaje zahtijevani direktni cilj; report i edition nisu međusobno zamjenjivi | `F-PAR-006-K`, `U TOKU`; cilj ostaje fail-closed. |
+| `/admin/video` | Nema zasebne admin rute; news/live imaju video polja | Nema zasebne; news editor ima video polja | Netačno mapiranje / zasebna funkcija nije dokazana | `F-PAR-006-C`, `NIJE POČETO`. |
+
+Prethodnih 11 mapiranja je ponovo provjereno u `F6-ROUTE-PATH-AUDIT.md`, koje navodi izvorni Vite ulaz, Next cilj i ograničenja za svaki red. Ni za jedno mapiranje nije dodijeljena CI promocija. Sačuvani su svi redovi; statusi nerazriješenih su democirani prema korisničkoj uputi, a numerički sažetak čeka updater iz sljedećeg punog JSON-a.

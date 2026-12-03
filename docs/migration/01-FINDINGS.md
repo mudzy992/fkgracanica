@@ -496,3 +496,11 @@ Verifikovano na `frontend-next/` (`2026-11-29`):
 - **Odluka za `docker-compose.e2e.yml`:** Koristi **`postgres:16-alpine`** + **`redis:7-alpine`** + stvarni NestJS `backend` (`backend/Dockerfile`, 0 izmjena) + Next.js standalone (`frontend-next/Dockerfile.e2e`).
 - **Status verifikacije (`ADR-07`):** Playwright E2E paket (`8` spec fajlova, `39` testova) statički je verifikovan (`eslint` PASS, `tsc --noEmit` PASS, `playwright test --list` PASS, `update-matrix-from-playwright.test.mjs` PASS), ali nijedna ruta u `03-ROUTE-PARITY-MATRIX.md` **nije** označena kao `VERIFIKOVANO (staging/E2E)` jer u sandboxu nema Chromiuma — ostaje `VERIFIKOVANO (mock)` dok korisnik ne pokrene `./scripts/e2e/up.sh && ./scripts/e2e/run.sh` i ne pošalje rezultate (`docs/migration/E2E-RUN-GUIDE.md`).
 
+
+### `F-PAR-006` — nepostojeći admin ciljevi matrice | VISOKA | OTVORENO
+
+Ciljani axe [47156658522](https://github.com/mudzy992/fkgracanica/actions/runs/47156658522) zabilježio je 13 admin ciljeva s HTTP 404 u obje teme. Nijedan od tih **doslovnih** bosanskih URL-ova nije zasebna ruta u Vite `frontend/src/router/app-routes.tsx`, niti ima `page.tsx`/redirect u Nextu. Stoga se ne smije tvrditi da 13 stvarnih Vite ruta nedostaje u Nextu: radi se o netačnim tvrdnjama matrice i nedokazanom funkcionalnom paritetu. Dva reda (`clanovi`, `sezone`) mapirana su na dokazivo postojeće Vite/Next hubove i zadržavaju ranije statuse; 11 nerazriješenih je democirano u matrici na zahtjev korisnika, bez uklanjanja redova. Potpuna tabela izvora i popravaka je u `E2E-TRIAGE.md`.
+
+- **SREDNJA — `F-PAR-006-A`–`F`:** ankete, audio, video, osoblje, kategorije i tabela nemaju dokazanu zasebnu Vite ni Next admin implementaciju; matrica ih je pogrešno tvrdila, status `NIJE POČETO` dok se proizvodni zahtjev ne utvrdi.
+- **VISOKA — `F-PAR-006-G`–`K`:** ekipe/sastav, detalj igrača, CMS navigacija, stadion i detalj utakmice: postoje dijelovi u stvarnim hubovima ili reportu, ali tačno ponašanje i RBAC/putanja nisu dokazani; status `U TOKU`. Ne usmjeravati automatski na generički hub bez testiranja ciljanog taba/akcije.
+- **Uticaj:** korisnik ne može koristiti navedene URL-ove matrice; nepoznato je da li svi predstavljaju stvarnu Vite obavezu ili zastarjeli inventar. Nije dokazano da su sve tražene funkcije odsutne. Zaključak je otvoren i blokira tvrdnju o potpunom paritetu.
