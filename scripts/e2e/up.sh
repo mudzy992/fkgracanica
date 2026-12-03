@@ -9,6 +9,7 @@ cd "$ROOT_DIR"
 
 export E2E_BACKEND_PORT="${E2E_BACKEND_PORT:-3000}"
 export E2E_NEXT_PORT="${E2E_NEXT_PORT:-4175}"
+export E2E_PREMIUM_PORT="${E2E_PREMIUM_PORT:-4176}"
 
 echo "[e2e/up] Building and starting isolated stack (PostgreSQL + Redis + backend + Next.js + same-origin proxy)..."
 DOCKER_BUILDKIT=1 docker compose -f docker-compose.e2e.yml up -d --build --wait
@@ -24,6 +25,11 @@ echo "[e2e/up] Production Next image built: size_bytes=${next_size}, user=${next
 
 echo "[e2e/up] Verifying Next /api/health through the same-origin proxy..."
 curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/api/health" >/dev/null
+
+echo "[e2e/up] Verifying independent premium flag configurations..."
+off_status="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:${E2E_NEXT_PORT}/premium")"
+on_status="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:${E2E_PREMIUM_PORT}/premium")"
+[[ "$off_status" == '404' && "$on_status" == '200' ]] || { echo "[e2e/up] Premium flags unexpected: off=${off_status} on=${on_status}" >&2; exit 1; }
 
 echo "[e2e/up] Verifying backend healthcheck..."
 curl -fsS "http://127.0.0.1:${E2E_BACKEND_PORT}/api/v1/health" >/dev/null
@@ -45,3 +51,4 @@ bash scripts/e2e/seed.sh
 echo "[e2e/up] Stack UP and seeded:"
 echo "  Backend:  http://127.0.0.1:${E2E_BACKEND_PORT}/api/v1/health"
 echo "  Next.js:  http://127.0.0.1:${E2E_NEXT_PORT}"
+echo "  Next.js premium-on: http://127.0.0.1:${E2E_PREMIUM_PORT}"

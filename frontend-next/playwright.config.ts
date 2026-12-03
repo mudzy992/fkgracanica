@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.NEXT_E2E_PORT ?? 4175);
 const externalBaseUrl = process.env.E2E_BASE_URL?.trim();
 const baseURL = externalBaseUrl || `http://127.0.0.1:${port}`;
+const premiumPort = Number(process.env.E2E_PREMIUM_PORT ?? 4176);
+const premiumBaseURL = process.env.E2E_PREMIUM_BASE_URL?.trim() || `http://127.0.0.1:${premiumPort}`;
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
@@ -33,23 +35,43 @@ export default defineConfig({
   },
   projects: [
     {
+      // Keep the audited updater's desktop project identity for full-run evidence.
       name: 'desktop',
+      testIgnore: /language\.spec\.ts/,
       use: { viewport: { width: 1280, height: 800 } },
     },
     {
       name: 'mobile',
-      testMatch: /(language|public-flows|responsive-a11y)\.spec\.ts/,
+      testMatch: /(public-flows|responsive-a11y|premium-isolation)\.spec\.ts/,
       use: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true },
+    },
+    {
+      name: 'desktop-premium-on',
+      testMatch: /(language|premium-isolation)\.spec\.ts/,
+      use: { baseURL: premiumBaseURL, viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'mobile-premium-on',
+      testMatch: /(language|premium-isolation)\.spec\.ts/,
+      use: { baseURL: premiumBaseURL, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true },
     },
   ],
   ...(externalBaseUrl
     ? {}
     : {
-        webServer: {
-          command: `PORT=${port} HOSTNAME=127.0.0.1 node .next/standalone/frontend-next/server.js`,
-          url: `http://127.0.0.1:${port}/o-klubu`,
-          timeout: 60_000,
-          reuseExistingServer: !process.env.CI,
-        },
+        webServer: [
+          {
+            command: `PORT=${port} HOSTNAME=127.0.0.1 node .next/standalone/frontend-next/server.js`,
+            url: `http://127.0.0.1:${port}/o-klubu`,
+            timeout: 60_000,
+            reuseExistingServer: !process.env.CI,
+          },
+          {
+            command: `PORT=${premiumPort} HOSTNAME=127.0.0.1 FEATURE_PREMIUM_MODULES=true node .next/standalone/frontend-next/server.js`,
+            url: `http://127.0.0.1:${premiumPort}/premium`,
+            timeout: 60_000,
+            reuseExistingServer: !process.env.CI,
+          },
+        ],
       }),
 });

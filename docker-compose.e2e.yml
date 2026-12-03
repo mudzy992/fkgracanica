@@ -55,7 +55,7 @@ services:
       UPLOAD_PATH: /app/uploads
       API_PUBLIC_URL: "http://127.0.0.1:${E2E_BACKEND_PORT:-3000}"
       SOCKET_IO_PATH: /socket.io
-      CORS_ORIGINS: "http://127.0.0.1:${E2E_NEXT_PORT:-4175},http://localhost:${E2E_NEXT_PORT:-4175},http://frontend-next:3000"
+      CORS_ORIGINS: "http://127.0.0.1:${E2E_NEXT_PORT:-4175},http://localhost:${E2E_NEXT_PORT:-4175},http://127.0.0.1:${E2E_PREMIUM_PORT:-4176},http://localhost:${E2E_PREMIUM_PORT:-4176},http://frontend-next:3000"
       JWT_ACCESS_SECRET: "${E2E_JWT_ACCESS_SECRET:-e2e_local_only_access_secret_do_not_use_in_prod_0123456789}"
       JWT_REFRESH_SECRET: "${E2E_JWT_REFRESH_SECRET:-e2e_local_only_refresh_secret_do_not_use_in_prod_0123456789}"
       JWT_ACCESS_EXPIRES: 15m
@@ -74,6 +74,7 @@ services:
       retries: 20
 
   frontend-next:
+    image: "e2e-next-${COMPOSE_PROJECT_NAME:-local}:latest"
     build:
       context: .
       # Exercise the exact production Dockerfile in isolated E2E CI; never push it.
@@ -96,6 +97,47 @@ services:
       interval: 5s
       timeout: 5s
       start_period: 15s
+      retries: 20
+
+  # Same exact image as the default-off service, separate runtime flag and
+  # same-origin proxy. This affects the synthetic E2E stack only.
+  frontend-next-premium:
+    image: "e2e-next-${COMPOSE_PROJECT_NAME:-local}:latest"
+    depends_on:
+      frontend-next:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      INTERNAL_API_URL: "http://backend:3000/api/v1"
+      NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:${E2E_PREMIUM_PORT:-4176}"
+      FEATURE_PREMIUM_MODULES: "true"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/premium').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20
+
+  proxy-premium:
+    image: nginx:1.27-alpine
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend-next-premium:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${E2E_PREMIUM_PORT:-4176}:80"
+    volumes:
+      - ./scripts/e2e/nginx-e2e-premium.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/premium"]
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
       retries: 20
 
   proxy:
