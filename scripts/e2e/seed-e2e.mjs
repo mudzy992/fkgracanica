@@ -226,6 +226,17 @@ async function main() {
       });
     }
 
+    // Matrix legal pages are CMS-managed, not hardcoded Next routes. The demo
+    // seed only creates home; add clearly synthetic published pages in this
+    // isolated E2E database so their rendering and axe scans are meaningful.
+    for (const [slug, title] of [['privatnost', 'E2E test privatnosti'], ['uslovi', 'E2E test uslova']]) {
+      await prisma.cmsPage.upsert({
+        where: { slug },
+        create: { slug, title, status: 'PUBLISHED' },
+        update: { title, status: 'PUBLISHED' },
+      });
+    }
+
     // 4. Deterministic ACTIVE membership + card + PAID ticket for clan@e2e.fkgracanica.test
     const memberUser = usersByEmail.get('clan@e2e.fkgracanica.test');
     const now = new Date();
