@@ -31,6 +31,14 @@ test('socket scanner rejects unknown events through aliases, refs and typed para
   for (const name of ['wrong:alias', 'wrong:ref', 'wrong:typed', 'wrong:union']) assert.match(errors.join('\n'), new RegExp(name));
 });
 
+test('socket scanner tracks dynamically imported io aliases without socket-named variables', () => {
+  const source = `async function start() {
+    const {io: connect} = await import('socket.io-client');
+    const conn = connect('/realtime'); conn.emit('wrong:dynamic', {});
+  }`;
+  assert.match(checkSource(source, 'dynamic.ts', contract).join('\n'), /wrong:dynamic/);
+});
+
 test('socket scanner accepts gateway events and Socket.IO lifecycle events', () => {
   const source = `import { io } from 'socket.io-client';
     const s = io('/realtime');

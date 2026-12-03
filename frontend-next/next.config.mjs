@@ -42,7 +42,12 @@ const nextConfig = {
   async redirects() {
     return legacyRouteRedirects.map((redirect) => ({ ...redirect, statusCode: 301 }));
   },
-  turbopack: {},
+  // Both realtime effects are browser-only. Resolve this package to its
+  // supported browser distribution so Turbopack cannot trace the Node ws
+  // transport into an SSR chunk merely because of an import() expression.
+  turbopack: {
+    resolveAlias: { 'socket.io-client': 'socket.io-client/dist/socket.io.js' },
+  },
   output: 'standalone',
   reactStrictMode: true,
   transpilePackages: [],

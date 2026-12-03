@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { io } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { Wifi, WifiOff } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
@@ -131,32 +131,44 @@ export function LiveMatchDesk() {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    const socket = io('/realtime', {
-      path: '/socket.io',
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 10000,
-    });
+    let cancelled = false;
+    let socket: Socket | undefined;
     const invalidateMatch = () => void qc.invalidateQueries({ queryKey: key(id) });
-
-    socket.on('connect', () => {
-      setSocketState('connected');
-      socket.emit('match:join', { matchId: id });
-      invalidateMatch();
-    });
-    socket.on('disconnect', () => setSocketState('reconnecting'));
-    socket.on('connect_error', () => setSocketState('reconnecting'));
-    socket.on('match:event', invalidateMatch);
-    socket.on('match:score', invalidateMatch);
-    socket.on('match:status', invalidateMatch);
-    socket.on('match:comment', invalidateMatch);
+    void (async () => {
+      try {
+        const { io } = await import('socket.io-client');
+        if (cancelled) return;
+        socket = io('/realtime', {
+          path: '/socket.io',
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 10000,
+        });
+        socket.on('connect', () => {
+          setSocketState('connected');
+          socket?.emit('match:join', { matchId: id });
+          invalidateMatch();
+        });
+        socket.on('disconnect', () => setSocketState('reconnecting'));
+        socket.on('connect_error', () => setSocketState('reconnecting'));
+        socket.on('match:event', invalidateMatch);
+        socket.on('match:score', invalidateMatch);
+        socket.on('match:status', invalidateMatch);
+        socket.on('match:comment', invalidateMatch);
+      } catch {
+        if (!cancelled) setSocketState('reconnecting');
+      }
+    })();
 
     return () => {
+      cancelled = true;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      socket.emit('match:leave', { matchId: id });
-      socket.disconnect();
+      if (socket) {
+        socket.emit('match:leave', { matchId: id });
+        socket.disconnect();
+      }
     };
   }, [id, qc]);
 

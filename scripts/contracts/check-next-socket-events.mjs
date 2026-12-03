@@ -30,6 +30,17 @@ export function checkSource(source, file, contract) {
         if ((e.propertyName ?? e.name).text === 'Socket') socketTypes.add(e.name.text);
       }
     }
+    // Dynamic import in a React effect: track both `const {io} = await import`
+    // and aliased destructuring, so a client variable called `conn` is guarded.
+    if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer) {
+      const expression = ts.isAwaitExpression(node.initializer) ? node.initializer.expression : node.initializer;
+      if (ts.isCallExpression(expression) && expression.expression.kind === ts.SyntaxKind.ImportKeyword &&
+          expression.arguments.length === 1 && ts.isStringLiteral(expression.arguments[0]) && expression.arguments[0].text === 'socket.io-client') {
+        for (const element of node.name.elements) {
+          if (ts.isIdentifier(element.name) && (element.propertyName?.getText(ast) ?? element.name.text) === 'io') ioNames.add(element.name.text);
+        }
+      }
+    }
     ts.forEachChild(node, collectImports);
   }
   collectImports(ast);

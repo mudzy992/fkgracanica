@@ -101,3 +101,8 @@ Automatski checker `npm run check:api-contracts` (`scripts/contracts/extract-bac
 | 2026-11-29 | `v1-baseline` (`F5-1`) | Početni zamrznuti baseline: 272 rute (72 `@Public`, 200 zaštićenih, 249 `MOBILE-CRITICAL`), 31 DTO klasa, 1 Socket.IO gateway (`/realtime`, 12 događaja / 8 `MOBILE-CRITICAL`), statički mount `/api/v1/uploads/files/`. | `NEMA` (`0` izmjena u `backend/` i `mobile/`). | `CONTRACT-SNAPSHOT-SHA256: 59b736d0c0c4c7ac9cc9c002602d2c5585bce7534ae292654ab8cd125807c8c9` |
 
 
+
+### `MOB-08` — Socket.IO klijentski dependency audit u mobile fazi
+
+- Root lock trenutno dijeli `socket.io-client`/`engine.io-client` između Next i mobile; `ws@8.21.1` je prijavljen u npm auditu za GHSA-37g9-w4hg-h9qr. U posebnoj mobile fazi pregledati stvarnu platformsku izloženost, nadograditi kompatibilni `engine.io-client`/`ws` uz lockfile, testirati reconnect, room događaje i sve podržane mobilne platforme te objaviti zaseban mobile build.
+- **Sada se ništa ne mijenja** u mobile manifestu, shared overrideu ili lockfileu. Web build alias na browser distribuciju ne mijenja mobile runtime niti zatvara mobile audit.
