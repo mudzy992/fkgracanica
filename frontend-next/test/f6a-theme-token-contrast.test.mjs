@@ -17,3 +17,19 @@ test('success text palette token passes measured dark and light badge background
   assert.ok(ratio(darkValue, '#092729') >= 4.5);
   assert.ok(ratio(lightValue, '#e5faee') >= 4.5);
 });
+
+test('semantic warning and emerald foreground tokens pass measured surfaces in both themes', () => {
+  const dark = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1];
+  const light = css.match(/html\[data-theme='light'\]\s*\{([\s\S]*?)\n\}/)?.[1];
+  const token = (text, name) => text?.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i'))?.[1];
+  for (const [section, name, background] of [
+    [dark, 'warning-foreground', '#0a1525'], [light, 'warning-foreground', '#ffffff'],
+    [dark, 'success-foreground', '#082e32'], [light, 'success-foreground', '#d3f1e9'],
+  ]) {
+    const value = token(section, name);
+    assert.ok(value, `${name} is defined in both themes`);
+    assert.ok(ratio(value, background) >= 4.5, `${value} on ${background}`);
+  }
+  assert.match(css, /\.text-amber-700\s*\{\s*color:\s*var\(--warning-foreground\)/);
+  assert.match(css, /\.text-emerald-500\s*\{\s*color:\s*var\(--success-foreground\)/);
+});

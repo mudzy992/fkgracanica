@@ -26,3 +26,26 @@
 | E2E-FULL-01 | Zadnji puni JSON 46757027350: 28/11/0; novi puni run još nije izvršen. | Nakon svih F6-A koraka iskoristiti odobreni jedan puni run, objaviti ID/JSON sažetak i stroge procente iz updatera. |
 
 Monri: ciljano [46718449732](https://github.com/mudzy992/fkgracanica/actions/runs/46718449732) falsifikovani digest stvarne narudžbe je **odbijen**, nije dokazana prihvaćena prevara. Pravi sandbox je zasebna staging provjera (§2).
+
+## E2E-AXE-01 — pojedinačni preostali nalazi po ruti
+
+Iz prvog pokušaja [47153937756](https://github.com/mudzy992/fkgracanica/actions/runs/47153937756); isti uzrok može se javiti na više ruta. Nisu označeni kao popravljeni niti kao odobreni za produkciju. Tačni HTML/selektori i oba pokušaja su u CI JSON prilogu; ponovni run je obavezan. `E2E-AXE-C06` i `C12` mogu zahtijevati komponentne zakrpe, dok zajednički button ili theme token može riješiti grupu C01–C09 bez kopiranja zakrpa.
+
+| ID | Ruta | Nalaz u light ako nije drugačije navedeno |
+|---|---|---|
+| E2E-AXE-C01 | `/admin` | button tekst 3,35:1, ispitati stanje i zajednički button token |
+| E2E-AXE-C02 | `/admin/galerija` | button 3,35:1; status objave bijelo na zelenom dark 2,69:1 i light 2,11:1 |
+| E2E-AXE-C03 | `/admin/komunikacije` | button 3,35:1 |
+| E2E-AXE-C04 | `/admin/korisnici` | button 3,34:1 |
+| E2E-AXE-C05 | `/admin/korisnici?tab=roles` | button 3,34:1 |
+| E2E-AXE-C06 | `/admin/analitika` | aktivni tab 1,72:1, plus select bez pristupačnog imena u obje teme |
+| E2E-AXE-C07 | `/admin/mediji` | button 3,35:1 |
+| E2E-AXE-C08 | `/admin/sponzori` | button 3,35:1 |
+| E2E-AXE-C09 | `/admin/trofeji` | button 3,35:1 |
+| E2E-AXE-C10 | `/admin/vijesti` | button 3,35:1 |
+| E2E-AXE-C11 | `/platforma` | broj `text-white/40` 3,82:1 i plavi button 3,76:1 u obje teme |
+| E2E-AXE-C12 | `/vijesti` | filteri light 1,48:1 i 1,07:1 |
+| E2E-AXE-C13 | `/admin/audit` | dva date inputa bez labela u obje teme |
+| E2E-AXE-C14 | `/admin/vijesti/[id]/uredi` | `aria-prohibited-attr` na loading divu u obje teme; provjeriti stanje editora |
+| E2E-AXE-C15 | `/admin/postavke` | dark warning 3,63:1 prije token ispravke, lokalno 10,96:1 poslije; CI retest potreban |
+| E2E-AXE-C16 | `/admin/live/[id]` | light status 2,06:1 prije token ispravke, lokalno 5,47:1 poslije; CI retest potreban |
