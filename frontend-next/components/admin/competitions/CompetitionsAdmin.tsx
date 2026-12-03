@@ -98,7 +98,7 @@ export function CompetitionsAdminPage() {
       </Card>
     );
   return (
-    <main className="mx-auto max-w-7xl space-y-5">
+    <div className="mx-auto max-w-7xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold">Takmičenja i sezone</h1>
@@ -314,6 +314,6 @@ export function CompetitionsAdminPage() {
           onSave={(body) => saveSeason.mutate(body)}
         />
       ) : null}
-    </main>
+    </div>
   );
 }
