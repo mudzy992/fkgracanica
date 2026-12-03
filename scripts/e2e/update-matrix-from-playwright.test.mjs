@@ -48,3 +48,19 @@ test('write guard rejects a targeted or partial report even if every suite is pr
   assert.doesNotThrow(() => assertFullReport(all, ['membership-ticketing.spec.ts'], all));
   assert.throws(() => assertFullReport(partial, ['membership-ticketing.spec.ts'], all), /inventory/i);
 });
+
+test('full inventory accepts a premium-only suite but rejects missing project identities', () => {
+  const full = { suites: [
+    ...report().suites,
+    { title: 'language.spec.ts', file: 'language.spec.ts', specs: [
+      { title: 'language', file: 'language.spec.ts', tests: [
+        { status: 'expected', projectName: 'desktop-premium-on' },
+        { status: 'expected', projectName: 'mobile-premium-on' },
+      ] },
+    ] },
+  ] };
+  assert.doesNotThrow(() => assertFullReport(full, ['membership-ticketing.spec.ts', 'language.spec.ts'], full));
+  const partial = structuredClone(full); partial.suites[1].specs[0].tests.pop();
+  assert.throws(() => assertFullReport(partial, ['membership-ticketing.spec.ts', 'language.spec.ts'], full), /inventory/i);
+  assert.throws(() => assertFullReport(partial, ['membership-ticketing.spec.ts', 'language.spec.ts']), /incomplete/i);
+});

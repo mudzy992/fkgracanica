@@ -59,7 +59,11 @@ export function extractRouteOutcomes(report, readSource = (file) => {
 export function assertFullReport(report, requiredFiles, inventory) {
   const present = new Set();
   function count(s) {
-    return (s.specs ?? []).some((sp) => (sp.tests ?? []).some((t) => (t.projectName ?? t.projectId) === 'desktop')) || (s.suites ?? []).some(count);
+    // A complete inventory is the authority for which projects each suite must
+    // run in. Some specs intentionally run only in premium-on projects. Without
+    // that inventory retain the stricter legacy desktop check, never treat an
+    // arbitrary selected project as a full suite.
+    return (s.specs ?? []).some((sp) => (sp.tests ?? []).some((t) => inventory ? Boolean(t.projectName ?? t.projectId) : (t.projectName ?? t.projectId) === 'desktop')) || (s.suites ?? []).some(count);
   }
   for (const suite of report.suites ?? []) if (suite.file && count(suite)) present.add(suite.file);
   const missing = requiredFiles.filter((f) => !present.has(f));
