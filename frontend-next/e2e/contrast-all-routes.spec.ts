@@ -40,7 +40,7 @@ function resolveRoute(route: string, values: Record<string, string | undefined>)
         : route.startsWith('/galerija/') ? 'gallerySlug'
           : route.startsWith('/igrac/') || route.startsWith('/admin/igraci/') ? 'playerId'
             : route.startsWith('/klub/') ? 'clubSlug'
-              : route.startsWith('/admin/stranice/') ? 'cmsId'
+              : route.startsWith('/admin/stranice/') || route.startsWith('/admin/cms/pages/') ? 'cmsId'
                 : route.startsWith('/p/') ? 'cmsSlug'
                   : route.includes('utakmice/') || route.includes('/live/') ? 'matchId' : '';
   const value = values[key];
@@ -89,8 +89,10 @@ test('matrix public/admin pages: collect all WCAG AA failures in dark and light'
         }
         try {
           const response = await page.goto(resolved, { waitUntil: 'domcontentloaded' });
-          const expectedPath = new URL(resolved, baseURL).pathname;
-          const actualPath = new URL(page.url()).pathname;
+          const expectedUrl = new URL(resolved, baseURL);
+          const actualUrl = new URL(page.url());
+          const expectedPath = expectedUrl.pathname + expectedUrl.search;
+          const actualPath = actualUrl.pathname + actualUrl.search;
           const reason = navigationFailure(response?.status(), expectedPath, actualPath);
           if (reason) {
             unscanned(reason, { status: response?.status(), actualPath });
