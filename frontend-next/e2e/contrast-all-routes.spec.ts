@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { E2E_BACKEND_URL, loginAs, type E2eRoleKey } from './helpers/e2e-env';
 import { matrixContrastRoutes } from './helpers/matrix-contrast-routes';
+import { navigationFailure, type UnscannedReason } from './helpers/contrast-status';
 
 type JsonObject = Record<string, unknown>;
 type Finding = { route: string; theme: string; kind: string; detail: unknown };
@@ -45,9 +46,12 @@ function resolveRoute(route: string, values: Record<string, string | undefined>)
   const value = values[key];
   return value ? route.replace(/\[(?:slug|id)\]/, encodeURIComponent(value)) : null;
 }
-async function makePage(browser: Browser, baseURL: string, role?: E2eRoleKey): Promise<{ context: BrowserContext; page: Page | null; error?: string }> {
+async function makePage(browser: Browser, baseURL: string, theme: string, role?: E2eRoleKey): Promise<{ context: BrowserContext; page: Page | null; error?: string }> {
   const context = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
   const page = await context.newPage();
+  // Each theme has its own contexts. Set before every document's scripts so a
+  // previous page's React state cannot overwrite the next navigation's mode.
+  await page.addInitScript((mode) => localStorage.setItem('fk_theme', mode), theme);
   page.setDefaultNavigationTimeout(12000);
   try {
     if (role) await loginAs(page, role);
@@ -64,41 +68,51 @@ test('matrix public/admin pages: collect all WCAG AA failures in dark and light'
   const values = await fixtures();
   const findings: Finding[] = [];
   const visited: Array<{ route: string; resolved: string; theme: string }> = [];
-  const pages = {
-    public: await makePage(browser, baseURL),
-    admin: await makePage(browser, baseURL, 'admin'),
-    redar: await makePage(browser, baseURL, 'redar'),
-    member: await makePage(browser, baseURL, 'clan'),
-  };
+  const pagesToClose: BrowserContext[] = [];
   try {
-    for (const theme of ['dark', 'light']) for (const route of routes) {
-      const role = route === '/admin/scan' ? 'redar' : route === '/moj-racun' ? 'member' : route.startsWith('/admin') ? 'admin' : 'public';
-      const { page, error } = pages[role];
-      const resolved = resolveRoute(route, values);
-      if (!resolved || !page) {
-        findings.push({ route, theme, kind: 'not-scanned', detail: error ?? 'Missing seeded route fixture' });
-        continue;
-      }
-      try {
-        await page.evaluate((mode) => localStorage.setItem('fk_theme', mode), theme);
-        const response = await page.goto(resolved, { waitUntil: 'domcontentloaded' });
-        const expectedPath = new URL(resolved, baseURL).pathname;
-        const actualPath = new URL(page.url()).pathname;
-        if (!response || response.status() >= 400 || actualPath !== expectedPath) {
-          findings.push({ route, theme, kind: 'not-scanned', detail: { status: response?.status(), actualPath } });
-          continue;
+    for (const theme of ['dark', 'light']) {
+      const pages = {
+        public: await makePage(browser, baseURL, theme),
+        admin: await makePage(browser, baseURL, theme, 'admin'),
+        redar: await makePage(browser, baseURL, theme, 'redar'),
+        member: await makePage(browser, baseURL, theme, 'clan'),
+      };
+      pagesToClose.push(...Object.values(pages).map(({ context }) => context));
+      for (const route of routes) await test.step(`${theme}: ${route}`, async () => {
+        const role = route === '/admin/scan' ? 'redar' : route === '/moj-racun' ? 'member' : route.startsWith('/admin') ? 'admin' : 'public';
+        const { page, error } = pages[role];
+        const resolved = resolveRoute(route, values);
+        const unscanned = (reason: UnscannedReason, detail: unknown) => findings.push({ route, theme, kind: 'not-scanned', detail: { reason, role, resolved, detail } });
+        if (!resolved || !page) {
+          unscanned(!resolved ? 'missing-fixture' : 'session-setup', error ?? 'Missing seeded route fixture');
+          return;
         }
-        await expect(page.locator('html')).toHaveAttribute('data-theme', theme, { timeout: 5000 });
-        await expect(page.locator('main')).toBeVisible({ timeout: 5000 });
-        const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
-        visited.push({ route, resolved, theme });
-        for (const violation of results.violations) findings.push({ route, theme, kind: violation.id, detail: violation.nodes.map((node) => ({ html: node.html, target: node.target, any: node.any.map((check) => check.data) })) });
-        for (const incomplete of results.incomplete) findings.push({ route, theme, kind: `manual-review:${incomplete.id}`, detail: incomplete.nodes.map((node) => ({ html: node.html, target: node.target })) });
-      } catch (error) { findings.push({ route, theme, kind: 'not-scanned', detail: String(error) }); }
+        try {
+          const response = await page.goto(resolved, { waitUntil: 'domcontentloaded' });
+          const expectedPath = new URL(resolved, baseURL).pathname;
+          const actualPath = new URL(page.url()).pathname;
+          const reason = navigationFailure(response?.status(), expectedPath, actualPath);
+          if (reason) {
+            unscanned(reason, { status: response?.status(), actualPath });
+            return;
+          }
+          const actualTheme = await page.locator('html').getAttribute('data-theme');
+          if (actualTheme !== theme) {
+            unscanned('theme-mismatch', { expected: theme, actual: actualTheme });
+            return;
+          }
+          // Multiple main landmarks remain axe findings; they must not abort the scan.
+          await expect(page.locator('main').first()).toBeVisible({ timeout: 5000 });
+          const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+          visited.push({ route, resolved, theme });
+          for (const violation of results.violations) findings.push({ route, theme, kind: violation.id, detail: violation.nodes.map((node) => ({ html: node.html, target: node.target, any: node.any.map((check) => check.data) })) });
+          for (const incomplete of results.incomplete) findings.push({ route, theme, kind: `manual-review:${incomplete.id}`, detail: incomplete.nodes.map((node) => ({ html: node.html, target: node.target })) });
+        } catch (error) { unscanned('timeout-or-test-error', String(error)); }
+      });
     }
   } finally {
     await testInfo.attach('contrast-all-routes.json', { body: Buffer.from(JSON.stringify({ routes, visited, findings }, null, 2)), contentType: 'application/json' });
-    await Promise.all(Object.values(pages).map(({ context }) => context.close()));
+    await Promise.all(pagesToClose.map((context) => context.close()));
   }
   // Do not count incomplete/manual-review results as passing evidence; report
   // them separately while failing on actual violations and unscanned routes.
