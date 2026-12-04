@@ -90,10 +90,18 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
 
         if (route === '/vijesti' && theme === 'light') {
           const measured = await page.evaluate(() => {
+            // Canvas converts CSS oklab/color(srgb)/rgb into sRGB, including alpha.
+            // Regex-parsing oklab channels as if they were sRGB gives false ratios.
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 1;
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            if (!context) throw new Error('Canvas color conversion unavailable');
             const parse = (color: string): number[] => {
-              const parts = (color.match(/[\d.]+/g) ?? []).map(Number);
-              // Tailwind alpha utilities can serialize as color(srgb 0..1 / a).
-              return color.startsWith('color(srgb ') ? parts.map((value, i) => i < 3 ? value * 255 : value) : parts;
+              context.clearRect(0, 0, 1, 1);
+              context.fillStyle = color;
+              context.fillRect(0, 0, 1, 1);
+              const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+              return [r, g, b, a / 255];
             };
             const blend = (front: number[], back: number[]) => {
               const alpha = front[3] ?? 1;
