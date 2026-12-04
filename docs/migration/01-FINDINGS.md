@@ -506,3 +506,7 @@ Ciljani axe [47156658522](https://github.com/mudzy992/fkgracanica/actions/runs/4
 - **SREDNJA — `F-PAR-006-A`–`F`:** ankete, audio, video, osoblje, kategorije i tabela nemaju dokazanu zasebnu Vite ni Next admin implementaciju; matrica ih je pogrešno tvrdila, status `NIJE POČETO` dok se proizvodni zahtjev ne utvrdi.
 - **VISOKA — `F-PAR-006-G`–`K`:** ekipe/sastav, detalj igrača, CMS navigacija, stadion i detalj utakmice: postoje dijelovi u stvarnim hubovima ili reportu, ali tačno ponašanje i RBAC/putanja nisu dokazani; status `U TOKU`. Ne usmjeravati automatski na generički hub bez testiranja ciljanog taba/akcije.
 - **Uticaj:** korisnik ne može koristiti navedene URL-ove matrice; nepoznato je da li svi predstavljaju stvarnu Vite obavezu ili zastarjeli inventar. Nije dokazano da su sve tražene funkcije odsutne. Zaključak je otvoren i blokira tvrdnju o potpunom paritetu.
+
+#### `F-PAR-006-A–K`: konačna ruta-klasifikacija
+
+Svih 11 doslovnih URL-ova iz prethodne tabele je **pogrešno mapiranje testa/inventara**, jer nijedan nije samostalna Vite ruta niti Vite alias; nema dokaza za 11 nedostajućih Vite URL-ova niti za novi redirect. Četiri odgovaraju sadržaju unutar club/CMS hubova, match ima stvarni zasebni report; sami podtabovi/radnje ostaju neprovjereni. Klasifikacija za svaku stavku s dokazima je u `E2E-TRIAGE.md`; težine postojećih otvorenih zahtjeva i `F-ADMIN` ostaju do funkcionalne provjere, ali **ne tvrde dokazani app bug** bez dodatnog dokaza.

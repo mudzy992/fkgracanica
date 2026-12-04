@@ -256,3 +256,9 @@
 - **Zadaci (`F9-1`):** Uklanjanje `frontend/`, ažuriranje root `package.json`, `docker-compose.yml`, CI-a i `docs/`.
 - **Mobile-safety provjera:** `DA` — provjeriti da nijedan upload/proxy rule ili CI provjera za `mobile/` nije uklonjen zajedno sa `frontend/`.
 - **Napor:** `S` | **Rollback:** `git revert` ili tag `pre-vite-removal`.
+
+## FAZA `F-ADMIN` — auditirane admin funkcije i inventar
+
+- **Nalaz:** `F-PAR-006-A–K` (klasifikacija po putanji u `E2E-TRIAGE.md`). Svih 11 prijavljenih 404 su pogrešna mapiranja nepostojećih Vite ruta, ne dokazani nedostajući legacy URL-ovi; nema dokazanog aliasa bez redirecta. Ne implementirati izmišljene 301 redirecte.
+- **Zadatak:** za postojeće Vite i Next club/CMS hubove uporediti formation, players, stadium, menu, RBAC, fixtures i radnje; za match provjeriti stvarni `/admin/matches/:id/report`; obezbijediti da verifikacija otvara stvarni podtab i koristi ispravan tip ID-a. Ostale samostalne zahtjeve razriješiti s vlasnikom prema izvornom inventaru bez lažne tvrdnje o postojanju Vite rute. Nijedan red se ne briše niti promovira bez dokaza; ovaj zadatak se sada ne implementira.
+- **Kriterij:** dokumentovana odluka po zahtjevu, relevantni stvarni ekrani i njihova ponašanja dokazani te matrica ažurirana updaterom isključivo iz punog JSON-a; pravi otkriveni paritetni nedostaci moraju dobiti težinu i svoj nalaz.

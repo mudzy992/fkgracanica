@@ -195,3 +195,23 @@ Prethodnih 11 mapiranja je ponovo provjereno u `F6-ROUTE-PATH-AUDIT.md`, koje na
 CI [46981607407](https://github.com/mudzy992/fkgracanica/actions/runs/46981607407) izmjerio je image inspect `296609907` bajtova (282,9 MiB), ne pojedinačne slojeve. Trenutni `frontend-next/Dockerfile` ima odvojeni dependencies/build i runner: build instalira workspace devDependencies radi gradnje, ali runner kopira **samo** `.next/standalone`, `.next/static` i `public`, ne cijeli `/app`, cache, Playwright ili `node_modules` builda. `.dockerignore` isključuje `.next`, `node_modules`, Playwright reporte/test rezultate, cache, logove i env fajlove iz konteksta. `COPY frontend-next` je širok samo u build sloju; ništa dodatno ne prenosi u finalni runner izvan tri eksplicitna izvora.
 
 Lokalna Linux standalone gradnja za istu konfiguraciju, ne Docker slojevi: `du -sh` standalone **67 MiB**, static **2,4 MiB**, public **40 KiB**; standalone `@img` oko **37 MiB**, Next oko **17 MiB**, server app oko **12 MiB** (preklapaju se u ukupnom zbiru). To ne dokazuje Docker distribuciju slojeva niti veličinu baze `node:24-bookworm-slim` i nije poređenje prije/poslije. Docker nije dostupan u sandboxu: na Docker hostu uraditi `docker history --no-trunc IMAGE`, `docker image inspect IMAGE`, i pregled finalnih slojeva; ne uklanjati sharp/Next ili mijenjati bazu bez provjere funkcionalnosti i ponovljenog mjerenja. **Nema dokazane dodatne redukcije** (E2E-18).
+
+### Konačna klasifikacija 11 prethodno nerazriješenih URL-ova
+
+Odluka je po **ruti**, ne tvrdnja da su sve poslovne operacije verificirane. Provjereni su `frontend/src/router/app-routes.tsx`, `frontend-next/app/admin` i `frontend-next/lib/legacy-route-redirects.mjs` (uključen u `next.config.mjs`). Nijedan od navedenih URL-ova nije Vite ruta niti postojeći Vite alias, stoga za njih **nema osnove za 301 kompatibilnosti** i nećemo ih pogrešno preusmjeravati. Sve su **pogrešna mapiranja testa/inventara**, ne potvrđeni nedostaci Vite ruta. Redove ne uklanjamo i status ne promovišemo. Za četiri reda navodimo dokaziv stvarni ekran i obavezni tab; ID igrača ne može se prevesti u ID kluba. Ova klasifikacija ne dokazuje paritet funkcije niti daje opravdanje da se skenira samo default hub tab.
+
+| URL iz testa | Klasifikacija i odluka po kodu |
+|---|---|
+| `/admin/ankete` | Pogrešno mapiranje testa: Vite router nema poll admin rutu, Next nema tu stranicu/redirect. Bez potvrđene funkcije ne izmišljati cilj. |
+| `/admin/audio` | Pogrešno mapiranje testa: nema zasebne Vite audio admin rute, niti Next stranice/redirecta. |
+| `/admin/ekipe` | Pogrešno mapiranje testa: Vite `/admin/clubs/:id` ima formation tab (`ClubHubPage`, `ClubFormationTab`); Next `/admin/klub/[id]` ima `ClubHub` formation tab. Potreban ispravan club ID i eksplicitno otvaranje taba; nije ekvivalent samostalnom URL-u. |
+| `/admin/igraci/[id]` | Pogrešno mapiranje testa: Vite nema player ID admin rutu; `/admin/players` je redirect na clubs i club hub ima players tab, kao i Next club hub. Player ID nije club ID, ne dodavati redirect. |
+| `/admin/kategorije` | Pogrešno mapiranje testa: Vite nema kategorije admin rutu; kategorijska polja vijesti nisu zaseban CRUD. Next nema rutu/redirect. |
+| `/admin/navigacija` | Pogrešno mapiranje testa: Vite `/admin/cms` ima meni; Next `/admin/cms` ima `CmsMenuPanel`. Tab mora biti otvoren, ne samo CMS landing. |
+| `/admin/osoblje` | Pogrešno mapiranje testa: Vite nema zasebnu staff admin rutu, Next nema tu rutu/redirect. |
+| `/admin/stadion` | Pogrešno mapiranje testa: Vite `/admin/clubs/:id` `ClubStadiumTab`; Next `/admin/klub/[id]` `ClubHub` stadium tab. Potreban ispravan club ID i otvoren tab. |
+| `/admin/tabela` | Pogrešno mapiranje testa: Vite nema zasebnu admin standings rutu; Next nema tu stranicu/redirect. Ne mijenjati je proizvoljno na javnu ligu. |
+| `/admin/utakmice/[id]` | Pogrešno mapiranje testa: Vite stvarni report je `/admin/matches/:id/report`, istoimena Next `app/admin/matches/[id]/report/page.tsx` postoji. Nije dokazano da je originalni red zamišljao report ili edition hub, pa ne prepisivati njegovu semantiku. |
+| `/admin/video` | Pogrešno mapiranje testa: nema zasebne Vite video admin rute; polja u news/live nisu zaseban CRUD. Next nema tu stranicu/redirect. |
+
+Klasifikacija je potpuna; **F-PAR-006-A–K ostaju otvoreni kao zahtjevi inventara/pokrivenosti, ne kao dokazani nedostaci 11 Vite URL-ova**. `F-ADMIN` u planu zadržava rad na realnim funkcijama hubova i verifikaciji/razrješenju nepostojećih inventarskih zahtjeva bez dodavanja izmišljenih aliasa. Ranija riječ „nerazriješeno” u historijskim zapisima odnosi se na stanje prije ove odluke.
