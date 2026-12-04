@@ -244,7 +244,7 @@
 
 ### Oblast F — Auth, BFF i sigurnost
 
-- **`F-SEC-001` | BLOKER | Oblast F | `VERIFIKOVANO (F0-1, 2026-11-29: test/f0-bff-security.integration.mjs + test/bff-client-ip.test.mjs; backend već ima app.set('trust proxy', 1) u backend/src/main.ts:23)`**
+- **`F-SEC-001` | BLOKER | Oblast F | `LOKALNO TESTIRANO; staging hop-count i NAT obavezna verifikacija (F0-1 integration + bff-client-ip; backend trust proxy 1)`**
   - **Dokaz:** `frontend-next/src/app/api/backend/[...path]/route.ts` i `src/lib/bff/` ne prosljeđuju `X-Forwarded-For` / `X-Real-IP` header prema NestJS backendu (`backend/src/app.module.ts`: `ThrottlerModule` limit `100 req / 60s`).
   - **Uticaj na web:** Svi web korisnici dijele jedan kontejnerski IP Next.js servera → `429 Too Many Requests` za čitav sajt pri prvom većem valu posjeta (npr. utakmica uživo).
   - **Uticaj na mobilnu:** `NEMA`.

@@ -2,11 +2,11 @@
 
 - **Datum zadnjeg ažuriranja:** 2026-11-29
 - **Grana:** `arena/f193063e-fkgracanica` (bazni commit `270cc8537ad3fa7dc696abdc7a352503797b134a` na `main`; pushovano na `origin/arena/f193063e-fkgracanica`)
-- **Trenutna faza:** `F6-A` — prema novoj korisničkoj odluci bez overridea i lockfile izmjene: dinamički browser socket import i browser-distribution alias uklanjaju klijentski ws iz SSR chunka, ali Nextov vlastiti `compiled/ws` ostaje u standalone; sigurnosni rizik je prihvatio vlasnik kao RISK-02 uz kontrole, ne kao dokaz neiskoristivosti. Audit 13 admin 404 ruta u `E2E-TRIAGE.md`; F6 nije zatvoren.
-- **Paralelni F7-1:** izolovani CI [46981607407](https://github.com/mudzy992/fkgracanica/actions/runs/46981607407) izgradio je tačni produkcijski Dockerfile bez pusha: **296.609.907 bajtova** (~282,9 MiB), `USER node`; `/api/health` i stack health provjere su prošle, skener 1/1. Lokalni sandbox nema Docker. F6 nije zatvoren; F7-2–4 nisu započeti.
+- **Trenutna faza:** F6 administrativno ZATVOREN prema odluci vlasnika i kriterijima iteracije; F7-2–4 su pripremljeni, staging i deploy nisu izvršeni. Otvoreni bugovi i rizici ostaju u backlogu; zatvaranje F6 nije GO za produkciju.
+- **Paralelni F7-1:** izolovani CI [46981607407](https://github.com/mudzy992/fkgracanica/actions/runs/46981607407) izgradio je tačni produkcijski Dockerfile bez pusha: **296.609.907 bajtova** (~282,9 MiB), `USER node`; `/api/health` i stack health provjere su prošle, skener 1/1. Lokalni sandbox nema Docker. F7-2–4 su sada pripremljeni, ali nisu provjereni u Docker/staging okruženju.
 - **Posljednji dokazi:** profil seedovanog kluba real-backend [46982518780](https://github.com/mudzy992/fkgracanica/actions/runs/46982518780) 1/1 nakon ispravke pogrešnog API-ja; lokalizovani 404 lokalni RED/GREEN i CI [46983582940](https://github.com/mudzy992/fkgracanica/actions/runs/46983582940) 4/4 za novi 404 spec; language spec u istom runu 0/2 zbog dvosmislenog Sponsors lokatora; nakon ciljane ispravke [46984930870](https://github.com/mudzy992/fkgracanica/actions/runs/46984930870) 2/2 language padaju na konflikt premium default-off/enabled konfiguracija (vidi E2E-LANG-01). Sistemski token uspjeha lokalno izmjeren 3,18 → 9,03 dark i 4,53 → 6,53 light; ostali nalazi kontrasta su otvoreni. All-route axe [46979955425](https://github.com/mudzy992/fkgracanica/actions/runs/46979955425) nije prošao. Iscrpno u `E2E-TRIAGE.md`.
 - **Raniji ciljani axe (historijski):** [47156658522](https://github.com/mudzy992/fkgracanica/actions/runs/47156658522) je **0 passed / 1 failed**, 118/144 ruta-tema skenirano, preostalih 26 HTTP 404 na 13 nejasnih admin putanja. U odnosu na [47153937756](https://github.com/mudzy992/fkgracanica/actions/runs/47153937756) (100/148), korisnik je odobrio korekciju 11 dokazano pogrešnih putanja; svih 70 statusa ostalo je identično, 13 nerazjašnjenih ruta ostalo u testu. Rezultati obuhvataju nested-main ispravku, ali prethode posljednjim foreground tokenima i premium-on/off konfiguraciji. Detalji: `F6-ROUTE-PATH-AUDIT.md` i `E2E-TRIAGE.md`.
-- **Sljedeći zadaci:** `09-BACKLOG-E2E.md`: preostali app/404/auth/axe/Writer, pet uzastopnih overflow runova, svi ISR datumi i integrisani socket mock; a zatim novi puni run po dogovoru. `F-SEC-010` je prihvaćen pod uslovima RISK-02; primjena proxy mitigacije i staging provjera ostaju obavezne. Monri 46718449732 odbio lažni digest — nema dokaza backend prihvatanja.
+- **Sljedeći zadaci:** `09-BACKLOG-E2E.md`: preostali app/404/auth/axe i Writer suspect; overflow/auth-axe provjera na stagingu, svi ISR datumi i integrisani socket mock. `F-SEC-010` je prihvaćen pod uslovima RISK-02; primjena proxy mitigacije i staging provjera ostaju obavezne. Monri 46718449732 odbio lažni digest — nema dokaza backend prihvatanja.
 
 ## Metrike dovršenosti (formula: `03-ROUTE-PARITY-MATRIX.md`, `ADR-07`)
 
@@ -45,16 +45,23 @@ Updater dodjeljuje samo CI nivo na osnovu punog JSON-a i auditiranog spec fajla/
 - `/mnt/user-data/outputs/` nije writable u ovom sandboxu (`Permission denied`); raniji verifikovani `.bundle` i `.patch` artefakti čuvani su u git-ignorisanoj putanji `migration-exports/` i nisu dio GitHub grane.
 - Sve provjere koje zahtijevaju pravi staging backend, PostgreSQL, Monri sandbox, HTTPS fizičku kameru i headless Chromium objedinjene su u [`docs/migration/STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md).
 
-### Najnoviji puni dokaz nakon audita
+### Historijski puni dokaz nakon audita
 
 - [47175826630](https://github.com/mudzy992/fkgracanica/actions/runs/47175826630) na `a98fd54e`: **37 passed / 10 failed / 4 flaky / 0 skipped**; prethodni puni [46757027350](https://github.com/mudzy992/fkgracanica/actions/runs/46757027350) **28 / 11 / 0 / 0**. Ukupni broj projekt-testova narastao s 39 na 51. Puni JSON hash i triage u `E2E-TRIAGE.md`.
 - Matricu je ažurirao isključivo updater iz ovog punog JSON-a: **strict CI 2/70 = 2,9%**, **staging 0/70 = 0%**, mock 18/70, ponderisano 47,70/70 = 68,1%. Nula novih promocija. Raniji ponderisani sažetak iznad je historijski.
 - Ciljani [47174795197](https://github.com/mudzy992/fkgracanica/actions/runs/47174795197): realtime, premium isolation i language **9/9 passed**, bez flaky. Ne zamjenjuje puni dokaz.
 - F6 ostaje **OTVOREN**: 10 padova, 4 flaky, 11 admin 404 u obje teme i zasebni Next `compiled/ws`. F7-2–4 nisu započeti jer su uslovljeni zatvaranjem F6; F8 nije započet.
 
-### Iteracija nakon 47175826630 — stanje nakon punog runa
+### Historijska iteracija nakon 47175826630 — tadašnje stanje
 
 - Puni [47395405640](https://github.com/mudzy992/fkgracanica/actions/runs/47395405640), `05ea9a6f`: **43 passed / 8 failed / 0 flaky / 0 skipped**, prije toga **37 / 10 / 4 / 0**. Svi aktuelni padovi imaju ID u `09-BACKLOG-E2E.md` i dokaz/hipotezu, bez pripisivanja nedokazanog uzroka aplikaciji.
 - Updater isključivo iz punog JSON-a: strict CI **2/70 = 2,9%**, staging **0/70 = 0%**, mock **18/70 = 25,7%**, ponderisano **47,70/70 = 68,1%**; 0 novih promocija. Historijski sažeci iznad nisu posljednji run.
 - Language locator race: [47394025319](https://github.com/mudzy992/fkgracanica/actions/runs/47394025319) **20/20** u pet ponavljanja bez retryja. Overflow desktop/mobile i komentator RBAC: `E2E-15-A/B/C`, pet uzastopnih prolaza nakon popravke nedostaje.
-- **F6 još nije administrativno zatvoren**: vlasnik je prihvatio `RISK-02`, ali nova obavezna provjera Tiptap ulaznog gubitka nije zatvorena i ostale obavezne provjere se dovršavaju. F7-2–4 čekaju F6; F8 nije započet.
+- **Tada** F6 još nije bio administrativno zatvoren; završna odluka i novi puni run su niže.
+
+### Konačna administrativna odluka F6 i F7-2–4
+
+- **F6 ZATVOREN administrativno**, prema izričitom kriteriju vlasnika: Tiptap 5/5 sa direktnim tipkanjem i provjerom stvarnog spremljenog H2/mobile parsera, uz nerazriješeni `APP-BUG-SUSPECT`; dokumentovani dokazi i prihvaćeni `RISK-01`/`RISK-02` (nisu potvrda da je ws zakrpljen); svi preostali padovi ID/hipoteza u backlogu; matrica ažurirana samo updaterom iz punog JSON-a. Ovo **ne zatvara bugove, staging kontrole ni produkcijski GO**.
+- Posljednji i jedini puni run ove iteracije [47428336880](https://github.com/mudzy992/fkgracanica/actions/runs/47428336880), `e06b093b`: **45 expected / 4 unexpected / 2 flaky / 0 skipped** (51 test-projekt). Writer prošao; 4 pada i 2 flaky razloženi su u `09-BACKLOG-E2E.md`. JSON SHA-256 `be78c1c4cfba6cbada04380fa46fe09bcdee09edf01de6400a53df45f01775f8` iz 38 numerisanih anotacija; kompletan inventar provjeren updaterom.
+- Strogi nivoi: CI **0/70 = 0,0%**, staging **0/70 = 0,0%**, mock **18/70 = 25,7%**, ponderisani samo informativno **47,20/70 = 67,4%**; updater demovirao 2 i promovisao 0. Razlog: nepovoljan/flake status povezanih označenih ruta ili nedovoljan audit dokaz; nema ručnih promocija.
+- **F7-2** novi overlay + privatni HAProxy gateway, **F7-3** operativni plan, **F7-4** poredana staging lista su pripremljeni. Docker runtime/HAProxy konfiguracija i integracija Coolify edge/PROXY protokola nisu provjereni u sandboxu: obavezni staging dokazi i ograničena edge mreža, u suprotnom NO-GO. Produkcija nije mijenjana niti deployana. **STOP prije F8.**

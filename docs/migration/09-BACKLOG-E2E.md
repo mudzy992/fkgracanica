@@ -1,6 +1,6 @@
 # F6 — otvoreni E2E nalazi i uslovi završetka
 
-**Stanje:** F6 nije zatvoren. Ovo je radni backlog, ne prihvatanje aplikacijskih bugova; vlasnik je zasebno prihvatio `RISK-02` za Next compiled/ws, uz uslovne mitigacije. Nijedna ruta nije unaprijeđena na osnovu ciljanog runa; konačnu matricu generisati iz JSON-a narednog **punog** runa pomoću auditiranog updatera. Staging potvrde su odvojene: [`STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md), naročito §1 (CSP/WS/HTTPS), §2 (Monri/404/teme/overflow), §3 (role i fizička kamera).
+**Stanje:** F6 administrativno zatvoren prema odluci vlasnika; ovo nije potvrda da su backlog ili staging čisti. Ovo je radni backlog, ne prihvatanje aplikacijskih bugova; vlasnik je zasebno prihvatio `RISK-02` za Next compiled/ws, uz uslovne mitigacije. Nijedna ruta nije unaprijeđena na osnovu ciljanog runa; matrica je iz posljednjeg punog JSON-a 47428336880 pomoću auditiranog updatera. Staging potvrde su odvojene: [`STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md), naročito §1 (CSP/WS/HTTPS), §2 (Monri/404/teme/overflow), §3 (role i fizička kamera).
 
 ## Poznati aplikacijski bugovi / sigurnost — prije zatvaranja
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | E2E-APP-01 | Seedovani klub vraćao 404 zbog pogrešnog API endpointa i oblika odgovora; lokalni RED/GREEN i pravi CI [46982518780](https://github.com/mudzy992/fkgracanica/actions/runs/46982518780) 1/1 nakon ispravke. | Potvrditi u sljedećem punom runu; nije matrica promocija. |
 | E2E-APP-02 | Nepostojeće club/player/match/live rute imale su generički umjesto specifičnog lokalizovanog 404 naslova; standalone RED/GREEN, lokalno validni HTTP 404. | Potvrditi BS/EN na stvarnom backendu i u punom runu; `STAGING-CHECKLIST` §2. |
-| E2E-SEC-01 | Odvojeni npm klijentski lanac (`F-SEC-010`): production audit 3 high u jednom `socket.io-client → engine.io-client → ws` lancu. Browser build source mape nemaju Node `ws`, ali SSR chunk ga sadrži; aplikacijska `io()` pozivanja su unutar client-only efekata. Probani root scoped override mijenja dijeljeni mobile dependency; root lock i backend/mobile nisu promijenjeni. Detalji i ograničenja dokaza u `01-FINDINGS.md`. | Korisnik zabranjuje promjenu zajedničkog mobile grafa i izdvojeni lockfile; lanac `ws@8.21.1` nije zakrpljen, ostaje MOB-08 za budući upgrade i ponovni audit. Browser alias uklanja taj Node klijent iz Next SSR outputa; ne znači da je npm lanac zakrpljen. |
+| E2E-SEC-01 | Odvojeni npm klijentski lanac (`F-SEC-010`): production audit 3 high u jednom `socket.io-client → engine.io-client → ws` lancu. Browser alias je uklonio klijentski Node `ws` iz SSR chunka; Next vlastiti compiled fallback ostaje; aplikacijska `io()` pozivanja su unutar client-only efekata. Probani root scoped override mijenja dijeljeni mobile dependency; root lock i backend/mobile nisu promijenjeni. Detalji i ograničenja dokaza u `01-FINDINGS.md`. | Korisnik zabranjuje promjenu zajedničkog mobile grafa i izdvojeni lockfile; lanac `ws@8.21.1` nije zakrpljen, ostaje MOB-08 za budući upgrade i ponovni audit. Browser alias uklanja taj Node klijent iz Next SSR outputa; ne znači da je npm lanac zakrpljen. |
 
 ## Preostala istraga i mjerenja
 
@@ -95,3 +95,18 @@ U najnovijem punom [47395405640](https://github.com/mudzy992/fkgracanica/actions
 
 - **APP-BUG-SUSPECT / E2E-14-G:** hipoteza toolbar mousedown preuzme fokus i početni karakteri završe izvan editora. Komponenta sada sprečava promjenu fokusa na format dugmadima, a test neposrednog tipkanja, stvarno spremljen H2 i mobile parser prolaze [47427202742](https://github.com/mudzy992/fkgracanica/actions/runs/47427202742) 5/5 bez retryja; uzrok starih incidenata nije definitivno dokazan. Staging touch/tipkovnica/reload/mobile ostaje obavezan; ne označavati ovaj suspect zatvorenim.
 - **E2E-15-A/B i E2E-19:** bez dodatnih ciljanih runova prema odluci vlasnika; uz hipoteze gore prebačeni na staging provjere §F7-4. Flaky responsive rezultat u punom JSON-u vetoira označene rute; dokaz u `scripts/e2e/update-matrix-from-playwright.test.mjs` (6/6).
+
+### Konačni puni run 47428336880 — svaki neuspjeh i flaky
+
+[47428336880](https://github.com/mudzy992/fkgracanica/actions/runs/47428336880) 45 expected, 4 unexpected, 2 flaky, 0 skipped. Prvi i retry su prikazani odvojeno; nema novih testnih ciljeva u ovoj iteraciji.
+
+| ID | Projekt / rezultat | Dokaz / hipoteza i naredni korak |
+|---|---|---|
+| E2E-13-A | desktop all-route axe **failed** | Oba pokušaja 22 neskernirane ruta-tema (11 doslovno nepostojećih ciljeva), plus select-name, label, contrast, aria; retry i scrollable-region-focusable. Vidjeti po-ruti E2E-AXE i F-PAR-006-A–K; popraviti stvarne a11y probleme i riješiti inventar, ne označiti 404 skeniranom. |
+| E2E-14-A / E2E-20 | desktop authenticated axe **failed** | Prvi pokušaj QR loading `div` sa `aria-label` bez dozvoljene role (`frontend-next/components/member/QrCodeImage.tsx:49`) — stvarni axe nalaz; retry Redar login 429 u 6 ms. Hipoteza loading state timing za QR, a 429 zajednički IP bucket. Ispraviti semantiku i staging provjera; ne tvrditi da je retry bio čist axe. |
+| E2E-14-B / E2E-19 | mobile authenticated axe **failed** | Prvi pokušaj tekst 3,34:1 na dugmetu; retry Redar login 429 u 9 ms. Hipoteza state/transition ili token; identificirati komponentu i provjeriti u stagingu, bez ukidanja axe pravila. |
+| E2E-14-D | desktop administrator RBAC **failed** | Oba login pokušaja 429 (9/13 ms), URL ostao `/prijava`. Zajednički CI proxy IP i tvrdi 10/60s limit su dokazani; nema E2E env postavke u backendu. Planirati izolovano raspoređivanje bez izmjene produkcijskog limita i provjeriti XFF/NAT u stagingu. |
+| E2E-15-B | mobile projekt, 1280 overflow **flaky** | `/o-klubu` 1287/1280 pa retry prošao; hipoteza font/hydration/prolazni layout ili stvarni overflow. Preneseno na staging, ne mijenjati aserciju. |
+| E2E-21 | desktop moderator RBAC **flaky** | Prvi login 429 u 11 ms, retry prošao; hipoteza zajednički CI rate-limit prozor, ne dokaz izloženosti zabranjenih ruta. Ranije direktni backend 403 i autorizovani fallback potvrđeni. |
+
+QR loading ARIA i contrast nisu proglašeni popravljenim; `APP-BUG-SUSPECT` za Tiptap ostaje otvoren. `F-SEC-001` staging i `RISK-02` mrežne kontrole su GO uslovi, ne odrađeni staging.
