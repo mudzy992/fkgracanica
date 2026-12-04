@@ -33,3 +33,12 @@ test('semantic warning and emerald foreground tokens pass measured surfaces in b
   assert.match(css, /\.text-amber-700\s*\{\s*color:\s*var\(--warning-foreground\)/);
   assert.match(css, /\.text-emerald-500\s*\{\s*color:\s*var\(--success-foreground\)/);
 });
+
+test('news category pills use theme text on measured light and dark surfaces', () => {
+  const source = readFileSync(new URL('../components/news/NewsCategoryFilter.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /text-white(?:\/80)?/);
+  assert.match(source, /bg-primary\/20 text-text/);
+  assert.match(source, /bg-surface-deep\/60 text-text/);
+  for (const background of ['#ccd4e5', '#f2f5f9']) assert.ok(ratio('#0f172a', background) >= 4.5, background);
+  for (const background of ['#0a142c', '#060e1b']) assert.ok(ratio('#f8fafc', background) >= 4.5, background);
+});
