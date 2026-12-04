@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import test from 'node:test';
+import { legacyRouteRedirects } from '../lib/legacy-route-redirects.mjs';
 const matrix = readFileSync(new URL('../../docs/migration/03-ROUTE-PARITY-MATRIX.md', import.meta.url), 'utf8');
 const router = readFileSync(new URL('../../frontend/src/router/app-routes.tsx', import.meta.url), 'utf8');
 const rows = matrix.slice(matrix.indexOf('## 2. Javne rute'), matrix.indexOf('## 4.')).split('\n').filter((s) => s.startsWith('| `'));
@@ -12,6 +13,9 @@ test('unresolved admin route claims remain present and do not claim implementati
     assert.ok(row, `missing audit row ${route}`);
     assert.match(row.split('|')[4], /`(?:NIJE POČETO|U TOKU)`/);
     assert.equal(existsSync(new URL(`../app/admin/${route}/page.tsx`, import.meta.url)), false);
+    const vitePath = route.replace('[id]', ':id');
+    assert.doesNotMatch(router, new RegExp(`path="${vitePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+    assert.equal(legacyRouteRedirects.some(({ source }) => source === `/admin/${vitePath}` || source === '/admin/:path*'), false);
   }
 });
 
