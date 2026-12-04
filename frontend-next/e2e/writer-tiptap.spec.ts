@@ -29,17 +29,17 @@ test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
       const events: { type: string; data: string | null; text: string }[] = [];
       (surface as HTMLElement & { __e2eEvents?: typeof events }).__e2eEvents = events;
       for (const type of ['beforeinput', 'input']) surface.addEventListener(type, (event) => {
-        events.push({ type, data: (event as InputEvent).data, text: surface.querySelector('h2')?.textContent ?? '' });
+        events.push({ type, data: (event as InputEvent).data, text: surface.textContent ?? '' });
       });
     });
     await page.keyboard.type('Izvještaj sa utakmice');
-    console.log(`E2E_EDITOR_INPUT_TRACE ${JSON.stringify(await editorSurface.evaluate((surface) => (surface as HTMLElement & { __e2eEvents?: unknown }).__e2eEvents))}`);
     await page.keyboard.press('Enter');
 
     await toolbar.getByRole('button', { name: 'Podebljano' }).click();
     await page.keyboard.type('Pobjeda FK Gračanica');
     await toolbar.getByRole('button', { name: 'Podebljano' }).click();
     await page.keyboard.type(' u derbiju kola.');
+    console.log(`E2E_EDITOR_INPUT_TRACE ${JSON.stringify(await editorSurface.evaluate((surface) => (surface as HTMLElement & { __e2eEvents?: unknown }).__e2eEvents))}`);
 
     // Check the editor before save as well as after reload: this distinguishes
     // lost input/editor state from backend persistence or sanitizer changes.
