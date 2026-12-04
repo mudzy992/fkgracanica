@@ -19,18 +19,23 @@ async function backendSettingsDenial(role: E2eRoleKey) {
   });
   console.log(`E2E_BACKEND_RBAC ${JSON.stringify({ role, loginStatus: login.status, loginMs, privateStatus: denied.status, privateMs: Math.round(performance.now() - checkStart) })}`);
   expect(denied.status, `backend settings permission for ${role}`).toBe(403);
+  if (role === 'moderator') {
+    const users = await fetch(`${E2E_BACKEND_URL}/api/v1/users`, {
+      headers: { authorization: `Bearer ${session.accessToken}` }, signal: AbortSignal.timeout(10_000),
+    });
+    console.log(`E2E_BACKEND_USERS ${JSON.stringify({ role, status: users.status })}`);
+    expect(users.status, 'backend users.read permission for moderator').toBe(403);
+  }
 }
 
-async function expectDenialWithDiagnostic(page: import('@playwright/test').Page, role: string) {
-  try {
-    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
-  } finally {
-    const labels = ['Nemate dozvolu za ovu stranicu', 'Pristup nije dozvoljen', 'Pristup privremeno blokiran'];
-    const visible: string[] = [];
-    for (const label of labels) if (await page.getByText(label, { exact: true }).first().isVisible().catch(() => false)) visible.push(label);
-    const path = new URL(page.url()).pathname;
-    console.log(`E2E_DENIAL_TRACE ${JSON.stringify({ role, path, visible })}`);
-  }
+async function expectDeniedRedirect(page: import('@playwright/test').Page, role: 'moderator' | 'writer' | 'komentator', forbiddenHeading: string) {
+  // AdminLayout intentionally redirects missing-permission users to the
+  // role-specific safe landing; the denial banner can be transient.
+  const landing = { moderator: '/admin', writer: '/admin/vijesti', komentator: '/admin/live' }[role];
+  await expect.poll(() => new URL(page.url()).pathname).toBe(landing);
+  await expect(page.getByRole('heading', { name: forbiddenHeading, exact: true, level: 1 })).toHaveCount(0);
+  await expect(page.locator('main')).toBeVisible();
+  console.log(`E2E_DENIAL_TRACE ${JSON.stringify({ role, path: new URL(page.url()).pathname, forbiddenHeading })}`);
 }
 
 test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab logout signal', () => {
@@ -71,10 +76,10 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
 
     // Forbidden admin routes must deny access without leaking settings
     await page.goto('/admin/postavke');
-    await expectDenialWithDiagnostic(page, 'moderator');
+    await expectDeniedRedirect(page, 'moderator', 'Postavke');
 
     await page.goto('/admin/korisnici');
-    await expectDenialWithDiagnostic(page, 'moderator');
+    await expectDeniedRedirect(page, 'moderator', 'Korisnici i uloge');
 
     guard.assertClean();
   });
@@ -91,10 +96,10 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     await expect(page.locator('main')).toBeVisible();
 
     await page.goto('/admin/live');
-    await expectDenialWithDiagnostic(page, 'writer');
+    await expectDeniedRedirect(page, 'writer', 'Live centar');
 
     await page.goto('/admin/postavke');
-    await expectDenialWithDiagnostic(page, 'writer');
+    await expectDeniedRedirect(page, 'writer', 'Postavke');
 
     guard.assertClean();
   });
@@ -112,10 +117,10 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     await expect(page.locator('main')).toBeVisible();
 
     await page.goto('/admin/vijesti');
-    await expectDenialWithDiagnostic(page, 'komentator');
+    await expectDeniedRedirect(page, 'komentator', 'Vijesti');
 
     await page.goto('/admin/postavke');
-    await expectDenialWithDiagnostic(page, 'komentator');
+    await expectDeniedRedirect(page, 'komentator', 'Postavke');
 
     guard.assertClean();
   });
