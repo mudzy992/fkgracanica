@@ -21,6 +21,9 @@ ENV NEXT_PUBLIC_REALTIME_URL=${NEXT_PUBLIC_REALTIME_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN test -n "$NEXT_PUBLIC_SITE_URL" && npm run build -w frontend-next
 
+# Future size investigation: compare a compatible Alpine or smaller slim base
+# only after native dependencies, security updates and production smoke tests
+# are validated; the measured Bookworm runner remains unchanged for now.
 FROM node:24-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
