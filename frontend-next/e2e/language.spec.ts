@@ -59,7 +59,8 @@ test('language choice updates html lang, translates shell labels, and persists a
   await page.goto('/aplikacija');
   await expect(page.getByRole('heading', { name: 'App' })).toBeVisible();
   await page.goto('/clanstvo');
-  await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible();
+  // The registration form may asynchronously render a second heading containing “membership”.
+  await expect(page.getByRole('heading', { name: 'Membership', exact: true, level: 1 })).toBeVisible();
   await page.goto('/muzej');
   await expect(page.getByRole('heading', { name: 'Museum' })).toBeVisible();
   await page.goto('/sponzori');
