@@ -103,12 +103,12 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
             return ['Sve', 'Klub'].map((label) => {
               const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim() === label);
               if (!button) return { label, missing: true };
-              const layers: number[][] = [];
-              for (let node: HTMLElement | null = button; node; node = node.parentElement) layers.push(parse(getComputedStyle(node).backgroundColor));
-              const background = layers.reverse().reduce((color, layer) => blend(layer, color), [255, 255, 255]);
+              const rawLayers: string[] = [];
+              for (let node: HTMLElement | null = button; node; node = node.parentElement) rawLayers.push(getComputedStyle(node).backgroundColor);
+              const background = rawLayers.slice().reverse().map(parse).reduce((color, layer) => blend(layer, color), [255, 255, 255]);
               const foreground = blend(parse(getComputedStyle(button).color), background);
               const [hi, lo] = [luminance(background), luminance(foreground)].sort((a, b) => b - a);
-              return { label, foreground: foreground.map(Math.round), background: background.map(Math.round), ratio: Number(((hi + 0.05) / (lo + 0.05)).toFixed(2)) };
+              return { label, rawLayers, foreground: foreground.map(Math.round), background: background.map(Math.round), ratio: Number(((hi + 0.05) / (lo + 0.05)).toFixed(2)) };
             });
           });
           console.log(`E2E_NEWS_LIGHT_CONTRAST ${JSON.stringify(measured)}`);
