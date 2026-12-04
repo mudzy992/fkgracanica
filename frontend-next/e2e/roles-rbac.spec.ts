@@ -1,5 +1,37 @@
 import { expect, test } from '@playwright/test';
-import { attachConsoleErrorGuard, loginAs } from './helpers/e2e-env';
+import { attachConsoleErrorGuard, loginAs, E2E_BACKEND_URL, E2E_PASSWORD, ROLE_USERS, type E2eRoleKey } from './helpers/e2e-env';
+
+// Diagnostic comparison uses the isolated backend directly. Never log token,
+// login response body, credentials, or the contents of private settings.
+async function backendSettingsDenial(role: E2eRoleKey) {
+  const start = performance.now();
+  const login = await fetch(`${E2E_BACKEND_URL}/api/v1/auth/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: ROLE_USERS[role].email, password: E2E_PASSWORD }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const loginMs = Math.round(performance.now() - start);
+  expect(login.ok, `direct backend login for ${role}`).toBe(true);
+  const session = await login.json() as { accessToken: string };
+  const checkStart = performance.now();
+  const denied = await fetch(`${E2E_BACKEND_URL}/api/v1/settings/private`, {
+    headers: { authorization: `Bearer ${session.accessToken}` }, signal: AbortSignal.timeout(10_000),
+  });
+  console.log(`E2E_BACKEND_RBAC ${JSON.stringify({ role, loginStatus: login.status, loginMs, privateStatus: denied.status, privateMs: Math.round(performance.now() - checkStart) })}`);
+  expect(denied.status, `backend settings permission for ${role}`).toBe(403);
+}
+
+async function expectDenialWithDiagnostic(page: import('@playwright/test').Page, role: string) {
+  try {
+    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+  } finally {
+    const labels = ['Nemate dozvolu za ovu stranicu', 'Pristup nije dozvoljen', 'Pristup privremeno blokiran'];
+    const visible: string[] = [];
+    for (const label of labels) if (await page.getByText(label, { exact: true }).first().isVisible().catch(() => false)) visible.push(label);
+    const path = new URL(page.url()).pathname;
+    console.log(`E2E_DENIAL_TRACE ${JSON.stringify({ role, path, visible })}`);
+  }
+}
 
 test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab logout signal', () => {
   test('Administrator lands on KPI dashboard and can reach settings & users [route:/prijava] [route:/admin] [route:/admin/postavke] [route:/admin/korisnici]', async ({
@@ -30,6 +62,7 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
   }) => {
     const guard = attachConsoleErrorGuard(page);
     await loginAs(page, 'moderator');
+    await backendSettingsDenial('moderator');
     await expect(page).toHaveURL(/\/admin\/?$/);
 
     // Permitted route
@@ -38,10 +71,10 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
 
     // Forbidden admin routes must deny access without leaking settings
     await page.goto('/admin/postavke');
-    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+    await expectDenialWithDiagnostic(page, 'moderator');
 
     await page.goto('/admin/korisnici');
-    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+    await expectDenialWithDiagnostic(page, 'moderator');
 
     guard.assertClean();
   });
@@ -51,16 +84,17 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
   }) => {
     const guard = attachConsoleErrorGuard(page);
     await loginAs(page, 'writer');
+    await backendSettingsDenial('writer');
     await expect(page).toHaveURL(/\/admin\/?$/);
 
     await page.goto('/admin/vijesti');
     await expect(page.locator('main')).toBeVisible();
 
     await page.goto('/admin/live');
-    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+    await expectDenialWithDiagnostic(page, 'writer');
 
     await page.goto('/admin/postavke');
-    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+    await expectDenialWithDiagnostic(page, 'writer');
 
     guard.assertClean();
   });
@@ -70,6 +104,7 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
   }) => {
     const guard = attachConsoleErrorGuard(page);
     await loginAs(page, 'komentator');
+    await backendSettingsDenial('komentator');
     await expect(page).toHaveURL(/\/admin\/?$/);
     await expect(page.getByRole('heading', { name: 'Matchday Live Desk' })).toBeVisible();
     await page.getByRole('link', { name: 'Svi mečevi' }).click();
@@ -77,10 +112,10 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     await expect(page.locator('main')).toBeVisible();
 
     await page.goto('/admin/vijesti');
-    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+    await expectDenialWithDiagnostic(page, 'komentator');
 
     await page.goto('/admin/postavke');
-    await expect(page.getByText(/Nemate pristup|Nemate dozvolu|Zabranjen pristup/i).first()).toBeVisible();
+    await expectDenialWithDiagnostic(page, 'komentator');
 
     guard.assertClean();
   });

@@ -95,13 +95,34 @@ export function attachConsoleErrorGuard(page: Page): { assertClean: (expectedRes
 
 export async function loginAs(page: Page, role: E2eRoleKey): Promise<void> {
   const account = ROLE_USERS[role];
-  await page.goto('/prijava');
-  await page.locator('input[type="email"]').fill(account.email);
-  await page.locator('input[type="password"]').fill(E2E_PASSWORD);
-  await page.getByRole('button', { name: /Prijavi se|Sign in/i }).click();
-  await page.waitForURL((url) => url.pathname.startsWith(account.expectedLandingPrefix), {
-    timeout: 15_000,
-  });
+  const start = performance.now();
+  const timings: { path: string; status: number; elapsedMs: number; durationMs: number | null }[] = [];
+  const requests = new WeakMap<import('@playwright/test').Request, number>();
+  const onRequest = (request: import('@playwright/test').Request) => requests.set(request, performance.now());
+  const onResponse = (response: import('@playwright/test').Response) => {
+    const path = new URL(response.url()).pathname;
+    if (!['/api/auth/login', '/api/auth/me', '/api/backend/auth/me'].includes(path)) return;
+    const requestStart = requests.get(response.request());
+    timings.push({ path, status: response.status(), elapsedMs: Math.round(performance.now() - start), durationMs: requestStart === undefined ? null : Math.round(performance.now() - requestStart) });
+  };
+  page.on('request', onRequest);
+  page.on('response', onResponse);
+  try {
+    await page.goto('/prijava');
+    await page.locator('input[type="email"]').fill(account.email);
+    await page.locator('input[type="password"]').fill(E2E_PASSWORD);
+    await page.getByRole('button', { name: /Prijavi se|Sign in/i }).click();
+    await page.waitForURL((url) => url.pathname.startsWith(account.expectedLandingPrefix), {
+      timeout: 15_000,
+    });
+  } finally {
+    page.off('request', onRequest);
+    page.off('response', onResponse);
+    // Synthetic role, status, duration and pathname only; no credentials or bodies.
+    let path = '';
+    try { path = new URL(page.url()).pathname; } catch { /* about:blank */ }
+    console.log(`E2E_LOGIN_TIMING ${JSON.stringify({ role, elapsedMs: Math.round(performance.now() - start), path, timings })}`);
+  }
 }
 
 /**
