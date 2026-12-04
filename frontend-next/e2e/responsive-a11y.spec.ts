@@ -90,7 +90,11 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
 
         if (route === '/vijesti' && theme === 'light') {
           const measured = await page.evaluate(() => {
-            const parse = (color: string): number[] => (color.match(/[\d.]+/g) ?? []).map(Number);
+            const parse = (color: string): number[] => {
+              const parts = (color.match(/[\d.]+/g) ?? []).map(Number);
+              // Tailwind alpha utilities can serialize as color(srgb 0..1 / a).
+              return color.startsWith('color(srgb ') ? parts.map((value, i) => i < 3 ? value * 255 : value) : parts;
+            };
             const blend = (front: number[], back: number[]) => {
               const alpha = front[3] ?? 1;
               return front.slice(0, 3).map((value, i) => value * alpha + back[i] * (1 - alpha));
