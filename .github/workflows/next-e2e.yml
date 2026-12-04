@@ -121,6 +121,9 @@ jobs:
       - name: Publish diagnostic annotations
         if: always()
         run: node scripts/e2e/gha-annotations.mjs
+      - name: Publish sanitized Playwright trace summary
+        if: always()
+        run: python3 scripts/e2e/summarize-traces.py
       - name: Publish Playwright JSON (1)
         if: always()
         run: node scripts/e2e/gha-annotations.mjs --report-group=0

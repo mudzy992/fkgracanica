@@ -23,7 +23,9 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL,
     reducedMotion: 'reduce',
-    trace: 'on-first-retry',
+    // Targeted diagnostic runs preserve real traces for every attempt; full
+    // runs retain the usual first-retry policy to avoid oversized reports.
+    trace: process.env.E2E_SPEC ? 'on' : 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     launchOptions: {
