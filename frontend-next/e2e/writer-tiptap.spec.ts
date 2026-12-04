@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { htmlToParagraphs } from '../../mobile/src/lib/html-text';
 import { attachConsoleErrorGuard, loginAs } from './helpers/e2e-env';
 
 test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
@@ -23,27 +24,15 @@ test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
     await expect(editorSurface).toBeVisible();
     await editorSurface.click();
 
+    // Immediate typing after the toolbar click: no focus wait or instrumentation.
     await toolbar.getByRole('button', { name: 'Podnaslov H2' }).click();
-    // Tiptap restores editor focus asynchronously after a toolbar command.
-    // Do not send the next key to the still-focused toolbar button.
-    await expect(editorSurface).toBeFocused();
-    // Trace only this isolated synthetic editor's input events and H2 text.
-    await editorSurface.evaluate((surface) => {
-      const events: { type: string; data: string | null; text: string }[] = [];
-      (surface as HTMLElement & { __e2eEvents?: typeof events }).__e2eEvents = events;
-      for (const type of ['beforeinput', 'input']) surface.addEventListener(type, (event) => {
-        events.push({ type, data: (event as InputEvent).data, text: surface.textContent ?? '' });
-      });
-    });
     await page.keyboard.type('Izvještaj sa utakmice');
     await page.keyboard.press('Enter');
 
     await toolbar.getByRole('button', { name: 'Podebljano' }).click();
-    await expect(editorSurface).toBeFocused();
     await page.keyboard.type('Pobjeda FK Gračanica');
     await toolbar.getByRole('button', { name: 'Podebljano' }).click();
     await page.keyboard.type(' u derbiju kola.');
-    console.log(`E2E_EDITOR_INPUT_TRACE ${JSON.stringify(await editorSurface.evaluate((surface) => (surface as HTMLElement & { __e2eEvents?: unknown }).__e2eEvents))}`);
 
     // Check the editor before save as well as after reload: this distinguishes
     // lost input/editor state from backend persistence or sanitizer changes.
@@ -51,7 +40,13 @@ test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
     await expect(editorSurface.locator('strong')).toContainText('Pobjeda FK Gračanica');
 
     // Save draft
+    const saveResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/backend/news' && response.request().method() === 'POST');
     await page.getByRole('button', { name: 'Kreiraj nacrt' }).click();
+    const response = await saveResponse;
+    expect(response.ok()).toBeTruthy();
+    const saved = await response.json();
+    expect(saved.content).toContain('<h2>Izvještaj sa utakmice</h2>');
+    expect(htmlToParagraphs(saved.content).join('\n')).toContain('Izvještaj sa utakmice');
 
     // Redirects or stays on edit route with persisted ID
     await page.waitForURL(/\/admin\/vijesti\/[^/]+\/uredi|\/admin\/vijesti\/?$/, {

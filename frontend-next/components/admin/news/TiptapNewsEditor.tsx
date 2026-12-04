@@ -215,6 +215,7 @@ export function TiptapNewsEditor({
           aria-label="Podebljano"
           aria-pressed={editor?.isActive('bold') ?? false}
           disabled={sourceMode || !editor}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor?.chain().focus().toggleBold().run()}
         >
           <Bold className="h-3.5 w-3.5" aria-hidden="true" />
@@ -226,6 +227,7 @@ export function TiptapNewsEditor({
           aria-label="Kurziv"
           aria-pressed={editor?.isActive('italic') ?? false}
           disabled={sourceMode || !editor}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor?.chain().focus().toggleItalic().run()}
         >
           <Italic className="h-3.5 w-3.5" aria-hidden="true" />
@@ -237,6 +239,7 @@ export function TiptapNewsEditor({
           aria-label="Podvučeno"
           aria-pressed={editor?.isActive('underline') ?? false}
           disabled={sourceMode || !editor}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor?.chain().focus().toggleUnderline().run()}
         >
           <UnderlineIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -248,6 +251,7 @@ export function TiptapNewsEditor({
           aria-label="Podnaslov H2"
           aria-pressed={editor?.isActive('heading', { level: 2 }) ?? false}
           disabled={sourceMode || !editor}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
         >
           <Heading2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -259,6 +263,7 @@ export function TiptapNewsEditor({
           aria-label="Podnaslov H3"
           aria-pressed={editor?.isActive('heading', { level: 3 }) ?? false}
           disabled={sourceMode || !editor}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
         >
           <Heading3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -270,6 +275,7 @@ export function TiptapNewsEditor({
           aria-label="Lista s tačkama"
           aria-pressed={editor?.isActive('bulletList') ?? false}
           disabled={sourceMode || !editor}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
         >
           <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -281,6 +287,7 @@ export function TiptapNewsEditor({
           aria-label="Numerisana lista"
           aria-pressed={editor?.isActive('orderedList') ?? false}
           disabled={sourceMode || !editor}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
         >
           <ListOrdered className="h-3.5 w-3.5" aria-hidden="true" />
@@ -292,6 +299,7 @@ export function TiptapNewsEditor({
           aria-label="Citat"
           aria-pressed={editor?.isActive('blockquote') ?? false}
           disabled={sourceMode || !editor}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor?.chain().focus().toggleBlockquote().run()}
         >
           <Quote className="h-3.5 w-3.5" aria-hidden="true" />
@@ -333,7 +341,8 @@ export function TiptapNewsEditor({
             variant="ghost"
             aria-label="Poništi"
             disabled={sourceMode || !editor?.can().undo()}
-            onClick={() => editor?.chain().focus().undo().run()}
+            onMouseDown={(event) => event.preventDefault()}
+          onClick={() => editor?.chain().focus().undo().run()}
           >
             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
@@ -343,7 +352,8 @@ export function TiptapNewsEditor({
             variant="ghost"
             aria-label="Ponovi"
             disabled={sourceMode || !editor?.can().redo()}
-            onClick={() => editor?.chain().focus().redo().run()}
+            onMouseDown={(event) => event.preventDefault()}
+          onClick={() => editor?.chain().focus().redo().run()}
           >
             <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
