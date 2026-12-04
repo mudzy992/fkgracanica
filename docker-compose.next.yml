@@ -1,0 +1,66 @@
+# F7 overlay: docker compose -f docker-compose.yml -f docker-compose.next.yml ...
+# Do not deploy until the PROXY-protocol and trust-boundary staging gates pass.
+services:
+  backend:
+    networks:
+      - next_private
+
+  frontend-next:
+    image: fkgracanica-next:cutover
+    build:
+      context: .
+      dockerfile: frontend-next/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:?Set canonical HTTPS site URL}"
+        NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:?Set same-origin HTTPS realtime namespace URL}"
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      INTERNAL_API_URL: http://backend:3000/api/v1
+      NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:?Set canonical HTTPS site URL}"
+      NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:?Set same-origin HTTPS realtime namespace URL}"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - next_private
+    mem_limit: 768m
+    cpus: 1.5
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    # No host ports: the gateway is the only inbound HTTP entry.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  next-gateway:
+    image: haproxy:3.0-alpine
+    volumes:
+      - ./deploy/next/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      frontend-next:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    networks:
+      - next_private
+      - next_edge
+    mem_limit: 128m
+    cpus: 0.5
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    # No host ports. Only the trusted TLS edge may join next_edge and connect.
+    # Edge MUST send PROXY protocol and overwrite spoofed forwarding headers.
+
+networks:
+  next_private:
+    internal: true
+  next_edge:
+    external: true
+    name: "${NEXT_EDGE_NETWORK:?Create a restricted TLS-edge network}"

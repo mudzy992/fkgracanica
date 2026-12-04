@@ -512,3 +512,7 @@ Ciljani axe [47156658522](https://github.com/mudzy992/fkgracanica/actions/runs/4
 #### `F-PAR-006-A–K`: konačna ruta-klasifikacija
 
 Svih 11 doslovnih URL-ova iz prethodne tabele je **pogrešno mapiranje testa/inventara**, jer nijedan nije samostalna Vite ruta niti Vite alias; nema dokaza za 11 nedostajućih Vite URL-ova niti za novi redirect. Četiri odgovaraju sadržaju unutar club/CMS hubova, match ima stvarni zasebni report; sami podtabovi/radnje ostaju neprovjereni. Klasifikacija za svaku stavku s dokazima je u `E2E-TRIAGE.md`; težine postojećih otvorenih zahtjeva i `F-ADMIN` ostaju do funkcionalne provjere, ali **ne tvrde dokazani app bug** bez dodatnog dokaza.
+
+### F-SEC-001 — IP throttling, XFF i NAT (F6 dopuna)
+
+`backend/src/main.ts:18–23` hardkodira Express `trust proxy = 1`; `backend/src/app.module.ts:68–76` hardkodira HTTP 100/60 s, a `backend/src/auth/auth.controller.ts:54–59` login 10/60 s. Pregled modula i env konfiguracije nije našao E2E env za promjenu ili isključenje ovih granica; ne podešavati izmišljenu varijablu niti mijenjati backend. Ispravnost zavisi od **stvarnog zadnjeg pouzdanog hopa i sanitizacije XFF**, uključujući Next BFF (`frontend-next/lib/bff-client-ip.ts`). Ako svi dijele proxy IP ili zajednički javni NAT (npr. stadion/operator), dijele i bucket; ni ispravan XFF ne razlikuje više uređaja iza istog NAT-a. Spoofable XFF omogućava zaobilaženje. Staging mora dokazati različite javne IP-ove i odvojeno dokumentovati očekivano dijeljenje iza istog NAT-a; bez toga NO-GO. Vidjeti `STAGING-CHECKLIST.md` i `RISK-02`.
