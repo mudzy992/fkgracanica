@@ -119,3 +119,66 @@ Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nas
 2. Google Search Console ne bilježi pad organskog prometa niti skok 404 grešaka.
 3. Svi 6 role dashboarda su korišteni u stvarnom klupskom radu (uključujući bar jednu domaću utakmicu sa Redar skenerom i Komentator live konzolom).
 4. Vlasnik dao **izričitu pisanu komandu `GO F9`**.
+
+---
+
+## F7-2/3: operativni overlay, cutover i povratak (plan, NIJE izvršeno)
+
+Ovaj odjeljak ima prednost nad ranijim primjerima s Traefikom/putanjama: postojeći produkcijski `docker-compose.yml` ostaje netaknut. `docker-compose.next.yml` je **overlay**, ne samostalan backend stack. Dodaje privatni `frontend-next` (bez host portova) i HAProxy `next-gateway`; backend zadržava produkcijske DB/Redis mreže i dobija privatnu Next mrežu. Samo gateway je na dodatnoj ograničenoj `NEXT_EDGE_NETWORK`. Edge terminira TLS, uklanja korisničke XFF/forwarded headere i šalje **PROXY protocol** s izvornim IP-om gatewayu na `next-gateway:8080`; HAProxy prihvata samo PROXY protokol, zamjenjuje XFF sa `src`. **Coolify/edge podrška za PROXY i ograničenje članova mreže nisu ovdje dokazani: ako ih operator ne može postaviti i testirati, NO-GO.** Ne izlagati gateway javno niti dozvoliti nepouzdanim kontejnerima pristup mreži (inače mogu lažirati PROXY). Potvrditi Nest `trust proxy=1` zasebno za direktnu API putanju i Next BFF; stvarni klijenti iza istog NAT-a očekivano dijele IP limit.
+
+Gateway ruta `/api/v1`, `/uploads`, `/socket.io` i `/realtime` direktno na backend; Engine.IO transport je `/socket.io/`, `/realtime` je prvenstveno namespace, ne obećanje da direktna ruta vraća 101. Ostalo ide na Next; Upgrade ili Connection: upgrade van dozvoljenih putanja se odbija. HAProxy `tune.http.maxhdr 100` i `tune.bufsize 32768` ograničavaju broj i ukupnu veličinu HTTP zaglavlja; staging mora dokazati stvarno odbijanje prevelikih zahtjeva. Ovo smanjuje inbound RISK-02, ne dokazuje odsustvo outbound ws rizika. Next limit 768 MiB/1,5 CPU, gateway 128 MiB/0,5 CPU: početne vrijednosti, revidirati poslije opterećenja; postojeći backend limit ostaje infrastrukturna odgovornost.
+
+### Env i priprema
+
+| Varijabla | Lokalni izolovani E2E | Staging | Produkcija / izvor |
+|---|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | E2E compose koristi `127.0.0.1` | HTTPS staging origin | kanonski HTTPS origin iz Coolify; build + runtime |
+| `NEXT_PUBLIC_REALTIME_URL` | E2E koristi `http://127.0.0.1:4175/realtime` | isti staging origin + `/realtime` | kanonski origin + `/realtime`; javna build vrijednost, nije tajna |
+| `NEXT_EDGE_NETWORK` | ne koristi se za E2E | ograničena staging Docker mreža | ograničena mreža edge+gateway; mora unaprijed postojati |
+| `INTERNAL_API_URL` | `http://backend:3000/api/v1` | overlay hardkodiran privatni backend | isto; nikad browser localhost |
+| `DATABASE_URL`, `REDIS_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, JWT/Monri i CA | sintetički E2E compose | staging tajne i CA u izolovanom backendu | postojeći Coolify secret store / postojeći compose; ne ispisivati, ne stavljati u build args |
+| `FEATURE_PREMIUM_MODULES` | namjenski E2E servis | default off, uključiti samo nakon odluke | default off ako nije izričito odobreno |
+
+### Pre-flight i koraci (izvršava operator tek poslije pisanog GO)
+
+1. Potvrditi backup i povrat, dostupnost Vite servisa, odvojeni staging, DNS/TLS, prethodno pripremljene i validirane edge konfiguracije za Next i Vite. `next-gateway` smije biti dostupan samo pouzdanom edge-u; provjeriti PROXY protokol i XFF i sve stavke staging liste. Zabilježiti vlasnika, vrijeme i pragove. Nikad ne koristiti `down -v` nad produkcijom.
+2. Sa učitanim sigurnim env-om i postojećom ograničenom edge mrežom (`NEXT_EDGE_NETWORK`), u repozitoriju operator pokreće:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.next.yml config --quiet
+docker compose -f docker-compose.yml -f docker-compose.next.yml build frontend-next
+docker compose -f docker-compose.yml -f docker-compose.next.yml up -d --no-deps frontend-next next-gateway
+docker compose -f docker-compose.yml -f docker-compose.next.yml ps
+```
+
+Backend/migrator moraju već biti zdravi; `--no-deps` namjerno ne dira bazu ni backend. Testirati konfiguraciju HAProxy prije uključenja: `docker compose -f docker-compose.yml -f docker-compose.next.yml exec -T next-gateway haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg`. Pregledati izlaz `docker inspect` i potvrditi da Next i gateway **nemaju host portove**.
+3. Na edge-u validirati unaprijed pripremljenu Next konfiguraciju koja upućuje na `next-gateway:8080` sa PROXY protokolom; prebaciti upstream pomoću **dokumentovane Coolify procedure operatora**, reload bez prekida. Ovo zavisi od konkretne Coolify konfiguracije i nije generička `docker compose` operacija. Zabilježiti stvarnu komandu/reviziju i prethodni upstream prije GO; bez poznate, unaprijed testirane komande rollbacka ne prebacivati.
+4. Smoke s operatorovom domenom (`SITE=https://staging.example` postaviti na odobreni origin):
+
+```sh
+curl -fsS "$SITE/api/v1/health"
+curl -fsS -o /dev/null -w 'home %{http_code}\n' "$SITE/"
+curl -fsS -o /dev/null -w 'news %{http_code}\n' "$SITE/vijesti"
+curl -sSI "$SITE/hall-of-fame" # očekivan 301 Location /o-klubu
+curl -sS -o /dev/null -w 'missing %{http_code}\n' "$SITE/vijesti/nepostoji-xyz" # 404
+curl -fsS "$SITE/socket.io/?EIO=4&transport=polling" # Engine.IO handshake 200
+curl --http1.1 -i --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "$SITE/socket.io/?EIO=4&transport=websocket" # 101; timeout nakon 101 je očekivan
+curl --http1.1 -i --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "$SITE/" # nikad 101
+```
+
+Potvrditi login/refresh svih uloga, Monri sandbox, stvarnu mobile aplikaciju, kameru HTTPS, upload i SEO/OG po checklisti. Nikad ne ispisivati tokene ili korisničke podatke u logove.
+
+### Go/no-go, rollback i monitoring
+
+GO samo ako staging checklist prođe, Q5 i RISK-02 kontrole stvarno rade, XFF/NAT ograničenja prihvaćena za stvarni promet, sve uloge/mobile/Monri rade i vlasnik odobri. NO-GO ako bilo koji sigurnosni hop, WS, plaćanje, skener ili mobile nije dokazan. Nakon cutovera rollback pri >1% 5xx tokom 3 minute, masovnim 429 ili bilo kakvom prekidu plaćanja, skenera ili mobile.
+
+Za povrat u nekoliko minuta operator odmah aktivira i reloaduje **unaprijed validiranu Vite edge konfiguraciju** prema `frontend:80` (konkretna Coolify komanda/procedura mora biti u operativnom zapisniku prije GO); zadržava iste direktne API/upload/Socket.IO rute, po potrebi purge HTML cache. Onda:
+
+```sh
+curl -fsS -o /dev/null -w 'rollback home %{http_code}\n' "$SITE/"
+curl -fsS "$SITE/api/v1/health"
+curl -fsS "$SITE/socket.io/?EIO=4&transport=polling"
+docker compose -f docker-compose.yml -f docker-compose.next.yml logs --tail=200 frontend-next next-gateway
+```
+
+Potvrditi Vite sadržaj, login, mobile i plaćanje; logovi ne smiju sadržavati tokene. Ne rušiti DB niti brisati volumene. Mjeriti 5xx/429 i latenciju po ruti, websocket reconnect, Monri, Node/HAProxy RAM i CPU, CSP, 404, redirect i SEO/Search Console; prvih 72 h pojačano, ukupno 14 dana.
