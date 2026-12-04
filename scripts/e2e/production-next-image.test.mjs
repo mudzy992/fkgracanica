@@ -16,4 +16,8 @@ test('production Next Dockerfile uses standalone, non-root, health endpoint and 
   assert.match(read('.dockerignore'), /\*\*\/\.next/);
   assert.match(read('docker-compose.e2e.yml'), /dockerfile: frontend-next\/Dockerfile\s/);
   assert.match(read('scripts/e2e/up.sh'), /Production Next image built: size_bytes=/);
+  const workflow = read('.github/workflows/next-e2e.yml');
+  assert.match(workflow, /docker history --no-trunc=false/);
+  assert.match(workflow, /docker image inspect --format '\{\{\.Size\}\}'/);
+  assert.doesNotMatch(workflow, /docker (?:image )?push/);
 });

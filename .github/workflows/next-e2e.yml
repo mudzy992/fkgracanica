@@ -75,6 +75,19 @@ jobs:
           mkdir -p e2e-artifacts
           set -o pipefail
           ./scripts/e2e/up.sh 2>&1 | tee e2e-artifacts/setup.log
+      - name: Record production Next image layers (no push)
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(docker compose -f docker-compose.e2e.yml images -q frontend-next)"
+          test -n "$image"
+          {
+            echo 'Next production image: total uncompressed bytes'
+            docker image inspect --format '{{.Size}}' "$image"
+            echo 'Next production image history (layer sizes):'
+            docker history --no-trunc=false "$image"
+          } | tee e2e-artifacts/image-history.txt
+          cat e2e-artifacts/image-history.txt >> e2e-artifacts/setup.log
       - name: Run selected Playwright specs (or full suite if blank)
         shell: bash
         run: |
