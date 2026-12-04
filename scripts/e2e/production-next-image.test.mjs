@@ -21,3 +21,9 @@ test('production Next Dockerfile uses standalone, non-root, health endpoint and 
   assert.match(workflow, /docker image inspect --format '\{\{\.Size\}\}'/);
   assert.doesNotMatch(workflow, /docker (?:image )?push/);
 });
+
+test('targeted five-repeat diagnostics cannot turn a full run into a repeated run', () => {
+  const workflow = read('.github/workflows/next-e2e.yml');
+  assert.match(workflow, /repeat_five requires selected specs/);
+  assert.match(workflow, /--repeat-each=5 --retries=0 --workers=1/);
+});
