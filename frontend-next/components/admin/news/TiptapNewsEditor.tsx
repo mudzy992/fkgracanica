@@ -342,7 +342,7 @@ export function TiptapNewsEditor({
             aria-label="Poništi"
             disabled={sourceMode || !editor?.can().undo()}
             onMouseDown={(event) => event.preventDefault()}
-          onClick={() => editor?.chain().focus().undo().run()}
+            onClick={() => editor?.chain().focus().undo().run()}
           >
             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
@@ -353,7 +353,7 @@ export function TiptapNewsEditor({
             aria-label="Ponovi"
             disabled={sourceMode || !editor?.can().redo()}
             onMouseDown={(event) => event.preventDefault()}
-          onClick={() => editor?.chain().focus().redo().run()}
+            onClick={() => editor?.chain().focus().redo().run()}
           >
             <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>

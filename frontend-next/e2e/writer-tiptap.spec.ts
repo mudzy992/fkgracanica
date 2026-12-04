@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { htmlToParagraphs } from '../../mobile/src/lib/html-text';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { attachConsoleErrorGuard, loginAs } from './helpers/e2e-env';
 
 test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
@@ -46,6 +47,10 @@ test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
     expect(response.ok()).toBeTruthy();
     const saved = await response.json();
     expect(saved.content).toContain('<h2>Izvještaj sa utakmice</h2>');
+    // The production image build intentionally excludes mobile sources; the
+    // Playwright runner imports the real mobile parser from the checkout.
+    const mobileModulePath = pathToFileURL(resolve(process.cwd(), '../mobile/src/lib/html-text.ts')).href;
+    const { htmlToParagraphs } = await import(mobileModulePath);
     expect(htmlToParagraphs(saved.content).join('\n')).toContain('Izvještaj sa utakmice');
 
     // Redirects or stays on edit route with persisted ID
