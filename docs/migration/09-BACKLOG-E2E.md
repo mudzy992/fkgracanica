@@ -1,6 +1,6 @@
 # F6 — otvoreni E2E nalazi i uslovi završetka
 
-**Stanje:** F6 nije zatvoren. Ovo je radni backlog, ne prihvatanje aplikacijskih bugova ili sigurnosnih nalaza. Nijedna ruta nije unaprijeđena na osnovu ciljanog runa; konačnu matricu generisati iz JSON-a narednog **punog** runa pomoću auditiranog updatera. Staging potvrde su odvojene: [`STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md), naročito §1 (CSP/WS/HTTPS), §2 (Monri/404/teme/overflow), §3 (role i fizička kamera).
+**Stanje:** F6 nije zatvoren. Ovo je radni backlog, ne prihvatanje aplikacijskih bugova; vlasnik je zasebno prihvatio `RISK-02` za Next compiled/ws, uz uslovne mitigacije. Nijedna ruta nije unaprijeđena na osnovu ciljanog runa; konačnu matricu generisati iz JSON-a narednog **punog** runa pomoću auditiranog updatera. Staging potvrde su odvojene: [`STAGING-CHECKLIST.md`](./STAGING-CHECKLIST.md), naročito §1 (CSP/WS/HTTPS), §2 (Monri/404/teme/overflow), §3 (role i fizička kamera).
 
 ## Poznati aplikacijski bugovi / sigurnost — prije zatvaranja
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | E2E-APP-01 | Seedovani klub vraćao 404 zbog pogrešnog API endpointa i oblika odgovora; lokalni RED/GREEN i pravi CI [46982518780](https://github.com/mudzy992/fkgracanica/actions/runs/46982518780) 1/1 nakon ispravke. | Potvrditi u sljedećem punom runu; nije matrica promocija. |
 | E2E-APP-02 | Nepostojeće club/player/match/live rute imale su generički umjesto specifičnog lokalizovanog 404 naslova; standalone RED/GREEN, lokalno validni HTTP 404. | Potvrditi BS/EN na stvarnom backendu i u punom runu; `STAGING-CHECKLIST` §2. |
-| E2E-SEC-01 | Otvoreni `F-SEC-010`: production audit 3 high u jednom `socket.io-client → engine.io-client → ws` lancu. Browser build source mape nemaju Node `ws`, ali SSR chunk ga sadrži; aplikacijska `io()` pozivanja su unutar client-only efekata. Probani root scoped override mijenja dijeljeni mobile dependency; root lock i backend/mobile nisu promijenjeni. Detalji i ograničenja dokaza u `01-FINDINGS.md`. | Prema izričitoj korisničkoj uputi **STOP**: potrebna odluka o dopuštenoj promjeni zajedničkog mobile grafa ili izdvojenom lockfile/build pristupu. Ne zatvarati F6; nakon rješenja ponoviti audit, realtime spec i snapshot guard. |
+| E2E-SEC-01 | Odvojeni npm klijentski lanac (`F-SEC-010`): production audit 3 high u jednom `socket.io-client → engine.io-client → ws` lancu. Browser build source mape nemaju Node `ws`, ali SSR chunk ga sadrži; aplikacijska `io()` pozivanja su unutar client-only efekata. Probani root scoped override mijenja dijeljeni mobile dependency; root lock i backend/mobile nisu promijenjeni. Detalji i ograničenja dokaza u `01-FINDINGS.md`. | Korisnik zabranjuje promjenu zajedničkog mobile grafa i izdvojeni lockfile; lanac `ws@8.21.1` nije zakrpljen, ostaje MOB-08 za budući upgrade i ponovni audit. Browser alias uklanja taj Node klijent iz Next SSR outputa; ne znači da je npm lanac zakrpljen. |
 
 ## Preostala istraga i mjerenja
 
@@ -56,13 +56,13 @@ Iz prvog pokušaja [47153937756](https://github.com/mudzy992/fkgracanica/actions
 - **E2E-13:** axe kontrast `/vijesti` light i ostali agregirani `color-contrast`, `select-name`, `label`, `aria-prohibited-attr`, `scrollable-region-focusable`; istražiti i `/live/[id]` light theme-mismatch. Zadržati sve WCAG provjere.
 - **E2E-14:** trace/console za auth navigaciju (`waitForURL` administrator, authenticated axe, mobile overflow), RBAC moderator/writer denial i writer editor skraćeni tekst; utvrditi stvarni app/test uzrok bez slabljenja asercija.
 - **E2E-15:** public overflow flaky desktop/mobile; ispraviti uzrok i dokazati pet uzastopnih prolaza istog testa (ne samo veći timeout). Dodatno istražiti flaky komentator RBAC i premium mobile language.
-- **E2E-16 / F-SEC-010:** Next standalone i dalje isporučuje `next/dist/compiled/ws`; razriješiti produkcijski rizik/provjeriti sve putanje prije zatvaranja. `MOB-08` za kasniju nadogradnju mobilnog engine.io-client/ws.
+- **E2E-16 / F-SEC-010:** Next standalone i dalje isporučuje `next/dist/compiled/ws`; vlasnik je prihvatio `RISK-02` uz obaveznu izolaciju/proxy kontrole i staging reviziju. `MOB-08` za kasniju nadogradnju mobilnog engine.io-client/ws.
 - **E2E-17:** punom CI obuhvatiti sve ISR rute, očitati tačne hydration mismatch DOM čvorove iz trace/console i rangirati hipoteze; uključiti #418/#423 kada se taj posao obavlja.
 - **E2E-18:** izvršiti konkretan `docker history --no-trunc` i analizu slojeva završne produkcijske slike na Docker hostu; izmjeriti prije/poslije svake buduće optimizacije. Sandbox nema Docker, zato sada nije urađena mjerena redukcija.
 
 #### `E2E-SEC-01` — neispunjen upgrade/security dokaz (ponovna provjera)
 
-Next 16.4.6 source `ws` 8.2.3; nema dostupnog novijeg 16.4 patcha. Lokalni standalone test u `frontend-next/test/f6-standalone-websocket.integration.mjs` pada: zahtjevi završe zatvaranjem ili timeoutom, bez dokazanog HTTP non-101 odgovora; Node 24 image nije pokrenut lokalno. Hipoteza: Next upgrade handler za ne-HMR produkcijske putanje ne piše HTTP odgovor; utvrditi zašto i ispitati uz produkcijski proxy/Node 24, istovremeno instrumentirati sve potencijalne outbound upotrebe compiled ws. Ne poistovjećivati odsustvo inbound 101 s dokazom za outbound peer. Bez tog dokaza `F-SEC-010` ostaje otvoren i F6 security uslov nije ispunjen.
+Next 16.4.6 source `ws` 8.2.3; nema dostupnog novijeg 16.4 patcha. Lokalni standalone test u `frontend-next/test/f6-standalone-websocket.integration.mjs` prolazi prema prihvaćenom uslovu da se 101 ne opazi: zahtjevi završe zatvaranjem ili timeoutom, bez dokazanog HTTP non-101 odgovora; Node 24 image nije pokrenut lokalno. Ne poistovjećivati odsustvo inbound 101 s dokazom za outbound peer. Vlasnik je prihvatio `RISK-02` uz izolaciju Nexta, proxy ograničenja i staging provjeru; kontrole još nisu implementirane ili potvrđene. Odvojeni npm klijentski lanac nije zakrpljen.
 
 #### Razloženi flaky ID-ovi iz punog runa 47175826630
 
