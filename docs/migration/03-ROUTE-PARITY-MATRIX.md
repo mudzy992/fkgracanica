@@ -1,7 +1,7 @@
 # 03 — Matrica pariteta ruta (Vite → Next.js)
 
 **Datum:** 2026-11-29  
-**Status:** CI dokaz ažuriran iz punog Playwright JSON-a, GitHub Actions run 47395405640; staging je zaseban ručni nivo.
+**Status:** CI dokaz ažuriran iz punog Playwright JSON-a, GitHub Actions run 47428336880; staging je zaseban ručni nivo.
 **Sažetak:** 70 legacy Vite ruta; CI i staging su zasebni nivoi dokaza.
 
 > **Audit:** 13 load-only promocija democirano; dva mock-Monri toka imaju samo ograničeni CI dokaz. Detalji u `F6-ROUTE-EVIDENCE-AUDIT.md`. Nakon korisnički naložene democije 11 nerazriješenih admin redova, sažetak je ponovo izračunat updaterom iz punog JSON-a 47395405640. Nezavisni pregled je pokazao da neke od 70 stavki nisu zasebne Vite rute; procente ne tumačiti kao potvrđeni inventar svih stvarnih Vite URL-ova.
@@ -12,18 +12,18 @@
 
 Oznake `VERIFIKOVANO (CI E2E)` i `VERIFIKOVANO (staging)` su **odvojeni nivoi**. CI oznaka može biti ograničena samo na navedeni tok; mock Monri nije pravi gateway ni staging. Staging zahtijeva dokazano izvršen `STAGING-CHECKLIST.md`; nema dokumentovane staging provjere. Mock, implementirano i u toku ostaju zasebni nivoi.
 
-1. **Strogi CI E2E:** **`2 / 70 = 2,9%`** (uključuje ograničene mock-Monri tokove).
+1. **Strogi CI E2E:** **`0 / 70 = 0,0%`** (uključuje ograničene mock-Monri tokove).
 2. **Strogi staging:** **`0 / 70 = 0,0%`** (samo dokumentovani staging).
 3. **Mock-verifikovano:** **`18 / 70 = 25,7%`**.
-4. **Ponderisani napredak koda (informativno):** **`47,70 / 70 = 68,1%`**.
+4. **Ponderisani napredak koda (informativno):** **`47,20 / 70 = 67,4%`**.
 
 Ponderisanje je informativno: CI/staging 1,00, mock 0,90, implementirano 0,75, u toku 0,40, nije početo 0. Updater smije dodijeliti samo CI nivo uz tačan auditirani test i njegove asercije u koloni „Šta test dokazuje“, uspješan puni JSON i bez relevantnih padova; route tag sam nije dokaz. Staging se utvrđuje odvojeno. Hash auditanog spec fajla veže dokaz za pregledane asercije; promjena fajla zahtijeva ponovni pregled (promjene u uvezenim helperima se zasebno pregledaju).
 
 | Segment | Ukupno | CI E2E | Staging | Mock | Implementirano | U toku | Nije početo | CI % | Staging % | Ponderisani % |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Javne rute | 27 | 2 | 0 | 10 | 15 | 0 | 0 | **7,4%** | **0,0%** | **82,4%** (`22,25/27`) |
+| Javne rute | 27 | 0 | 0 | 10 | 17 | 0 | 0 | **0,0%** | **0,0%** | **80,6%** (`21,75/27`) |
 | Admin / role rute | 43 | 0 | 0 | 8 | 19 | 10 | 6 | **0,0%** | **0,0%** | **59,2%** (`25,45/43`) |
-| **UKUPNO (Vite paritet)** | 70 | 2 | 0 | 18 | 34 | 10 | 6 | **2,9%** | **0,0%** | **68,1%** (`47,70/70`) |
+| **UKUPNO (Vite paritet)** | 70 | 0 | 0 | 18 | 36 | 10 | 6 | **0,0%** | **0,0%** | **67,4%** (`47,20/70`) |
 
 ---
 
@@ -47,9 +47,9 @@ Ponderisanje je informativno: CI/staging 1,00, mock 0,90, implementirano 0,75, u
 | `/galerija` | `/galerija` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/galerija/page.tsx` (ISR `60s`); `canonical`/OG/Twitter, `error.tsx`; fali browser E2E (`F5`); audit punog JSON-a 46757027350 | `public-flows.spec.ts`: /galerija HTTP status <400, vidljiv main, bez neočekivanih console grešaka; samo učitavanje, ne dokaz funkcionalnog pariteta. | NISKI |
 | `/galerija/:id` | `/galerija/[slug]` | Javno | `VERIFIKOVANO (mock)` | `F3-1` (`1f33f40`) + `F3-3` (`7d76f85`) + `F3-4` (`6b172e6`): real HTTP `404`/`200`, `<main>`, light-mode kontrast, `next/image` `priority`, OG/Twitter/canonical (`test:f3-not-found` PASS); čeka `F5` staging E2E | Nema auditiranog CI toka za promociju; vidi `F6-ROUTE-EVIDENCE-AUDIT.md`. | NISKI |
 | `/sponzori` | `/sponzori` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/sponzori/page.tsx` (ISR `60s`); `next/image`, light-mode kontrast, sigurni eksterni linkovi, `canonical`/OG/Twitter, `loading.tsx`; fali browser E2E (`F5`); audit punog JSON-a 46757027350 | `public-flows.spec.ts`: /sponzori HTTP status <400, vidljiv main, bez neočekivanih console grešaka; samo učitavanje, ne dokaz funkcionalnog pariteta. | NISKI |
-| `/clanstvo` | `/clanstvo` | Javno | `VERIFIKOVANO (CI E2E, ograničen tok: mock Monri)` | `F2-2` (`c47c925`) + `F3-0` (`fd4d6fc`) + `F3-3` + `F3-4`: `/api/auth/join-membership` BFF hardening, Monri checkout, QR kartica, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-membership` PASS); čeka `F5` staging/Monri E2E; audit punog JSON-a 46757027350 | Članstvo: digest/BAM, povrat potvrde i QR; vanjski Monri mock. {{ci:membership-ticketing.spec.ts::Membership online checkout via Monri bridge activates membership and unlocks QR card}} {{sha256:9e8b4a2789307b5dd0f81f6413992f9f53a0d813777bc35e0e833161973d9c7e}} {{scope:mock Monri}} | NISKI |
+| `/clanstvo` | `/clanstvo` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `F2-2` (`c47c925`) + `F3-0` (`fd4d6fc`) + `F3-3` + `F3-4`: `/api/auth/join-membership` BFF hardening, Monri checkout, QR kartica, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-membership` PASS); čeka `F5` staging/Monri E2E; audit punog JSON-a 46757027350 | Članstvo: digest/BAM, povrat potvrde i QR; vanjski Monri mock. {{ci:membership-ticketing.spec.ts::Membership online checkout via Monri bridge activates membership and unlocks QR card}} {{sha256:9e8b4a2789307b5dd0f81f6413992f9f53a0d813777bc35e0e833161973d9c7e}} {{scope:mock Monri}} | NISKI |
 | `/clanstvo/uspjeh` | `/clanstvo?paid=1` + `/placanje/monri` | Javno | `VERIFIKOVANO (mock)` | `F2-2` (`c47c925`): potvrda isključivo putem `/payments/membership/confirm-session`, pokriveni success/cancel/failure/expired-session (401) i refresh idempotencija; čeka `F5` staging/Monri E2E | Nema auditiranog CI toka za promociju; vidi `F6-ROUTE-EVIDENCE-AUDIT.md`. | NISKI |
-| `/ulaznice` | `/ulaznice` | Javno | `VERIFIKOVANO (CI E2E, ograničen tok: mock Monri)` | `F2-3` + `F3-3`: rezervacija/kupovina bez klijentske cijene, Monri checkout + sezonska karta, QR ulaznica, 128-bit entropija + `404` zaštita tuđih narudžbi, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-ticketing` PASS); čeka `F5` staging/Monri E2E; audit punog JSON-a 46757027350 | Odabir kategorije, digest/BAM, povrat potvrde i QR; vanjski Monri mock. {{ci:membership-ticketing.spec.ts::Ticketing online purchase via Monri confirms order from backend and unlocks QR ticket}} {{sha256:9e8b4a2789307b5dd0f81f6413992f9f53a0d813777bc35e0e833161973d9c7e}} {{scope:mock Monri}} | NISKI |
+| `/ulaznice` | `/ulaznice` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `F2-3` + `F3-3`: rezervacija/kupovina bez klijentske cijene, Monri checkout + sezonska karta, QR ulaznica, 128-bit entropija + `404` zaštita tuđih narudžbi, `canonical`, `loading.tsx`/`error.tsx` (`test:f2-ticketing` PASS); čeka `F5` staging/Monri E2E; audit punog JSON-a 46757027350 | Odabir kategorije, digest/BAM, povrat potvrde i QR; vanjski Monri mock. {{ci:membership-ticketing.spec.ts::Ticketing online purchase via Monri confirms order from backend and unlocks QR ticket}} {{sha256:9e8b4a2789307b5dd0f81f6413992f9f53a0d813777bc35e0e833161973d9c7e}} {{scope:mock Monri}} | NISKI |
 | `/ulaznice/uspjeh` | `/ulaznice?paid=1` + `/placanje/monri` | Javno | `VERIFIKOVANO (mock)` | `F2-3`: potvrda isključivo putem `/payments/tickets/confirm-session`, pokriveni success+QR/cancel/failure/expired-session (401) i refresh idempotencija; čeka `F5` staging/Monri E2E | Nema auditiranog CI toka za promociju; vidi `F6-ROUTE-EVIDENCE-AUDIT.md`. | NISKI |
 | `/kontakt` | `/kontakt` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/kontakt/page.tsx` (ISR `60s`); BFF kontakt forma, `canonical`/OG/Twitter, `loading.tsx`; fali browser E2E (`F5`); audit punog JSON-a 46757027350 | `public-flows.spec.ts`: /kontakt HTTP status <400, vidljiv main, bez neočekivanih console grešaka; samo učitavanje, ne dokaz funkcionalnog pariteta. | NISKI |
 | `/pretraga` | `/pretraga` | Javno | `IMPLEMENTIRANO (neverifikovano)` | `app/pretraga/page.tsx`; `robots: noindex, follow`, `canonical`, `loading.tsx` (`test:f3-seo` PASS); fali browser E2E (`F5`); audit punog JSON-a 46757027350 | `public-flows.spec.ts`: /pretraga HTTP status <400, vidljiv main, bez neočekivanih console grešaka; samo učitavanje, ne dokaz funkcionalnog pariteta. | NISKI |
