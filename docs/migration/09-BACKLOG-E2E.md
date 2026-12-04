@@ -59,3 +59,7 @@ Iz prvog pokušaja [47153937756](https://github.com/mudzy992/fkgracanica/actions
 - **E2E-16 / F-SEC-010:** Next standalone i dalje isporučuje `next/dist/compiled/ws`; razriješiti produkcijski rizik/provjeriti sve putanje prije zatvaranja. `MOB-08` za kasniju nadogradnju mobilnog engine.io-client/ws.
 - **E2E-17:** punom CI obuhvatiti sve ISR rute, očitati tačne hydration mismatch DOM čvorove iz trace/console i rangirati hipoteze; uključiti #418/#423 kada se taj posao obavlja.
 - **E2E-18:** izvršiti konkretan `docker history --no-trunc` i analizu slojeva završne produkcijske slike na Docker hostu; izmjeriti prije/poslije svake buduće optimizacije. Sandbox nema Docker, zato sada nije urađena mjerena redukcija.
+
+#### `E2E-SEC-01` — neispunjen upgrade/security dokaz (ponovna provjera)
+
+Next 16.4.6 source `ws` 8.2.3; nema dostupnog novijeg 16.4 patcha. Lokalni standalone test u `frontend-next/test/f6-standalone-websocket.integration.mjs` pada: zahtjevi završe zatvaranjem ili timeoutom, bez dokazanog HTTP non-101 odgovora; Node 24 image nije pokrenut lokalno. Hipoteza: Next upgrade handler za ne-HMR produkcijske putanje ne piše HTTP odgovor; utvrditi zašto i ispitati uz produkcijski proxy/Node 24, istovremeno instrumentirati sve potencijalne outbound upotrebe compiled ws. Ne poistovjećivati odsustvo inbound 101 s dokazom za outbound peer. Bez tog dokaza `F-SEC-010` ostaje otvoren i F6 security uslov nije ispunjen.
