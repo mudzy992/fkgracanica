@@ -37,6 +37,18 @@ test('flaky, skipped, wrong file and missing proof cannot promote', () => {
   assert.equal(updateMatrixMarkdown(matrix.replace('{{ci:', '{{not-ci:'), extractRouteOutcomes(report())).promoted.length, 0);
 });
 
+
+test('flaky separately tagged responsive evidence vetoes an otherwise clean route', () => {
+  const r = report();
+  r.suites[0].specs.push({
+    title: 'responsive aggregate [route:/clanstvo]', file: 'responsive-a11y.spec.ts',
+    tests: [{ status: 'flaky', results: [{ status: 'failed' }, { status: 'passed' }] }],
+  });
+  const outcomes = extractRouteOutcomes(r);
+  assert.equal(outcomes.routeStats.get('/clanstvo').failed, 1);
+  assert.equal(updateMatrixMarkdown(matrix, outcomes).promoted.length, 0);
+});
+
 test('separate route failure vetoes promotion even if audited test passed', () => {
   const r = report(); r.suites[0].specs.push({ title: 'audit', tests: [{ status: 'unexpected', results: [{ error: { message: 'WCAG critical/serious violations on /clanstvo:\ncolor-contrast' } }] }] });
   assert.equal(updateMatrixMarkdown(matrix, extractRouteOutcomes(r)).promoted.length, 0);

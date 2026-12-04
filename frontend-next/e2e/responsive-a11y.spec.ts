@@ -20,7 +20,7 @@ const PUBLIC_ROUTES = [
 
 test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@axe-core/playwright)', () => {
   for (const vp of VIEWPORTS) {
-    test(`zero horizontal overflow across key public routes at ${vp.name}`, async ({ page }) => {
+    test(`zero horizontal overflow across key public routes at ${vp.name} [route:/] [route:/vijesti] [route:/liga] [route:/clanstvo] [route:/ulaznice] [route:/o-klubu] [route:/prijava]`, async ({ page }) => {
       const guard = attachConsoleErrorGuard(page);
       await page.setViewportSize({ width: vp.width, height: vp.height });
 
@@ -136,7 +136,7 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
     }
   });
 
-  test('WCAG 2.1 AA axe-core audit on authenticated /moj-racun and /admin/scan', async ({
+  test('WCAG 2.1 AA axe-core audit on authenticated /moj-racun and /admin/scan [route:/moj-racun] [route:/admin/scan]', async ({
     browser,
   }) => {
     const memberCtx = await browser.newContext();
