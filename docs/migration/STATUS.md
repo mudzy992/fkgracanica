@@ -51,3 +51,10 @@ Updater dodjeljuje samo CI nivo na osnovu punog JSON-a i auditiranog spec fajla/
 - Matricu je ažurirao isključivo updater iz ovog punog JSON-a: **strict CI 2/70 = 2,9%**, **staging 0/70 = 0%**, mock 18/70, ponderisano 47,70/70 = 68,1%. Nula novih promocija. Raniji ponderisani sažetak iznad je historijski.
 - Ciljani [47174795197](https://github.com/mudzy992/fkgracanica/actions/runs/47174795197): realtime, premium isolation i language **9/9 passed**, bez flaky. Ne zamjenjuje puni dokaz.
 - F6 ostaje **OTVOREN**: 10 padova, 4 flaky, 11 admin 404 u obje teme i zasebni Next `compiled/ws`. F7-2–4 nisu započeti jer su uslovljeni zatvaranjem F6; F8 nije započet.
+
+### Iteracija nakon 47175826630 — stanje nakon punog runa
+
+- Puni [47395405640](https://github.com/mudzy992/fkgracanica/actions/runs/47395405640), `05ea9a6f`: **43 passed / 8 failed / 0 flaky / 0 skipped**, prije toga **37 / 10 / 4 / 0**. Svi aktuelni padovi imaju ID u `09-BACKLOG-E2E.md` i dokaz/hipotezu, bez pripisivanja nedokazanog uzroka aplikaciji.
+- Updater isključivo iz punog JSON-a: strict CI **2/70 = 2,9%**, staging **0/70 = 0%**, mock **18/70 = 25,7%**, ponderisano **47,70/70 = 68,1%**; 0 novih promocija. Historijski sažeci iznad nisu posljednji run.
+- Language locator race: [47394025319](https://github.com/mudzy992/fkgracanica/actions/runs/47394025319) **20/20** u pet ponavljanja bez retryja. Overflow desktop/mobile i komentator RBAC: `E2E-15-A/B/C`, pet uzastopnih prolaza nakon popravke nedostaje.
+- **F6 nije administrativno zatvoren**: `F-SEC-010` i dalje nema dovoljan dokaz o iskoristivosti/neiskoristivosti niti dostupnu patch verziju. Lokalni standalone test nije dobio HTTP non-101 odgovore za sve probe; nije ispravno zatvoriti nalaz. F7-2–4 ne započinjati prije ispunjenja tog uslova; F8 nije započet.

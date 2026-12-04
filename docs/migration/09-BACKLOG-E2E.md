@@ -86,3 +86,5 @@ Next 16.4.6 source `ws` 8.2.3; nema dostupnog novijeg 16.4 patcha. Lokalni stand
 | E2E-14-E | desktop moderator RBAC | denial tekst nije nađen; mogući app RBAC/redirect ili test/session race, treba trace. |
 | E2E-14-F | desktop writer RBAC | isto; ne pretpostavljati app bug bez tracea. |
 | E2E-14-G | desktop writer Tiptap | poslije reloada H2 skraćen (`štaj sa utakmice`); hipoteza unos prije spremnosti editora ili app state race; treba trace. |
+
+U najnovijem punom [47395405640](https://github.com/mudzy992/fkgracanica/actions/runs/47395405640), 8 padova su upravo `E2E-13-A`, `E2E-13-B`, `E2E-13-C`, `E2E-14-A`, `E2E-14-B`, `E2E-14-D`, `E2E-14-E`, `E2E-14-G`; ostali ranije pali testovi sada prolaze, ali nema dokaza koji razrješava njihove prethodne uzroke. Nema flaky u ovom pojedinačnom runu; `E2E-15-A/B/C` ne zatvarati bez pet uzastopnih prolaza nakon stvarne popravke.

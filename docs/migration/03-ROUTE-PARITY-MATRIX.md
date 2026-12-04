@@ -1,10 +1,10 @@
 # 03 — Matrica pariteta ruta (Vite → Next.js)
 
 **Datum:** 2026-11-29  
-**Status:** CI dokaz ažuriran iz punog Playwright JSON-a, GitHub Actions run 47175826630; staging je zaseban ručni nivo.
+**Status:** CI dokaz ažuriran iz punog Playwright JSON-a, GitHub Actions run 47395405640; staging je zaseban ručni nivo.
 **Sažetak:** 70 legacy Vite ruta; CI i staging su zasebni nivoi dokaza.
 
-> **Audit:** 13 load-only promocija democirano; dva mock-Monri toka imaju samo ograničeni CI dokaz. Detalji u `F6-ROUTE-EVIDENCE-AUDIT.md`. Nakon korisnički naložene democije 11 nerazriješenih admin redova, sažetak je ponovo izračunat updaterom iz punog JSON-a 47175826630. Nezavisni pregled je pokazao da neke od 70 stavki nisu zasebne Vite rute; procente ne tumačiti kao potvrđeni inventar svih stvarnih Vite URL-ova.
+> **Audit:** 13 load-only promocija democirano; dva mock-Monri toka imaju samo ograničeni CI dokaz. Detalji u `F6-ROUTE-EVIDENCE-AUDIT.md`. Nakon korisnički naložene democije 11 nerazriješenih admin redova, sažetak je ponovo izračunat updaterom iz punog JSON-a 47395405640. Nezavisni pregled je pokazao da neke od 70 stavki nisu zasebne Vite rute; procente ne tumačiti kao potvrđeni inventar svih stvarnih Vite URL-ova.
 
 ---
 
