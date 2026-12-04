@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { EditorContent, Node, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -27,6 +27,7 @@ import { Button } from '../../ui/button';
 import { getAuthHeader } from '../../../lib/api';
 import { getApiUrl, mediaUrl } from '../../../lib/media';
 import { sanitizeNewsHtml } from '../../../lib/news-rich-html';
+import { createNewsEditorSync } from '../../../lib/news-editor-sync';
 import { toSafeVideoEmbedUrl } from '../../../lib/video-embed.mjs';
 import type { Asset } from './NewsEditorFields';
 
@@ -85,6 +86,7 @@ export function TiptapNewsEditor({
   const [mediaSearch, setMediaSearch] = useState('');
   const [insertError, setInsertError] = useState('');
   const [sourceMode, setSourceMode] = useState(false);
+  const sync = useRef(createNewsEditorSync(sanitizeNewsHtml(value)));
 
   const assetsQuery = useQuery({
     queryKey: ['news-editor', 'body-assets', mediaSearch],
@@ -126,6 +128,7 @@ export function TiptapNewsEditor({
     content: sanitizeNewsHtml(value) || '<p></p>',
     onUpdate: ({ editor: instance }) => {
       const sanitized = sanitizeNewsHtml(instance.getHTML());
+      sync.current.emitted(sanitized);
       onChange(sanitized);
     },
     editorProps: {
@@ -141,6 +144,7 @@ export function TiptapNewsEditor({
   useEffect(() => {
     if (!editor || sourceMode) return;
     const sanitizedIncoming = sanitizeNewsHtml(value);
+    if (!sync.current.shouldApply(sanitizedIncoming)) return;
     const currentSanitized = sanitizeNewsHtml(editor.getHTML());
     if (sanitizedIncoming !== currentSanitized) {
       editor.commands.setContent(sanitizedIncoming || '<p></p>', { emitUpdate: false });
