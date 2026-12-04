@@ -94,3 +94,11 @@ test('F4-3: WriterDashboard hides publish/approve actions and TiptapNewsEditor u
   assert.match(tiptapSrc, /toSafeVideoEmbedUrl/);
   assert.match(tiptapSrc, /sanitizeNewsHtml/);
 });
+
+test('F6: exact reported H2 text survives news sanitizer and mobile extraction', () => {
+  const input = '<h2>Izvještaj sa utakmice</h2><p><strong>Pobjeda FK Gračanica</strong> u derbiju kola.</p>';
+  const clean = sanitizeNewsHtml(input);
+  assert.equal(clean, input);
+  assert.equal(sanitizeNewsHtml(clean), input);
+  assert.match(htmlToParagraphs(clean).join('\n'), /Izvještaj sa utakmice/);
+});

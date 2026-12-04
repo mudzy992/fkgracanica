@@ -32,6 +32,11 @@ test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
     await toolbar.getByRole('button', { name: 'Podebljano' }).click();
     await page.keyboard.type(' u derbiju kola.');
 
+    // Check the editor before save as well as after reload: this distinguishes
+    // lost input/editor state from backend persistence or sanitizer changes.
+    await expect(editorSurface.locator('h2')).toHaveText('Izvještaj sa utakmice');
+    await expect(editorSurface.locator('strong')).toContainText('Pobjeda FK Gračanica');
+
     // Save draft
     await page.getByRole('button', { name: 'Kreiraj nacrt' }).click();
 
