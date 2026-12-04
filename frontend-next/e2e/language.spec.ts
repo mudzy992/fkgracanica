@@ -66,7 +66,9 @@ test('language choice updates html lang, translates shell labels, and persists a
   await page.goto('/trofeji');
   await expect(page.getByRole('heading', { name: 'Trophies' })).toBeVisible();
   await page.goto('/ulaznice');
-  await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
+  // The asynchronously loaded sign-in prompt also contains “tickets”.
+  // Assert the exact page title, not an ambiguous substring heading.
+  await expect(page.getByRole('heading', { name: 'Tickets', exact: true, level: 1 })).toBeVisible();
   await page.goto('/pretraga');
   await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Search term' })).toBeVisible();
