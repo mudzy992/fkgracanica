@@ -88,6 +88,27 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
           .analyze();
 
+        if (route === '/vijesti' && theme === 'light') {
+          const measured = await page.evaluate(() => {
+            const parse = (color: string): number[] => (color.match(/[\d.]+/g) ?? []).map(Number);
+            const blend = (front: number[], back: number[]) => {
+              const alpha = front[3] ?? 1;
+              return front.slice(0, 3).map((value, i) => value * alpha + back[i] * (1 - alpha));
+            };
+            const luminance = (rgb: number[]) => rgb.map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+            return ['Sve', 'Klub'].map((label) => {
+              const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim() === label);
+              if (!button) return { label, missing: true };
+              const layers: number[][] = [];
+              for (let node: HTMLElement | null = button; node; node = node.parentElement) layers.push(parse(getComputedStyle(node).backgroundColor));
+              const background = layers.reverse().reduce((color, layer) => blend(layer, color), [255, 255, 255]);
+              const foreground = blend(parse(getComputedStyle(button).color), background);
+              const [hi, lo] = [luminance(background), luminance(foreground)].sort((a, b) => b - a);
+              return { label, foreground: foreground.map(Math.round), background: background.map(Math.round), ratio: Number(((hi + 0.05) / (lo + 0.05)).toFixed(2)) };
+            });
+          });
+          console.log(`E2E_NEWS_LIGHT_CONTRAST ${JSON.stringify(measured)}`);
+        }
         const severe = results.violations.filter(
           (v) => v.impact === 'critical' || v.impact === 'serious',
         );
