@@ -63,3 +63,9 @@ Iz prvog pokušaja [47153937756](https://github.com/mudzy992/fkgracanica/actions
 #### `E2E-SEC-01` — neispunjen upgrade/security dokaz (ponovna provjera)
 
 Next 16.4.6 source `ws` 8.2.3; nema dostupnog novijeg 16.4 patcha. Lokalni standalone test u `frontend-next/test/f6-standalone-websocket.integration.mjs` pada: zahtjevi završe zatvaranjem ili timeoutom, bez dokazanog HTTP non-101 odgovora; Node 24 image nije pokrenut lokalno. Hipoteza: Next upgrade handler za ne-HMR produkcijske putanje ne piše HTTP odgovor; utvrditi zašto i ispitati uz produkcijski proxy/Node 24, istovremeno instrumentirati sve potencijalne outbound upotrebe compiled ws. Ne poistovjećivati odsustvo inbound 101 s dokazom za outbound peer. Bez tog dokaza `F-SEC-010` ostaje otvoren i F6 security uslov nije ispunjen.
+
+#### Razloženi flaky ID-ovi iz punog runa 47175826630
+
+- `E2E-15-A` desktop 1280 i `E2E-15-B` mobile-projekt 1280: `/o-klubu` 1287/1280 pa retry PASS; hipoteza prolaznog layouta/fonta/hydrationa naspram stvarnog app overflowa. U traceu naći element i dokazati app ili test uzrok prije promjene; pet uzastopnih prolaza bez retryja.
+- `E2E-15-C` komentator RBAC: denial tekst nedostaje pa retry PASS; hipoteza auth/session/hydration ili permission/redirect race, ne potvrđeno. Prikupiti URL, response i trace; očuvati aserciju i nakon popravke 5 uzastopnih prolaza.
+- `E2E-15-D` mobile language: dokazani test race nepreciznog `Tickets` locatora, popravljen `exact: true, level: 1`; do dokaza pet ponavljanja bez retryja ostaje otvoren. Ciljani run ne promoviše matricu.
