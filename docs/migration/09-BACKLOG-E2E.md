@@ -69,3 +69,20 @@ Next 16.4.6 source `ws` 8.2.3; nema dostupnog novijeg 16.4 patcha. Lokalni stand
 - `E2E-15-A` desktop 1280 i `E2E-15-B` mobile-projekt 1280: `/o-klubu` 1287/1280 pa retry PASS; hipoteza prolaznog layouta/fonta/hydrationa naspram stvarnog app overflowa. U traceu naći element i dokazati app ili test uzrok prije promjene; pet uzastopnih prolaza bez retryja.
 - `E2E-15-C` komentator RBAC: denial tekst nedostaje pa retry PASS; hipoteza auth/session/hydration ili permission/redirect race, ne potvrđeno. Prikupiti URL, response i trace; očuvati aserciju i nakon popravke 5 uzastopnih prolaza.
 - `E2E-15-D` mobile language: dokazani test race nepreciznog `Tickets` locatora, popravljen `exact: true, level: 1`; do dokaza pet ponavljanja bez retryja ostaje otvoren. Ciljani run ne promoviše matricu.
+
+`E2E-15-D` **ZATVOREN** za popravljene neodređene locatore: [47394025319](https://github.com/mudzy992/fkgracanica/actions/runs/47394025319), pet uzastopnih ponavljanja bez retryja za svaki od dva language testa na desktop/mobile premium-on projektima; 20/20. `E2E-15-A/B/C` ostaju otvoreni.
+
+#### Svaki neuspjeh punog runa 47175826630
+
+| ID | Projekt/test | Status / hipoteza |
+|---|---|---|
+| E2E-13-A | desktop matrix contrast | 11 404 ciljeva × teme i WCAG nalazi; pogrešna mapiranja + kontrast/labels u postojećim ekranima, vidi klasifikaciju. |
+| E2E-13-B | desktop public axe | `/vijesti` light contrast; izmjeriti konkretne čvorove i kontrast. |
+| E2E-13-C | mobile public axe | isto; zaseban projekt. |
+| E2E-14-A | desktop authenticated axe | login `waitForURL` timeout; hipoteza auth/session race, treba trace. |
+| E2E-14-B | mobile authenticated axe | isti timeout; treba trace. |
+| E2E-14-C | mobile scanner/member overflow | login `waitForURL` timeout; overflow nije ispitan. |
+| E2E-14-D | desktop administrator role | login `waitForURL` timeout; hipoteza auth/session race. |
+| E2E-14-E | desktop moderator RBAC | denial tekst nije nađen; mogući app RBAC/redirect ili test/session race, treba trace. |
+| E2E-14-F | desktop writer RBAC | isto; ne pretpostavljati app bug bez tracea. |
+| E2E-14-G | desktop writer Tiptap | poslije reloada H2 skraćen (`štaj sa utakmice`); hipoteza unos prije spremnosti editora ili app state race; treba trace. |
