@@ -24,7 +24,16 @@ test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
     await editorSurface.click();
 
     await toolbar.getByRole('button', { name: 'Podnaslov H2' }).click();
+    // Trace only this isolated synthetic editor's input events and H2 text.
+    await editorSurface.evaluate((surface) => {
+      const events: { type: string; data: string | null; text: string }[] = [];
+      (surface as HTMLElement & { __e2eEvents?: typeof events }).__e2eEvents = events;
+      for (const type of ['beforeinput', 'input']) surface.addEventListener(type, (event) => {
+        events.push({ type, data: (event as InputEvent).data, text: surface.querySelector('h2')?.textContent ?? '' });
+      });
+    });
     await page.keyboard.type('Izvještaj sa utakmice');
+    console.log(`E2E_EDITOR_INPUT_TRACE ${JSON.stringify(await editorSurface.evaluate((surface) => (surface as HTMLElement & { __e2eEvents?: unknown }).__e2eEvents))}`);
     await page.keyboard.press('Enter');
 
     await toolbar.getByRole('button', { name: 'Podebljano' }).click();
