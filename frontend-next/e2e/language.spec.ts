@@ -26,7 +26,8 @@ test('language choice updates html lang, translates shell labels, and persists a
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'About the club' })).toBeVisible();
+  // Both main/mobile and footer navigation can contain this link after hydration.
+  await expect(page.getByRole('navigation', { name: 'Quick links' }).getByRole('link', { name: 'About the club', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('fk_lang'))).toBe('en');
   await expect.poll(() => page.evaluate(() => document.cookie.split('; ').find((cookie) => cookie.startsWith('fk_lang=')))).toBe('fk_lang=en');
 
