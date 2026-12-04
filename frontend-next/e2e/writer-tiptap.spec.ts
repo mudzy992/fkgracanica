@@ -24,6 +24,9 @@ test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
     await editorSurface.click();
 
     await toolbar.getByRole('button', { name: 'Podnaslov H2' }).click();
+    // Tiptap restores editor focus asynchronously after a toolbar command.
+    // Do not send the next key to the still-focused toolbar button.
+    await expect(editorSurface).toBeFocused();
     // Trace only this isolated synthetic editor's input events and H2 text.
     await editorSurface.evaluate((surface) => {
       const events: { type: string; data: string | null; text: string }[] = [];
@@ -36,6 +39,7 @@ test.describe('Writer Tiptap WYSIWYG round-trip & HTML sanitization', () => {
     await page.keyboard.press('Enter');
 
     await toolbar.getByRole('button', { name: 'Podebljano' }).click();
+    await expect(editorSurface).toBeFocused();
     await page.keyboard.type('Pobjeda FK Gračanica');
     await toolbar.getByRole('button', { name: 'Podebljano' }).click();
     await page.keyboard.type(' u derbiju kola.');
