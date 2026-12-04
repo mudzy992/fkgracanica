@@ -54,3 +54,11 @@
 - **Zahtjev:** E2E konfigurisati i pokretati na GitHub Actions u izolovanom okruženju, uz izvještaj i traceove potrebne za F6-0.
 - **Sukob ograničenja:** raniji zahtjev izričito traži prazan diff za `.github/`. Postojeći `.github/workflows/ci.yml` ima Next browser smoke u mock jobu, ali ne zaseban Next full-stack job sa seedovanom E2E bazom i uploadom Playwright JSON/HTML izvještaja. Pretvaranje postojećeg mock joba u full-stack prikrivenim izmjenama npm skripti nije preporučljivo jer mijenja njegovu svrhu i ne rješava pouzdano prikupljanje svih artefakata.
 - **Odluka korisnika:** odobren je uski izuzetak za novi `.github/workflows/next-e2e.yml` na aktivnoj grani. `backend/`, `mobile/` i `frontend/` ostaju netaknuti. Workflow koristi kratkotrajni GitHub-hosted runner, izolovane testne servise i sintetičke podatke te upload izvještaja i logova i pri padu. Rezultate tek treba provjeriti nakon stvarnog pokretanja.
+
+### `RISK-02` — Next compiled ws: prihvaćen rizik uz uslovnu mitigaciju
+
+**Odluka vlasnika:** PRIHVAĆEN RIZIK, ne tvrdnja da je ranjivost zakrpljena ili neiskoristiva. Izvor Next 16.4.6 deklarira ws 8.2.3; četiri relevantna advisora i njihove uslove vidi `F-SEC-010`. Nema novijeg 16.4 patcha. Socket.IO klijent se učitava u browseru, ali Next samostalno sadrži fallback; Node 24 ima globalni WebSocket. Bounded test nije vidio 101, ali zatvaranje/timeout nisu HTTP odgovor niti dokaz svih ulaznih i izlaznih puteva.
+
+**Obavezno prije staging/produkcijskog izlaganja:** Next bez host portova, samo privatna Docker mreža; edge upgrade propušta isključivo `/socket.io` i `/realtime` prema backendu, nikad prema Nextu; ograničiti veličinu i broj HTTP zaglavlja i dodatno rate/concurrency na edge-u. Ove kontrole ne sprečavaju napad od zlonamjernog izlaznog ws peer-a niti potvrđuju sigurnost backend Socket.IO; pratiti memoriju/restart i staging zahtjeve. F7 konfiguracija i staging checklist moraju implementirati i provjeriti kontrolu; do tada je ona **planirana, ne primijenjena**.
+
+**Revizija:** pri svakom ažuriranju Next-a provjeriti stvarnu verziju/upstream compiled ws i advisoryje; ili nakon staging dokaza edge pravila, ne-101 na ostalim putanjama i runtime ponašanja, te ranije pri novom incidentu/advisoryju. U `next.config.mjs` nema rewrites za socket rute; uzrok visenja probe nije dokazan i nije uklanjan nepostojeći rewrite.
