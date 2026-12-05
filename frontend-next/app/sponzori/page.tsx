@@ -1,11 +1,12 @@
+import { publicList } from '@/lib/public-data';
 import Image from 'next/image';
 import { staticPublicMetadata } from '@/lib/public-metadata';
-import { getApiUrl, mediaUrl } from '../../lib/media';
+import { mediaUrl } from '../../lib/media';
 import { groupSponsorsByTier, SPONSOR_TIER_META } from '../../lib/sponsor-tiers';
 import { PublicText } from '../../components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — Sponzori', en: 'FK Gračanica — Sponsors' },
@@ -22,17 +23,7 @@ type Sponsor = {
 };
 
 async function getSponsors(): Promise<Sponsor[]> {
-  try {
-    const res = await fetch(`${getApiUrl()}/sponsors`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (Array.isArray(data)) return data;
-    if (data && typeof data === 'object' && 'data' in data && Array.isArray((data as { data: unknown }).data))
-      return (data as { data: Sponsor[] }).data;
-    return [];
-  } catch {
-    return [];
-  }
+  return publicList<Sponsor>('/sponsors', '/sponsors');
 }
 
 export default async function SponzoriPage() {

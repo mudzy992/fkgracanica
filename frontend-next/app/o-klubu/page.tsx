@@ -1,9 +1,9 @@
+import { publicList } from '@/lib/public-data';
 import { staticPublicMetadata } from '@/lib/public-metadata';
-import { getApiUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — O klubu', en: 'FK Gračanica — About the Club' },
@@ -14,14 +14,7 @@ export const metadata = staticPublicMetadata(
 type TimelineEvent = { id: string; year: number; title: string; description?: string | null; imagePath?: string | null };
 
 async function getTimeline(): Promise<TimelineEvent[]> {
-  try {
-    const res = await fetch(`${getApiUrl()}/club-timeline`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const d = await res.json();
-    if (Array.isArray(d)) return d;
-    if (d && typeof d === 'object' && 'data' in d && Array.isArray((d as { data: unknown }).data)) return (d as { data: TimelineEvent[] }).data;
-    return [];
-  } catch { return []; }
+  return publicList<TimelineEvent>('/club-timeline', '/club-timeline');
 }
 
 export default async function OKlubuPage() {

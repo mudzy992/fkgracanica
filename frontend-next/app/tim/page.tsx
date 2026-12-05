@@ -1,10 +1,11 @@
+import { publicData } from '@/lib/public-data';
 import Image from 'next/image';
 import { staticPublicMetadata } from '@/lib/public-metadata';
-import { getApiUrl, mediaUrl } from '../../lib/media';
+import { mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
 import { localizeCmsValue } from '../../lib/cms-localization';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — Prvi tim', en: 'FK Gračanica — First Team' },
@@ -15,20 +16,13 @@ export const metadata = staticPublicMetadata(
 type SquadSlot = { player?: { id: string; firstName: string; lastName: string; number?: number | null; photoPath?: string | null } | null; isBench?: boolean };
 
 async function getOwnClub(): Promise<{ id: string; name: string; stadium?: string | null } | null> {
-  try {
-    const res = await fetch(`${getApiUrl()}/clubs/own`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    return localizeCmsValue(await res.json(), 'bs') as { id: string; name: string; stadium?: string | null };
-  } catch { return null; }
+  const value = await publicData('/clubs/own', '/clubs/own', (v): v is { id: string; name: string; stadium?: string | null } | null => v === null || (!!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'name' in v && typeof v.name === 'string'));
+  return localizeCmsValue(value, 'bs') as typeof value;
 }
 
-async function getSquad(clubId: string): Promise<{ slots: SquadSlot[] } | null> {
-  if (!clubId) return null;
-  try {
-    const res = await fetch(`${getApiUrl()}/clubs/${clubId}/squad`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    return localizeCmsValue(await res.json(), 'bs') as { slots: SquadSlot[] };
-  } catch { return null; }
+async function getSquad(clubId: string): Promise<{ slots: SquadSlot[] }> {
+  const value = await publicData(`/clubs/${encodeURIComponent(clubId)}/squad`, '/clubs/:id/squad', (v): v is { slots: SquadSlot[] } => !!v && typeof v === 'object' && 'slots' in v && Array.isArray(v.slots));
+  return localizeCmsValue(value, 'bs') as typeof value;
 }
 
 export default async function TimPage() {

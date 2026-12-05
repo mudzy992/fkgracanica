@@ -1,10 +1,10 @@
+import { publicList } from '@/lib/public-data';
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
-import { getApiUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
 import { localizeCmsValue } from '../../lib/cms-localization';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — Liga', en: 'FK Gračanica — League' },
@@ -16,26 +16,11 @@ type StandingRow = { clubId: string; clubName: string; points: number; played: n
 type Season = { id: string; name: string };
 
 async function getSeasons(): Promise<Season[]> {
-  try {
-    const res = await fetch(`${getApiUrl()}/seasons`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const d = await res.json();
-    if (Array.isArray(d)) return d;
-    if (d && typeof d === 'object' && 'data' in d && Array.isArray((d as { data: unknown }).data)) return (d as { data: Season[] }).data;
-    return [];
-  } catch { return []; }
+  return publicList<Season>('/seasons', '/seasons');
 }
 
 async function getStandings(seasonId: string): Promise<StandingRow[]> {
-  if (!seasonId) return [];
-  try {
-    const res = await fetch(`${getApiUrl()}/standings?seasonId=${seasonId}`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const d = await res.json();
-    if (Array.isArray(d)) return d;
-    if (d && typeof d === 'object' && 'data' in d && Array.isArray((d as { data: unknown }).data)) return (d as { data: StandingRow[] }).data;
-    return [];
-  } catch { return []; }
+  return publicList<StandingRow>(`/standings?seasonId=${encodeURIComponent(seasonId)}`, '/standings');
 }
 
 export default async function LigaPage() {

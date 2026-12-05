@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+function load(fetch, errors) {
+  const source = readFileSync(new URL('../lib/public-data.ts', import.meta.url), 'utf8');
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+  const exports = {};
+  vm.runInNewContext(js, { exports, require: () => ({ getApiUrl: () => 'http://example.invalid/api/v1' }), fetch, console: { error: (message) => errors.push(message) } });
+  return exports;
+}
+
+test('public fetch logs one safe line and throws on network, HTTP and invalid payload', async () => {
+  for (const [fetcher, expected] of [
+    [async () => { throw new Error('secret query and token'); }, 'network-error'],
+    [async () => ({ ok: false, status: 503 }), '503'],
+    [async () => ({ ok: true, json: async () => { throw new Error('secret'); } }), 'invalid-json'],
+    [async () => ({ ok: true, json: async () => ({ secret: 'token' }) }), 'invalid-shape'],
+  ]) {
+    const errors = [];
+    const api = load(fetcher, errors);
+    await assert.rejects(api.publicList('/seasons?token=secret', '/seasons'));
+    assert.deepEqual(errors, [`[public-data] endpoint=/seasons status=${expected}`]);
+  }
+});
+
+test('a valid empty array is distinct from a failed upstream response', async () => {
+  const errors = [];
+  const api = load(async () => ({ ok: true, json: async () => [] }), errors);
+  const list = await api.publicList('/seasons', '/seasons');
+  assert.equal(list.length, 0);
+  assert.deepEqual(errors, []);
+});

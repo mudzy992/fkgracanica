@@ -1,10 +1,11 @@
+import { publicList } from '@/lib/public-data';
 import Image from 'next/image';
 import { staticPublicMetadata } from '@/lib/public-metadata';
-import { getApiUrl, mediaUrl } from '../../../lib/media';
+import { mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — Kuća slavnih', en: 'FK Gračanica — Hall of Fame' },
@@ -15,14 +16,7 @@ export const metadata = staticPublicMetadata(
 type HofEntry = { id: string; name: string; years?: string | null; bio?: string | null; photoPath?: string | null; imagePath?: string | null };
 
 async function getHof(): Promise<HofEntry[]> {
-  try {
-    const res = await fetch(`${getApiUrl()}/hall-of-fame`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const d = await res.json();
-    if (Array.isArray(d)) return d;
-    if (d && typeof d === 'object' && 'data' in d && Array.isArray((d as { data: unknown }).data)) return (d as { data: HofEntry[] }).data;
-    return [];
-  } catch { return []; }
+  return publicList<HofEntry>('/hall-of-fame', '/hall-of-fame');
 }
 
 export default async function KucaSlavnihPage() {

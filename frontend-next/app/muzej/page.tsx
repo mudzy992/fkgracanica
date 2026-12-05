@@ -1,10 +1,11 @@
+import { publicList } from '@/lib/public-data';
 import Image from 'next/image';
 import { staticPublicMetadata } from '@/lib/public-metadata';
-import { getApiUrl, mediaUrl } from '../../lib/media';
+import { mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — Muzej', en: 'FK Gračanica — Museum' },
@@ -15,14 +16,7 @@ export const metadata = staticPublicMetadata(
 type MuseumItem = { id: string; title: string; description?: string | null; year?: number | null; imagePath?: string | null; category?: string };
 
 async function getMuseum(): Promise<MuseumItem[]> {
-  try {
-    const res = await fetch(`${getApiUrl()}/museum`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const d = await res.json();
-    if (Array.isArray(d)) return d;
-    if (d && typeof d === 'object' && 'data' in d && Array.isArray((d as { data: unknown }).data)) return (d as { data: MuseumItem[] }).data;
-    return [];
-  } catch { return []; }
+  return publicList<MuseumItem>('/museum', '/museum');
 }
 
 export default async function MuzejPage() {

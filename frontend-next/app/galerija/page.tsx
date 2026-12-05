@@ -1,10 +1,11 @@
+import { publicList } from '@/lib/public-data';
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
-import { getApiUrl, mediaUrl } from '../../lib/media';
+import { mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — Galerija', en: 'FK Gračanica — Gallery' },
@@ -20,19 +21,7 @@ type GalleryItem = {
 };
 
 async function getGalleries(): Promise<GalleryItem[]> {
-  try {
-    const res = await fetch(`${getApiUrl()}/gallery?status=PUBLISHED`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (Array.isArray(data)) return data;
-    if (data && typeof data === 'object' && 'data' in data && Array.isArray((data as { data: unknown }).data))
-      return (data as { data: GalleryItem[] }).data;
-    return [];
-  } catch {
-    return [];
-  }
+  return publicList<GalleryItem>('/gallery?status=PUBLISHED', '/gallery');
 }
 
 export default async function GalerijaPage() {
