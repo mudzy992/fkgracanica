@@ -11,23 +11,23 @@
 1. Staging je prošao, s identifikovanim runom i dokazima za sve obavezne provjere.
 2. Produkcijski cutover je izveden i radi stabilno najmanje **14 uzastopnih dana bez rollbacka**.
 3. Postojeća mobilna aplikacija je nakon cutovera potvrđena protiv produkcije (prijava/refresh, uploadi, realtime, plaćanja i QR tokovi).
-4. Tag `vite-final` i tačna produkcijska Vite Docker slika (identificirana digestom) su sačuvani u dostupnom registru **najmanje 90 dana** i operator je provjerio povrat.
+4. Tagovi `vite-final` i `vite-prod-2026-12` i tačna produkcijska Vite Docker slika (identificirana digestom) su sačuvani u dostupnom registru **najmanje 90 dana** i operator je provjerio povrat.
 
-Ovo su uslovi za **stvarno uklanjanje**, a ne dokaz da su već ispunjeni. Uz njih važe i go/no-go uslovi ispod te izričita komanda vlasnika. Nema brisanja niti produkcijskog deploya u koraku A.
+Ovo su uslovi za **stvarno uklanjanje**, a ne dokaz da su već ispunjeni. Uz njih važe i go/no-go uslovi ispod te izričita komanda vlasnika. Merge grane za uklanjanje u `main` znači **cutover** zbog Coolify auto-deploya i smije se obaviti samo nakon komande **GO CUTOVER**, uz obavezne staging dokaze. Produkcijski deploy se ne izvršava u koraku A.
 
 ### Povrat Vitea iz taga (operator, samo po nalogu i poslije staging probe)
 
-Tag `vite-final` lokalno pokazuje na `0f799ff22aedd25f055cd94475fbcc2dc10052ae`; fajl `frontend/Dockerfile` na tom commitu postoji. Tag **nije objavljen na udaljeni repozitorij** u ovoj sesiji; operator mora prvo osigurati i potvrditi njegovu trajnu dostupnost. Lokalan tag nije dokaz zadržavanja u registru. Docker/CI build tog Dockerfilea ovdje nije potvrđen; rollback nije verificiran dok staging proba i registrovani image digest ne uspiju. Preporučeni brzi povrat je prethodno sačuvana identična Vite slika, a ne čekanje kompilacije.
+Tag `vite-final` (`0f799ff22aedd25f055cd94475fbcc2dc10052ae`) je posljednji commit s Vite i Next kodom; nije potvrđeni produkcijski commit. `vite-prod-2026-12` (`f187686ef901f33680b413dad989d334042ec083`) označava kod koji stvarno radi u produkciji i koristi se za rollback. Oba taga potvrđena su na originu 2026-12-05; to nije dokaz 90-dnevnog zadržavanja niti dostupnosti produkcijske slike. Docker build i rollback nisu potvrđeni dok staging proba i registrovani image digest ne uspiju. Preporučeni brzi povrat je prethodno sačuvana identična produkcijska Vite slika, a ne čekanje kompilacije.
 
 Primjer tačnih komandi za operatora na odobrenom Docker hostu; `ROLLBACK_DIR` mora biti **nov, nepostojeći direktorij**, a `COMPOSE_PROJECT` tačan postojeći produkcijski Compose naziv. Učitajte odobreni produkcijski env/secret store iz Coolifyja bez ispisa tajni; posebno su potrebni postojeći build `VITE_API_URL`, `VITE_REALTIME_URL`, `VITE_SOCKET_IO_PATH` i Compose varijable. Izvršiti tek uz prethodno testiranu infrastrukturu i pisani GO za rollback:
 
 ```sh
 : "${ROLLBACK_DIR:?Postavite novi put za rollback worktree}"
 : "${COMPOSE_PROJECT:?Postavite postojeci Compose project}"
-git cat-file -e 'vite-final^{commit}'       # ako nedostaje, preuzeti ocuvani tag od operatora
-git worktree add --detach "$ROLLBACK_DIR" vite-final
-git -C "$ROLLBACK_DIR" checkout --detach vite-final
-git -C "$ROLLBACK_DIR" rev-parse HEAD       # mora biti 0f799ff22aedd25f055cd94475fbcc2dc10052ae
+git cat-file -e 'vite-prod-2026-12^{commit}'       # ako nedostaje, preuzeti ocuvani tag od operatora
+git worktree add --detach "$ROLLBACK_DIR" vite-prod-2026-12
+git -C "$ROLLBACK_DIR" checkout --detach vite-prod-2026-12
+git -C "$ROLLBACK_DIR" rev-parse HEAD       # mora biti f187686ef901f33680b413dad989d334042ec083
 docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" config --quiet
 docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" build frontend
 docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" up -d --no-deps --no-build frontend
