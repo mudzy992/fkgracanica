@@ -7,7 +7,7 @@
     "dev": "next dev --turbo",
     "build": "next build --turbo",
     "start": "next start",
-    "lint": "eslint --config eslint.config.mjs app components lib proxy.ts test e2e playwright.config.ts",
+    "lint": "eslint --config ../frontend/eslint.config.mjs app components lib proxy.ts test e2e playwright.config.ts",
     "typecheck": "tsc --noEmit",
     "test:role-home": "node --experimental-strip-types --test test/role-home.test.mjs",
     "test:public-language": "node --experimental-strip-types --test test/public-language.test.mjs",
@@ -76,11 +76,6 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
-    "typescript": "~6.0.2",
-    "@eslint/js": "9.39.5",
-    "eslint": "9.39.5",
-    "eslint-plugin-jsx-a11y": "6.10.2",
-    "globals": "17.7.0",
-    "typescript-eslint": "8.64.0"
+    "typescript": "~6.0.2"
   }
 }
