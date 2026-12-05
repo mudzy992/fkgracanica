@@ -27,6 +27,11 @@ jobs:
       # generate/validate se NE spajaju na bazu — dummy vrijednost je sigurna.
       DATABASE_URL: postgresql://ci_placeholder:ci_placeholder@localhost:5432/ci_placeholder
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
       - name: npm ci (root lock — F-015 popravljen u CI-01)
         run: npx npm@11 ci --legacy-peer-deps --no-audit --no-fund
       - name: F5-1 API & Socket.IO contract protection (frozen mobile baseline)
