@@ -304,3 +304,7 @@ Nije potvrđena nova aplikacijska greška s dovoljno preciznim uzrokom za RED �
 ## Dodatni puni run 47561381934 — NOV
 
 `E2E-INGRESS-01`: komentatorski realtime test pao oba pokušaja nakon promjene E2E prefiksa. JSON diagnostika oba puta: spectator `statuses:[101]`, `namespace:true`, `matchJoin:true`; commentator `statuses:[]`, `namespace:false`. Login je 200; retry trace uključuje `/admin/live`, `/admin`, `/prijava`. Nije dokazano da je uzrok proxy ili app; ispitati prije GO. Drugi padovi: axe (`E2E-13-A` / `E2E-AXE-01`), authenticated axe login i Administrator (retry login 429; `E2E-AUTH-01`), flaky overflow (`E2E-15-A`). Ovo ne zamjenjuje trijažu izvornog runa iznad.
+
+### E2E-INGRESS-01 — izolovani RED → GREEN
+
+Potvrđen tvrdo upisani `/socket.io` u `LiveMatchDesk`: pri `/backend/socket.io` RED jedinični test dobio `/socket.io` umjesto očekivanog prefiksa. Korištenjem `browserRealtimeConfig()` test prolazi; [ciljani run 47571862517](https://github.com/mudzy992/fkgracanica/actions/runs/47571862517) i [puni run 47572339815](https://github.com/mudzy992/fkgracanica/actions/runs/47572339815) potvrđuju oba klijenta, 101, `/realtime`, join i komentar bez reloada. Ovo ne potvrđuje Coolify/staging.
