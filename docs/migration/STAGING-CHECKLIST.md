@@ -9,6 +9,12 @@ Next-only Compose je `docker-compose.yml` (servisi `frontend` i `next-gateway`);
 
 ## 1. Infrastruktura, Proxy, CSP i HTTPS (`F0`–`F1`, `F4-5`)
 
+- [ ] **Coolify domena i port:** zabilježiti stvarni TLS edge, DNS/certifikat i konfiguraciju domene: promet ide na `next-gateway:8080` kroz ograničenu `NEXT_EDGE_NETWORK` uz PROXY protocol, ne direktno na Next. Provjeriti da nema host portova, da nepouzdani članovi mreže ne mogu pristupiti gatewayu ni Nextu i da se bez PROXY zaglavlja ne prihvata promet. Ako Coolify edge ne podržava zahtjev, NO-GO.
+- [ ] **Postojeći uploadi nakon deploya:** bez brisanja ili izmjena volumena otvoriti više ranije postojećih original/thumb/medium slika preko javnih URL-ova; provjeriti HTTP status, sadržaj i isti mount `/mnt/shared-app-files/fkgracanica:/app/uploads` na backendu i workeru. Zabilježiti URL-ove bez osjetljivih podataka i rezultat.
+- [ ] **Rollback proba s mjerenjem:** u izolovanom stagingu pripremiti očuvanu produkcijsku Vite sliku/tag `vite-prod-2026-12`; izmjeriti vrijeme od odluke do povratka sa validiranim edge upstreamom i web/API/upload/socket/mobile smoke testom. Zabilježiti vremena početka/kraja, digest, operatora i rezultate; cilj <5 min, bez brisanja volumena. Ne izvršavati na produkciji u ovoj fazi.
+- [ ] **Postojeći mobile build iza gatewaya:** na stvarnom uređaju bez reinstalacije/builda potvrditi login/refresh, vijesti, postojeće slike, realtime, članstvo i ulaznice preko istog staging backenda/gatewaya; potom posebna produkcijska potvrda nakon odobrenog cutovera.
+
+
 - [ ] **Reverse proxy IP / `X-Forwarded-For` (`F-SEC-001`, `F1-2`):** Poslati zahtjev iza pravog Traefik/Coolify/Nginx proxyja na `/api/auth/login` i `/api/backend/*` sa lažiranim `X-Forwarded-For: 1.2.3.4`; potvrditi u NestJS logovima da `req.ip` dobija stvarnu klijentsku IP adresu, a ne IP proxyja/Next kontejnera ni lažirani `1.2.3.4`, te da `ThrottlerGuard` (`100 req/60s`) izoluje različite korisnike.
 - [ ] **Real-browser CSP provjera (`F-SEC-012`, `RISK-01`, `Q2`):** Otvoriti staging u Chrome i Firefox DevTools Console/Network i potvrditi **0 CSP grešaka** za:
   - Light/Dark pre-hydration inline skriptu (`#fk-theme-init`) + reload u Light temi bez flash-a tamne teme (`Q2`),
