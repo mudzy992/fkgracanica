@@ -62,3 +62,13 @@
 **Obavezno prije staging/produkcijskog izlaganja:** Next bez host portova, samo privatna Docker mreža; edge upgrade propušta isključivo `/socket.io` i `/realtime` prema backendu, nikad prema Nextu; ograničiti veličinu i broj HTTP zaglavlja i dodatno rate/concurrency na edge-u. Ove kontrole ne sprečavaju napad od zlonamjernog izlaznog ws peer-a niti potvrđuju sigurnost backend Socket.IO; pratiti memoriju/restart i staging zahtjeve. F7 konfiguracija i staging checklist moraju implementirati i provjeriti kontrolu; do tada je ona **planirana, ne primijenjena**.
 
 **Revizija:** pri svakom ažuriranju Next-a provjeriti stvarnu verziju/upstream compiled ws i advisoryje; ili nakon staging dokaza edge pravila, ne-101 na ostalim putanjama i runtime ponašanja, te ranije pri novom incidentu/advisoryju. U `next.config.mjs` nema rewrites za socket rute; uzrok visenja probe nije dokazan i nije uklanjan nepostojeći rewrite.
+
+### ADR-09 — web sesije pri cutoveru
+
+**Odluka vlasnika:** planirati obaveznu ponovnu prijavu svih web korisnika pri prelasku na Next; nema automatskog prenosa Vite web sesije. Vite drži access/refresh tokene u browser `localStorage` (`frontend/src/lib/api.ts`), dok Next BFF pri prijavi postavlja `httpOnly`, `Secure` u produkciji, `SameSite=Lax` kolačiće (`frontend-next/lib/auth-cookies.ts`). Ne kopirati stare tokene preko JavaScripta niti logovati sesije. Sama promjena formata ne opoziva već izdate backend tokene; eventualno opozivanje je zasebna operativna/security odluka. Potvrditi put prijave, logout, refresh i eventualne povratke iz Monri plaćanja na stagingu prije produkcije. Mobilni klijent i njegovo spremanje sesije nisu mijenjani; očekuje se da nije pogođen, ali je obavezna post-cutover produkcijska mobile smoke potvrda.
+
+**Predložena obavijest korisnicima:**
+
+> Unaprijedili smo web stranicu FK Gračanica. Zbog sigurnijeg načina prijave, molimo da se ponovo prijavite na web stranici. Vaš račun i podaci ostaju nepromijenjeni. Mobilna aplikacija nastavlja raditi kao i dosad. Ako imate poteškoća s prijavom ili uplatom, kontaktirajte klub.
+
+Objaviti prije cutovera i na stranici prijave u dogovorenom komunikacijskom kanalu; ne obećavati bezuslovni rad mobilne aplikacije prije produkcijskog smoke testa.
