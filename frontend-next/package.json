@@ -7,7 +7,7 @@
     "dev": "next dev --turbo",
     "build": "next build --turbo",
     "start": "next start",
-    "lint": "eslint --config ../frontend/eslint.config.mjs app components lib proxy.ts test e2e playwright.config.ts",
+    "lint": "eslint --config eslint.config.mjs app components lib proxy.ts test e2e playwright.config.ts",
     "typecheck": "tsc --noEmit",
     "test:role-home": "node --experimental-strip-types --test test/role-home.test.mjs",
     "test:public-language": "node --experimental-strip-types --test test/public-language.test.mjs",
@@ -48,7 +48,8 @@
     "test:f4-rbac": "node test/f4-rbac-shell.integration.mjs",
     "test:f4-2": "node test/f4-2-moderator.integration.mjs",
     "test:f4-6": "node test/f4-6-member-idor.integration.mjs",
-    "test:auth-proxy": "node test/auth-proxy.integration.mjs"
+    "test:auth-proxy": "node test/auth-proxy.integration.mjs",
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.2",
@@ -76,6 +77,11 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "globals": "^17.14.0",
+    "typescript-eslint": "^8.72.2"
   }
 }

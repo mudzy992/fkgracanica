@@ -3,7 +3,6 @@
   "private": true,
   "workspaces": [
     "backend",
-    "frontend",
     "mobile",
     "frontend-next"
   ],
@@ -52,7 +51,6 @@
     "handlebars": "4.7.10",
     "proxy-addr": "2.0.8",
     "shell-quote": "1.12.0",
-    "vite": "8.4.0",
     "browserslist": "^4.29.6",
     "axios": "1.21.1",
     "compression": "1.8.2",
@@ -66,18 +64,19 @@
     "check:api-contracts": "node scripts/contracts/extract-backend-routes.mjs --check && node scripts/contracts/check-next-socket-events.mjs",
     "update:api-contracts": "node scripts/contracts/extract-backend-routes.mjs --update",
     "dev:backend": "npm run start:dev -w backend",
-    "dev:frontend": "npm run dev -w frontend",
+    "dev:frontend": "npm run dev -w frontend-next",
     "dev:mobile": "npm run start -w mobile",
-    "build": "npm run build -w backend && npm run build -w frontend",
+    "build": "npm run build -w frontend-next",
     "db:migrate": "npm run prisma:migrate -w backend",
     "db:seed": "npm run prisma:seed -w backend",
     "db:seed:rbac": "npm run prisma:seed:rbac -w backend",
     "db:generate": "npm run prisma:generate -w backend",
     "dev:frontend-next": "npm run dev -w frontend-next",
-    "build:frontend-next": "npm run build -w frontend-next"
-  },
-  "devDependencies": {
-    "vite": "8.4.0"
+    "build:frontend-next": "npm run build -w frontend-next",
+    "dev": "npm run dev -w frontend-next",
+    "lint": "npm run lint -w frontend-next",
+    "typecheck": "npm run typecheck -w frontend-next",
+    "test": "npm run test -w frontend-next"
   },
   "allowScripts": {
     "@prisma/engines@7.8.0": true,
