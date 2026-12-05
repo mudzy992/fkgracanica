@@ -112,3 +112,12 @@ U najnovijem punom [47395405640](https://github.com/mudzy992/fkgracanica/actions
 QR loading ARIA i contrast nisu proglašeni popravljenim; `APP-BUG-SUSPECT` za Tiptap ostaje otvoren. `F-SEC-001` staging i `RISK-02` mrežne kontrole su GO uslovi, ne odrađeni staging.
 
 - **E2E-20 i E2E-19 — A4 napredak:** QR status semantika i zajednički disabled button token popravljeni uz lokalni RED→GREEN; ciljani [47531071982](https://github.com/mudzy992/fkgracanica/actions/runs/47531071982) 12/12 bez flaky (authenticated axe desktop/mobile). Staging test loading state i provjera relevantnog dugmeta ostaju otvoreni; run nije dokaz da je axe baš uhvatio QR placeholder niti definitivan dokaz uzroka starog 3,34:1.
+
+## CI rupe nakon uklanjanja Vite koda
+
+- **CI-GAP-01:** izraditi i verificirati Next-ekvivalent istorijskog audit coverage inventara bez prepisivanja istorijske matrice.
+- **CI-GAP-02:** odvojeno portovati i dokazati Next file-size, console, secrets, layer, docs-link, token/component i bundle-budget/React provjere; ne smatrati ESLint istovjetnom zamjenom.
+- **CI-GAP-03:** definisati mjerljiv Next unit coverage instrument i opravdan prag, te odlučiti o ekvivalentu Vite dead-guards ratcheta. Nijedan prag nije trenutno dokazan.
+- **CI-GAP-04:** istražiti informativni Next production `npm audit` (lokalno 3 high: `engine.io-client`, `socket.io-client`, `ws`), procijeniti stvarnu izloženost i kompatibilno rješenje bez izmjene zamrznutog lockfilea/API-ja u ovoj fazi.
+
+Detaljna mapa uklonjenih provjera i inventar operativnih/legacy skripti: [CI-GAP-AND-SCRIPT-INVENTORY.md](CI-GAP-AND-SCRIPT-INVENTORY.md).
