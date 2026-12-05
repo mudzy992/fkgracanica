@@ -31,6 +31,12 @@ if (reportArg) {
     }
   }
 } else {
+  // Only fixed public-data diagnostic labels and status values, never raw logs.
+  const composeLog = 'e2e-artifacts/compose.log';
+  if (fs.existsSync(composeLog)) {
+    const matches = fs.readFileSync(composeLog, 'utf8').match(/\[public-data\] endpoint=\/[A-Za-z0-9:/_-]+ status=(?:[0-9]{3}|network-error|invalid-json|invalid-shape)/g) ?? [];
+    notice('E2E-public-data', [...new Set(matches)].slice(0, 60).join('\n') || 'No public-data failure lines');
+  }
   for (const [file, label] of [
     ['e2e-artifacts/setup.log', 'E2E-setup'],
     ['e2e-artifacts/playwright.log', 'E2E-playwright'],

@@ -18,7 +18,7 @@ async function getClub(slug: string): Promise<Club | null> {
   const isClub = (v: unknown): v is Club => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'slug' in v && typeof v.slug === 'string' && 'name' in v && typeof v.name === 'string';
   const payload = await publicOptionalData(`/clubs/public/${encodeURIComponent(slug)}`, '/clubs/public/:slug', (v): v is { club: Club } => !!v && typeof v === 'object' && 'club' in v && isClub(v.club));
   if (payload) return localizeCmsValue(payload.club, language) as Club;
-  const club = await publicOptionalData(`/clubs/${encodeURIComponent(slug)}`, '/clubs/:id', isClub);
+  const club = await publicOptionalData(`/clubs/${encodeURIComponent(slug)}`, '/clubs/:id', (v): v is Club | null => v === null || isClub(v));
   return club ? localizeCmsValue(club, language) as Club : null;
 }
 
