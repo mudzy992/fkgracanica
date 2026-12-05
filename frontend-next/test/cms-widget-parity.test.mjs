@@ -3,13 +3,9 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { mediaUrl } from '../lib/media-url.ts';
 
-const legacySchemas = await readFile(new URL('../../frontend/src/cms/widgets/schemas.ts', import.meta.url), 'utf8');
+const inventory = JSON.parse(await readFile(new URL('./fixtures/vite-final-inventory.json', import.meta.url), 'utf8'));
+const legacyTypes = inventory.widgetTypes;
 const nextRenderer = await readFile(new URL('../components/public/CmsPageSections.tsx', import.meta.url), 'utf8');
-
-const schemaBlock = legacySchemas.match(/export const widgetSchemas = \{([\s\S]*?)\n\} as const/);
-assert.ok(schemaBlock, 'legacy widget registry schema must remain discoverable');
-const legacyTypes = [...schemaBlock[1].matchAll(/^\s*(?:'([^']+)'|([\w-]+)):\s*z\.object\(/gm)]
-  .map((match) => match[1] ?? match[2]);
 
 test('every legacy CMS widget type (all 17) has an explicit Next rendering policy', () => {
   assert.equal(legacyTypes.length, 17);

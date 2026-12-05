@@ -3,7 +3,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import test from 'node:test';
 import { legacyRouteRedirects } from '../lib/legacy-route-redirects.mjs';
 const matrix = readFileSync(new URL('../../docs/migration/03-ROUTE-PARITY-MATRIX.md', import.meta.url), 'utf8');
-const router = readFileSync(new URL('../../frontend/src/router/app-routes.tsx', import.meta.url), 'utf8');
+const inventory = JSON.parse(readFileSync(new URL('./fixtures/vite-final-inventory.json', import.meta.url), 'utf8'));
+const router = inventory.routePaths.map((route) => `path="${route}"`).join('\n');
 const rows = matrix.slice(matrix.indexOf('## 2. Javne rute'), matrix.indexOf('## 4.')).split('\n').filter((s) => s.startsWith('| `'));
 
 test('unresolved admin route claims remain present and do not claim implementation', () => {
