@@ -2,7 +2,7 @@ name: Next.js isolated E2E
 
 on:
   push:
-    branches: [arena/f193063e-fkgracanica]
+    branches: [arena/00df26dc-fkgracanica]
   workflow_dispatch:
     inputs:
       spec:
