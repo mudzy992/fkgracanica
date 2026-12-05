@@ -79,6 +79,10 @@ jobs:
           fi
       - name: npm ci (root lock — F-015 popravljen u CI-01)
         run: npx npm@11 ci --legacy-peer-deps --no-audit --no-fund
+      - name: F5-1 API & Socket.IO contract protection (frozen mobile baseline)
+        run: |
+          npm run check:api-contracts
+          node --test scripts/contracts/extract-backend-routes.test.mjs
       - name: prisma generate (Docker build radi ovo na buildu)
         run: npm run db:generate
       - name: prisma validate
