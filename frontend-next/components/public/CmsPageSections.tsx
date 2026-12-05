@@ -494,7 +494,7 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
     const seasons = await fetchList<Season>('seasons');
     const season = seasons[0];
     const standings = season
-      ? await fetchList<Standing>(`standings?seasonId=${encodeURIComponent(season.id)}`)
+      ? await fetchList<Standing>(`statistics/standings?seasonId=${encodeURIComponent(season.id)}`)
       : [];
     return (
       <SectionShell id="liga" title={title || <PublicText bs="Tabela lige" en="League table" />}>

@@ -14,6 +14,7 @@ async function requestPublicData<T>(path: string, endpoint: string, validate: (v
     if (allow404 && response.status === 404) return null;
     throw new Error(`Public data unavailable: ${endpoint}`);
   }
+  if (allow404 && response.status === 204) return null;
   let value: unknown;
   try {
     value = await response.json();

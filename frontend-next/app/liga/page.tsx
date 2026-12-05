@@ -20,7 +20,7 @@ async function getSeasons(): Promise<Season[]> {
 }
 
 async function getStandings(seasonId: string): Promise<StandingRow[]> {
-  return publicList<StandingRow>(`/standings?seasonId=${encodeURIComponent(seasonId)}`, '/standings');
+  return publicList<StandingRow>(`/statistics/standings?seasonId=${encodeURIComponent(seasonId)}`, '/statistics/standings');
 }
 
 export default async function LigaPage() {

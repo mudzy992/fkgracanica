@@ -79,7 +79,7 @@ export function asArray<T>(value: unknown): T[] {
 function endpointLabel(path: string): string {
   // Paths can contain CMS-supplied IDs or queries: log only a known route family.
   const family = path.split(/[/?]/, 1)[0];
-  return ['news', 'gallery', 'sponsors', 'trophies', 'clubs', 'players', 'seasons', 'standings', 'matches', 'settings'].includes(family) ? `/${family}` : '/cms-widget';
+  return ['news', 'gallery', 'sponsors', 'trophies', 'clubs', 'players', 'seasons', 'statistics', 'matches', 'settings'].includes(family) ? `/${family}` : '/cms-widget';
 }
 
 export async function fetchPublic<T>(path: string): Promise<T | null> {

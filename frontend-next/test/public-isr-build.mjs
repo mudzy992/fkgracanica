@@ -31,6 +31,7 @@ next.stdout.on('data', (chunk) => { logs += chunk; });
 next.stderr.on('data', (chunk) => { logs += chunk; });
 const base = `http://127.0.0.1:${nextPort}`;
 let mock;
+let correctStandingsRequested = false;
 try {
   let ready = false;
   for (let attempt = 0; attempt < 80; attempt++) {
@@ -48,6 +49,7 @@ try {
   }
   assert.match(logs, /\[public-data\] endpoint=\/seasons status=network-error/);
   mock = createServer((req, res) => {
+    if (req.url === '/api/v1/statistics/standings?seasonId=season-1') correctStandingsRequested = true;
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(req.url === '/api/v1/seasons' ? JSON.stringify([{ id: 'season-1', name: 'RECOVERY SEASON' }]) : JSON.stringify([]));
   });
@@ -55,6 +57,7 @@ try {
   const recovered = await fetch(`${base}/liga`);
   assert.equal(recovered.status, 200);
   assert.match(await recovered.text(), /RECOVERY SEASON/);
+  assert.ok(correctStandingsRequested, 'recovery must request the real standings API');
   console.log('PASS: no prerender, unavailable backend errors without cached shell, and later backend recovery renders fresh data');
 } finally {
   if (mock) await new Promise((resolve) => mock.close(resolve));

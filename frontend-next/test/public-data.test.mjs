@@ -40,3 +40,10 @@ test('optional missing resource logs 404 once, while other upstream failures thr
   assert.equal(await api.publicOptionalData('/news/slug/missing', '/news/slug/:slug', () => true), null);
   assert.deepEqual(errors, ['[public-data] endpoint=/news/slug/:slug status=404']);
 });
+
+test('optional 204 response means an absent resource, not malformed JSON', async () => {
+  const errors = [];
+  const api = load(async () => ({ ok: true, status: 204, json: async () => { throw new Error('empty body'); } }), errors);
+  assert.equal(await api.publicOptionalData('/clubs/missing', '/clubs/:id', () => true), null);
+  assert.deepEqual(errors, []);
+});
