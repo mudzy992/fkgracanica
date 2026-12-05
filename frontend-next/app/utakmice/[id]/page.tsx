@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getApiUrl } from '../../../lib/media';
+import { publicOptionalData, publicList } from '@/lib/public-data';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
 import type { LiveMatchData } from '../../../lib/live-match';
@@ -27,37 +27,17 @@ function sanitizeMatchMedia(match: LiveMatchData): LiveMatchData {
 }
 
 async function getMatch(id: string, language: 'bs' | 'en'): Promise<LiveMatchData | null> {
-  try {
-    const res = await fetch(`${getApiUrl()}/matches/${encodeURIComponent(id)}`, { next: { revalidate: 60 } });
-    if (res.ok) return sanitizeMatchMedia(localizeCmsValue(await res.json(), language) as LiveMatchData);
-  } catch { /* Upstream unavailable; fall back cleanly. */ }
-  return null;
+  const value = await publicOptionalData(`/matches/${encodeURIComponent(id)}`, '/matches/:id', (v): v is LiveMatchData => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string');
+  return value ? sanitizeMatchMedia(localizeCmsValue(value, language) as LiveMatchData) : null;
 }
 
 async function getMatchStatistics(id: string): Promise<MatchStatisticsOverview | null> {
-  try {
-    const res = await fetch(`${getApiUrl()}/statistics/matches/${encodeURIComponent(id)}/overview`, {
-      next: { revalidate: 60 },
-    });
-    if (res.ok) return (await res.json()) as MatchStatisticsOverview;
-  } catch { /* Statistics optional when match has not started or backend is unavailable. */ }
-  return null;
+  return publicOptionalData(`/statistics/matches/${encodeURIComponent(id)}/overview`, '/statistics/matches/:id/overview', (v): v is MatchStatisticsOverview => !!v && typeof v === 'object' && !Array.isArray(v));
 }
 
 async function getRelatedNews(matchId: string, language: 'bs' | 'en'): Promise<RelatedMatchNewsItem[]> {
-  try {
-    const res = await fetch(`${getApiUrl()}/news/published`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const payload = localizeCmsValue(await res.json(), language);
-    const rows = Array.isArray(payload)
-      ? (payload as RelatedMatchNewsItem[])
-      : Array.isArray((payload as { items?: unknown })?.items)
-        ? ((payload as { items: RelatedMatchNewsItem[] }).items)
-        : [];
-    return filterRelatedNewsForMatch(rows, matchId);
-  } catch {
-    return [];
-  }
+  const rows = await publicList<RelatedMatchNewsItem>('/news/published', '/news/published');
+  return filterRelatedNewsForMatch(localizeCmsValue(rows, language) as RelatedMatchNewsItem[], matchId);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {

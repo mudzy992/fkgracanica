@@ -1,8 +1,9 @@
+import { publicOptionalData } from '@/lib/public-data';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getApiUrl, mediaUrl } from '../../../lib/media';
+import { mediaUrl } from '../../../lib/media';
 import { SafeCmsHtml } from '../../../lib/safe-cms-html';
 import { PublicText } from '../../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
@@ -20,13 +21,8 @@ type GalleryItem = {
 };
 
 async function getGallery(slug: string): Promise<GalleryItem | null> {
-  try {
-    const res = await fetch(`${getApiUrl()}/gallery/slug/${encodeURIComponent(slug)}`, {
-      next: { revalidate: 60 },
-    });
-    if (res.ok) return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as GalleryItem;
-  } catch { /* Upstream/storage failure uses the explicit fallback. */ }
-  return null;
+  const data = await publicOptionalData(`/gallery/slug/${encodeURIComponent(slug)}`, '/gallery/slug/:slug', (v): v is GalleryItem => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'slug' in v && typeof v.slug === 'string' && 'title' in v && typeof v.title === 'string');
+  return data ? localizeCmsValue(data, await getRequestPublicLanguage()) as GalleryItem : null;
 }
 
 export async function generateMetadata({

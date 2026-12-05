@@ -1,8 +1,9 @@
+import { publicOptionalData } from '@/lib/public-data';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getApiUrl, mediaUrl } from '../../../lib/media';
+import { mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
@@ -13,14 +14,12 @@ export const dynamicParams = true;
 type Player = { id: string; firstName: string; lastName: string; number?: number | null; position?: string | null; photoPath?: string | null; bio?: string | null };
 
 async function getPlayer(id: string): Promise<Player | null> {
-  for (const url of [
-    `${getApiUrl()}/players/${encodeURIComponent(id)}`,
-    `${getApiUrl()}/clubs/players/${encodeURIComponent(id)}`,
+  for (const [path, endpoint] of [
+    [`/players/${encodeURIComponent(id)}`, '/players/:id'],
+    [`/clubs/players/${encodeURIComponent(id)}`, '/clubs/players/:id'],
   ]) {
-    try {
-      const res = await fetch(url, { next: { revalidate: 60 } });
-      if (res.ok) return localizeCmsValue(await res.json(), await getRequestPublicLanguage()) as Player;
-    } catch { /* Upstream/storage failure uses the explicit fallback. */ }
+    const player = await publicOptionalData(path, endpoint, (v): v is Player => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'firstName' in v && typeof v.firstName === 'string' && 'lastName' in v && typeof v.lastName === 'string');
+    if (player) return localizeCmsValue(player, await getRequestPublicLanguage()) as Player;
   }
   return null;
 }

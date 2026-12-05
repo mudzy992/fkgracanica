@@ -33,3 +33,10 @@ test('a valid empty array is distinct from a failed upstream response', async ()
   assert.equal(list.length, 0);
   assert.deepEqual(errors, []);
 });
+
+test('optional missing resource logs 404 once, while other upstream failures throw', async () => {
+  const errors = [];
+  const api = load(async () => ({ ok: false, status: 404 }), errors);
+  assert.equal(await api.publicOptionalData('/news/slug/missing', '/news/slug/:slug', () => true), null);
+  assert.deepEqual(errors, ['[public-data] endpoint=/news/slug/:slug status=404']);
+});

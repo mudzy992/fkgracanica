@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { CmsPageSections } from '@/components/public/CmsPageSections';
 import { getPublicEnv } from '@/lib/env';
-import { getApiUrl } from '@/lib/media';
+import { publicOptionalData } from '@/lib/public-data';
 import { PublicText } from '@/components/public/PublicText';
 import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';
@@ -20,13 +20,7 @@ type CmsPage = {
 };
 
 async function getHomePage(): Promise<CmsPage | null> {
-  try {
-    const response = await fetch(`${getApiUrl()}/cms/pages/home`, { next: { revalidate: 60 } });
-    if (!response.ok) return null;
-    return await response.json() as CmsPage;
-  } catch {
-    return null;
-  }
+  return publicOptionalData('/cms/pages/home', '/cms/pages/home', (v): v is CmsPage => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'slug' in v && typeof v.slug === 'string' && 'title' in v && typeof v.title === 'string');
 }
 
 export async function generateMetadata(): Promise<Metadata> {

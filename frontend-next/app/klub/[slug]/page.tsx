@@ -1,8 +1,9 @@
+import { publicOptionalData } from '@/lib/public-data';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getApiUrl, mediaUrl } from '../../../lib/media';
+import { mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
@@ -14,19 +15,11 @@ type Club = { id: string; name: string; slug: string; city?: string | null; stad
 
 async function getClub(slug: string): Promise<Club | null> {
   const language = await getRequestPublicLanguage();
-  // The public slug endpoint returns an envelope, unlike the ID endpoint.
-  try {
-    const res = await fetch(`${getApiUrl()}/clubs/public/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
-    if (res.ok) {
-      const payload = await res.json() as { club?: Club };
-      if (payload.club?.id && payload.club.slug) return localizeCmsValue(payload.club, language) as Club;
-    }
-  } catch { /* Preserve the ID fallback on upstream failure. */ }
-  try {
-    const res = await fetch(`${getApiUrl()}/clubs/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
-    if (res.ok) return localizeCmsValue(await res.json(), language) as Club;
-  } catch { /* Upstream/storage failure uses the explicit fallback. */ }
-  return null;
+  const isClub = (v: unknown): v is Club => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'slug' in v && typeof v.slug === 'string' && 'name' in v && typeof v.name === 'string';
+  const payload = await publicOptionalData(`/clubs/public/${encodeURIComponent(slug)}`, '/clubs/public/:slug', (v): v is { club: Club } => !!v && typeof v === 'object' && 'club' in v && isClub(v.club));
+  if (payload) return localizeCmsValue(payload.club, language) as Club;
+  const club = await publicOptionalData(`/clubs/${encodeURIComponent(slug)}`, '/clubs/:id', isClub);
+  return club ? localizeCmsValue(club, language) as Club : null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

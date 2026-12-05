@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CmsPageSections } from '@/components/public/CmsPageSections';
-import { getApiUrl } from '@/lib/media';
+import { publicOptionalData } from '@/lib/public-data';
 import { PublicText } from '@/components/public/PublicText';
 import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';
@@ -20,13 +20,7 @@ type CmsPage = {
 };
 
 async function getPage(slug: string): Promise<CmsPage | null> {
-  try {
-    const response = await fetch(`${getApiUrl()}/cms/pages/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
-    if (response.ok) return await response.json() as CmsPage;
-  } catch {
-    // Temporary backend failures use the not-found shell rather than exposing a debug page.
-  }
-  return null;
+  return publicOptionalData(`/cms/pages/${encodeURIComponent(slug)}`, '/cms/pages/:slug', (v): v is CmsPage => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'slug' in v && typeof v.slug === 'string' && 'title' in v && typeof v.title === 'string');
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

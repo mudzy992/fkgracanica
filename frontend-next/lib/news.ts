@@ -1,4 +1,4 @@
-import { getApiUrl } from './media';
+import { publicOptionalData } from './public-data';
 
 export type NewsDetail = {
   id: string;
@@ -18,17 +18,12 @@ export type NewsDetail = {
 };
 
 export async function getNewsBySlug(slug: string): Promise<NewsDetail | null> {
-  const base = getApiUrl();
-  for (const url of [
-    `${base}/news/slug/${encodeURIComponent(slug)}`,
-    `${base}/news/${encodeURIComponent(slug)}`,
+  for (const [path, endpoint] of [
+    [`/news/slug/${encodeURIComponent(slug)}`, '/news/slug/:slug'],
+    [`/news/${encodeURIComponent(slug)}`, '/news/:slug'],
   ]) {
-    try {
-      const res = await fetch(url, { next: { revalidate: 60 } });
-      if (res.ok) return (await res.json()) as NewsDetail;
-    } catch {
-      // try next url
-    }
+    const result = await publicOptionalData(path, endpoint, (v): v is NewsDetail => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'title' in v && typeof v.title === 'string' && 'slug' in v && typeof v.slug === 'string' && 'content' in v && typeof v.content === 'string');
+    if (result) return result;
   }
   return null;
 }

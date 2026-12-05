@@ -1,6 +1,6 @@
 import { publicMetadata } from '@/lib/public-metadata';
 import { VijestiClient } from './VijestiClient';
-import { getApiUrl } from '../../lib/media';
+import { publicList } from '@/lib/public-data';
 import { PublicText } from '../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../lib/public-language-server';
 import { localizeCmsValue } from '../../lib/cms-localization';
@@ -26,44 +26,12 @@ type NewsItem = {
   categoryId?: string | null;
 };
 
-async function fetchJson<T>(url: string): Promise<T | null> {
-  try {
-    const res = await fetch(url, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
-  }
-}
-
 async function getCategories(): Promise<NewsCategory[]> {
-  const data = await fetchJson<NewsCategory[] | { data: NewsCategory[] }>(
-    `${getApiUrl()}/news-categories`,
-  );
-  if (!data) return [];
-  if (Array.isArray(data)) return data;
-  if (typeof data === 'object' && data && 'data' in data) {
-    const d = (data as { data: unknown }).data;
-    if (Array.isArray(d)) return d as NewsCategory[];
-    if (d && typeof d === 'object' && 'items' in (d as Record<string, unknown>)) {
-      const items = (d as { items: unknown }).items;
-      if (Array.isArray(items)) return items as NewsCategory[];
-    }
-  }
-  return [];
+  return publicList<NewsCategory>('/news-categories', '/news-categories');
 }
 
 async function getPublishedNews(): Promise<NewsItem[]> {
-  const data = await fetchJson<NewsItem[] | { data: NewsItem[] }>(
-    `${getApiUrl()}/news/published`,
-  );
-  if (!data) return [];
-  if (Array.isArray(data)) return data;
-  if (data && typeof data === 'object' && 'data' in data) {
-    const inner = (data as { data: unknown }).data;
-    if (Array.isArray(inner)) return inner as NewsItem[];
-  }
-  return [];
+  return publicList<NewsItem>('/news/published', '/news/published');
 }
 
 export default async function VijestiPage() {
@@ -71,7 +39,7 @@ export default async function VijestiPage() {
   const categories = localizeCmsValue(categoriesData, language) as NewsCategory[];
   const news = localizeCmsValue(newsData, language) as NewsItem[];
 
-  // Fallback kad API nije dostupan (build bez backend-a)
+  // Uspješan odgovor može sadržavati prazne liste.
   if (categories.length === 0 && news.length === 0) {
     return (
       <main className="min-h-screen bg-background text-text">

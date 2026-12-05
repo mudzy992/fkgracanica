@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { localizeCmsValue } from '@/lib/cms-localization';
-import { getApiUrl } from '@/lib/media';
+import { publicOptionalData, publicList } from '@/lib/public-data';
 import { getRequestPublicLanguage } from '@/lib/public-language-server';
 
 export type Section = {
@@ -76,26 +76,24 @@ export function asArray<T>(value: unknown): T[] {
   return Array.isArray(record.items) ? (record.items as T[]) : [];
 }
 
+function endpointLabel(path: string): string {
+  // Paths can contain CMS-supplied IDs or queries: log only a known route family.
+  const family = path.split(/[/?]/, 1)[0];
+  return ['news', 'gallery', 'sponsors', 'trophies', 'clubs', 'players', 'seasons', 'standings', 'matches', 'settings'].includes(family) ? `/${family}` : '/cms-widget';
+}
+
 export async function fetchPublic<T>(path: string): Promise<T | null> {
-  try {
-    const response = await fetch(`${getApiUrl()}/${path}`, { next: { revalidate: 60 } });
-    if (!response.ok) return null;
-    return (await response.json()) as T;
-  } catch {
-    return null;
-  }
+  return publicOptionalData(`/${path}`, endpointLabel(path), (v): v is T | null => v === null || typeof v === 'object');
 }
 
 export async function fetchLocalized<T>(path: string): Promise<T | null> {
-  const [value, language] = await Promise.all([
-    fetchPublic<unknown>(path),
-    getRequestPublicLanguage(),
-  ]);
+  const [value, language] = await Promise.all([fetchPublic<unknown>(path), getRequestPublicLanguage()]);
   return value === null ? null : (localizeCmsValue(value, language) as T);
 }
 
 export async function fetchList<T>(path: string): Promise<T[]> {
-  return asArray<T>(await fetchLocalized<unknown>(path));
+  const [value, language] = await Promise.all([publicList<T>(`/${path}`, endpointLabel(path)), getRequestPublicLanguage()]);
+  return localizeCmsValue(value, language) as T[];
 }
 
 export function configString(config: Record<string, unknown>, key: string, fallback = ''): string {

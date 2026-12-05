@@ -1,6 +1,6 @@
 import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
-import { getApiUrl } from '../../lib/media';
+import { publicData } from '@/lib/public-data';
 import { PublicText } from '../../components/public/PublicText';
 import { PublicSearchInput } from '../../components/public/PublicSearchInput';
 import { getRequestPublicLanguage } from '../../lib/public-language-server';
@@ -20,12 +20,11 @@ type SearchResults = { news: { id: string; slug: string; title: string }[]; play
 
 async function search(q: string): Promise<SearchResults | null> {
   if (!q || q.length < 2) return null;
-  try {
-    const res = await fetch(`${getApiUrl()}/search?q=${encodeURIComponent(q)}`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    const [payload, language] = await Promise.all([res.json(), getRequestPublicLanguage()]);
-    return localizeCmsValue(payload, language) as SearchResults;
-  } catch { return null; }
+  const [payload, language] = await Promise.all([
+    publicData(`/search?q=${encodeURIComponent(q)}`, '/search', (v): v is SearchResults => !!v && typeof v === 'object' && 'news' in v && Array.isArray(v.news) && 'players' in v && Array.isArray(v.players) && 'matches' in v && Array.isArray(v.matches)),
+    getRequestPublicLanguage(),
+  ]);
+  return localizeCmsValue(payload, language) as SearchResults;
 }
 
 export default async function PretragaPage({

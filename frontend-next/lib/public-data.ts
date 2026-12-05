@@ -1,7 +1,7 @@
 import { getApiUrl } from './media';
 
 /** Safe server diagnostics: only an explicit endpoint label and status, never URLs, query strings or response bodies. */
-export async function publicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T): Promise<T> {
+async function requestPublicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, allow404: boolean): Promise<T | null> {
   let response: Response;
   try {
     response = await fetch(`${getApiUrl()}${path}`, { cache: 'no-store' });
@@ -11,6 +11,7 @@ export async function publicData<T>(path: string, endpoint: string, validate: (v
   }
   if (!response.ok) {
     console.error(`[public-data] endpoint=${endpoint} status=${response.status}`);
+    if (allow404 && response.status === 404) return null;
     throw new Error(`Public data unavailable: ${endpoint}`);
   }
   let value: unknown;
@@ -27,11 +28,19 @@ export async function publicData<T>(path: string, endpoint: string, validate: (v
   return value;
 }
 
-export function isArrayEnvelope(value: unknown): value is unknown[] | { data: unknown[] } {
-  return Array.isArray(value) || (!!value && typeof value === 'object' && 'data' in value && Array.isArray(value.data));
+export async function publicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T): Promise<T> {
+  return (await requestPublicData(path, endpoint, validate, false)) as T;
+}
+
+export async function publicOptionalData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T): Promise<T | null> {
+  return requestPublicData(path, endpoint, validate, true);
+}
+
+export function isArrayEnvelope(value: unknown): value is unknown[] | { data: unknown[] | { items: unknown[] } } | { items: unknown[] } {
+  return Array.isArray(value) || (!!value && typeof value === 'object' && (('items' in value && Array.isArray(value.items)) || ('data' in value && (Array.isArray(value.data) || (!!value.data && typeof value.data === 'object' && 'items' in value.data && Array.isArray(value.data.items))))));
 }
 
 export async function publicList<T>(path: string, endpoint: string): Promise<T[]> {
   const value = await publicData(path, endpoint, isArrayEnvelope);
-  return (Array.isArray(value) ? value : value.data) as T[];
+  return (Array.isArray(value) ? value : 'items' in value ? value.items : Array.isArray(value.data) ? value.data : value.data.items) as T[];
 }

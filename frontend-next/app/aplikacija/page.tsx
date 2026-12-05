@@ -1,5 +1,5 @@
 import { publicMetadata } from '@/lib/public-metadata';
-import { getApiUrl } from '../../lib/media';
+import { publicOptionalData } from '@/lib/public-data';
 import { PublicText } from '../../components/public/PublicText';
 import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';
@@ -17,11 +17,7 @@ export async function generateMetadata() {
 type LatestRelease = { version: string; apkSizeBytes: number; releaseNotes?: string | null };
 
 async function getLatest(): Promise<LatestRelease | null> {
-  try {
-    const res = await fetch(`${getApiUrl()}/public/app-releases/android/latest`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    return (await res.json()) as LatestRelease;
-  } catch { return null; }
+  return publicOptionalData('/public/app-releases/android/latest', '/public/app-releases/android/latest', (v): v is LatestRelease => !!v && typeof v === 'object' && 'version' in v && typeof v.version === 'string' && 'apkSizeBytes' in v && typeof v.apkSizeBytes === 'number');
 }
 
 export default async function AplikacijaPage() {
