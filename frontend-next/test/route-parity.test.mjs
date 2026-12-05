@@ -80,3 +80,7 @@ test('legacy tab aliases point to Next components that consume the matching tab 
   assert.match(heritage, /get\('tab'\);\s*if\s*\(requested\s*===\s*'hall-of-fame'/);
   assert.match(heritage, /else\s+if\s*\(requested\s*===\s*'museum'/);
 });
+
+test('legacy public match listing redirects to league', () => {
+  assert.equal(bySource.get('/utakmice')?.destination, '/liga');
+});

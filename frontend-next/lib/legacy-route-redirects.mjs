@@ -1,8 +1,9 @@
 // Compatibility redirects for every legacy React Router path whose Next.js
 // canonical path differs. Keep these until the Vite app and external links are
-// retired; temporary 307s avoid locking an unfinished cutover into browser caches.
+// retired; next.config.mjs configures permanent 301 responses.
 export const legacyRouteRedirects = [
   { source: '/hall-of-fame', destination: '/o-klubu' },
+  { source: '/utakmice', destination: '/liga' },
   { source: '/admin/login', destination: '/prijava' },
   { source: '/admin/analytics', destination: '/admin/analitika' },
   { source: '/admin/settings', destination: '/admin/postavke' },
