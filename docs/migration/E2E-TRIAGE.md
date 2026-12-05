@@ -300,3 +300,7 @@ Ciljani isolated CI [47531071982](https://github.com/mudzy992/fkgracanica/action
 | Public overflow 1280 desktop | Postojeći `E2E-15-A`, `E2E-OVERFLOW-01` | Flaky: prvi pokušaj `/o-klubu` 1287/1280, retry prošao. `E2E-TRACE-2` opisuje retry, bez DOM snapshot-a elementa; prolazan font/layout/test race naspram app overflowa nije razriješen. Ne mijenjati prag; potreban stvarni element i pet ponavljanja bez retryja. |
 
 Nije potvrđena nova aplikacijska greška s dovoljno preciznim uzrokom za RED → GREEN u ovom zadatku; postojeći nalazi ostaju otvoreni. `APP-BUG-SUSPECT / E2E-14-G` (Tiptap) također ostaje otvoren.
+
+## Dodatni puni run 47561381934 — NOV
+
+`E2E-INGRESS-01`: komentatorski realtime test pao oba pokušaja nakon promjene E2E prefiksa. JSON diagnostika oba puta: spectator `statuses:[101]`, `namespace:true`, `matchJoin:true`; commentator `statuses:[]`, `namespace:false`. Login je 200; retry trace uključuje `/admin/live`, `/admin`, `/prijava`. Nije dokazano da je uzrok proxy ili app; ispitati prije GO. Drugi padovi: axe (`E2E-13-A` / `E2E-AXE-01`), authenticated axe login i Administrator (retry login 429; `E2E-AUTH-01`), flaky overflow (`E2E-15-A`). Ovo ne zamjenjuje trijažu izvornog runa iznad.

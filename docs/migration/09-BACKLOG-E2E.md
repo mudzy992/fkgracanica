@@ -121,3 +121,5 @@ QR loading ARIA i contrast nisu proglašeni popravljenim; `APP-BUG-SUSPECT` za T
 - **CI-GAP-04:** istražiti informativni Next production `npm audit` (lokalno 3 high: `engine.io-client`, `socket.io-client`, `ws`), procijeniti stvarnu izloženost i kompatibilno rješenje bez izmjene zamrznutog lockfilea/API-ja u ovoj fazi.
 
 Detaljna mapa uklonjenih provjera i inventar operativnih/legacy skripti: [CI-GAP-AND-SCRIPT-INVENTORY.md](CI-GAP-AND-SCRIPT-INVENTORY.md).
+
+- **E2E-INGRESS-01 (NOV, NEPROVJERENO):** puni run [47561381934](https://github.com/mudzy992/fkgracanica/actions/runs/47561381934) nakon promjene prefiksa: spectator u oba pokušaja ima WebSocket 101 na `/backend/socket.io`, potvrđen `/realtime` namespace i match join, ali commentator nema opaženi 101 i test ističe. Retry trace pokazuje login 200 i navigaciju preko `/admin/live`, `/admin` i `/prijava`; uzrok nije potvrđen, moguće preusmjeravanje/role ili transport. Istražiti kao moguću regresiju ingressa i aplikacije; ne pripisivati bez dokaza. E2E nginx nije Coolify. Staging/cutover NO-GO dok se ne razjasni.
