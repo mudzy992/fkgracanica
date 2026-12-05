@@ -48,7 +48,8 @@
     "test:f4-rbac": "node test/f4-rbac-shell.integration.mjs",
     "test:f4-2": "node test/f4-2-moderator.integration.mjs",
     "test:f4-6": "node test/f4-6-member-idor.integration.mjs",
-    "test:auth-proxy": "node test/auth-proxy.integration.mjs"
+    "test:auth-proxy": "node test/auth-proxy.integration.mjs",
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.2",
