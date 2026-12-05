@@ -173,7 +173,6 @@ jobs:
       JWT_REFRESH_SECRET: synthetic-ci-refresh-not-a-secret
       NEXT_PUBLIC_SITE_URL: https://example.test
       NEXT_PUBLIC_REALTIME_URL: https://example.test/realtime
-      NEXT_EDGE_NETWORK: next-ci-edge
     steps:
       - uses: actions/checkout@v4
       - name: Validate without starting services
@@ -184,8 +183,9 @@ jobs:
             exit 1
           fi
           docker compose config --format json > "$RUNNER_TEMP/compose.json"
-          node -e "const c=require(process.env.RUNNER_TEMP+'/compose.json'); const f=c.services.frontend, g=c.services['next-gateway']; if(f.ports?.length || g.ports?.length) throw Error('Next/gateway must not publish host ports'); if(!('next_private' in f.networks) || !('next_private' in g.networks) || !('next_edge' in g.networks)) throw Error('missing gateway network'); console.log('docker compose config --quiet: PASS; frontend and gateway publish no host ports; next_private and next_edge configured')"
-          echo '::notice title=Compose config::docker compose config --quiet PASS; frontend and gateway have no host ports; private and edge networks configured.'
+          node -e "const c=require(process.env.RUNNER_TEMP+'/compose.json'); const f=c.services.frontend,b=c.services.backend; if(f.ports?.length) throw Error('frontend publishes host ports'); if(!('default' in f.networks)||!('default' in b.networks)) throw Error('backend and frontend need default network'); if(f.build.args.NEXT_PUBLIC_SOCKET_IO_PATH!='/backend/socket.io') throw Error('incorrect socket build path'); if(Object.keys(c.services).sort().join(',')!=='backend,frontend,migrator,worker'||Object.keys(c.networks).sort().join(',')!=='db_net,default,redis_net') throw Error('unexpected service or network'); console.log('docker compose config --quiet: PASS; frontend has no host ports; shared default network and socket build path verified')"
+          echo '::notice title=Compose config::docker compose config --quiet PASS; frontend has no host ports; shared default network and socket build path verified.'
+
 
   docker-build:
     name: Docker images (no push)
@@ -193,7 +193,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build Next image
-        run: docker build -f frontend-next/Dockerfile --build-arg NEXT_PUBLIC_SITE_URL=https://example.test --build-arg NEXT_PUBLIC_REALTIME_URL=https://example.test/realtime -t next-ci:test .
+        run: docker build -f frontend-next/Dockerfile --build-arg NEXT_PUBLIC_SITE_URL=https://example.test --build-arg NEXT_PUBLIC_REALTIME_URL=https://example.test/realtime --build-arg NEXT_PUBLIC_SOCKET_IO_PATH=/backend/socket.io -t next-ci:test .
       - name: Build backend image
         run: docker build -f backend/Dockerfile -t backend-ci:test .
 

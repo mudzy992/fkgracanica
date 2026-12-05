@@ -150,72 +150,35 @@ Na ovoj grani kod Vite aplikacije je uklonjen; zadržan je samo neizmijenjeni wo
 
 ---
 
-## F7-2/3: Next-only compose, cutover i povratak (plan, NIJE izvršeno)
+## Coolify — jedna domena i prefix (plan, NEPROVJERENO)
 
-Ovaj odjeljak ima prednost nad ranijim historijskim primjerima. `docker-compose.yml` sada definiše Next servis `frontend` i HAProxy `next-gateway`; zasebni overlay je uklonjen. Backend zadržava DB/Redis mreže i dobija privatnu Next mrežu; gateway je na ograničenoj `NEXT_EDGE_NETWORK`. Edge terminira TLS, uklanja korisničke XFF/forwarded headere i šalje **PROXY protocol** s izvornim IP-om gatewayu na `next-gateway:8080`; HAProxy prihvata samo PROXY protokol, zamjenjuje XFF sa `src`. **Coolify/edge podrška za PROXY i ograničenje članova mreže nisu ovdje dokazani: ako ih operator ne može postaviti i testirati, NO-GO.** Ne izlagati gateway javno niti dozvoliti nepouzdanim kontejnerima pristup mreži (inače mogu lažirati PROXY). Potvrditi Nest `trust proxy=1` zasebno za direktnu API putanju i Next BFF; stvarni klijenti iza istog NAT-a očekivano dijele IP limit.
+Dokazi o postojećem ugovoru: `docs/_retired/docker-compose1.yaml` labele, `docs/INFRASTRUCTURE.md` (API `/backend/…` sa strip prefixom) i `.env.example`. Konfiguracija u Coolify UI-ju **nije potvrđena**. Operator treba pregledati i zabilježiti UI vrijednosti, usmjeravanje, TLS, prioritet putanje i rezultat staging proba; korisnik treba potvrditi prije GO:
 
-Gateway ruta `/api/v1`, `/uploads`, `/socket.io` i `/realtime` direktno na backend; Engine.IO transport je `/socket.io/`, `/realtime` je prvenstveno namespace, ne obećanje da direktna ruta vraća 101. Ostalo ide na Next; Upgrade ili Connection: upgrade van dozvoljenih putanja se odbija. HAProxy `tune.http.maxhdr 100` i `tune.bufsize 32768` ograničavaju broj i ukupnu veličinu HTTP zaglavlja; staging mora dokazati stvarno odbijanje prevelikih zahtjeva. Ovo smanjuje inbound RISK-02, ne dokazuje odsustvo outbound ws rizika. Next limit 768 MiB/1,5 CPU, gateway 128 MiB/0,5 CPU: početne vrijednosti, revidirati poslije opterećenja; postojeći backend limit ostaje infrastrukturna odgovornost.
+| Coolify domena / ruta | Servis i interni port | Obrada |
+|---|---|---|
+| `https://fkgracanica.ba101.top` | `frontend:3000` | ostale rute na Next |
+| `https://fkgracanica.ba101.top/backend` | `backend:3000` | `/backend` strip prefix; `/backend/api/v1` → `/api/v1`, `/backend/socket.io` → `/socket.io` |
 
-### Env i priprema
+Coolify mora podržati dijeljenje domene i prioritet `/backend` rute i WebSocket; ako nije potvrđeno i testirano: **NO-GO**. `/realtime` je Socket.IO namespace, ne transportni HTTP path. Next nema host port, pristupa mu se kroz Coolify proxy; zadana Docker mreža povezuje frontend i backend. Pristup nepoznatim kontejnerima i izolaciju te mreže operator mora provjeriti. To smanjuje izloženost (RISK-02), ali nije dokaz da nema ranjivosti; WebSocket upgrade izvan `/backend/socket.io` ne smije dati 101, uključujući `/realtime` i Next rute. Ograničenja veličine i broja zaglavlja te outbound rizik također zahtijevaju provjeru na stvarnom edge-u.
 
-| Varijabla | Lokalni izolovani E2E | Staging | Produkcija / izvor |
+### Varijable
+
+| Ime | Obavezna | Primjer | Build ili runtime |
 |---|---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | E2E compose koristi `127.0.0.1` | HTTPS staging origin | kanonski HTTPS origin iz Coolify; build + runtime |
-| `NEXT_PUBLIC_REALTIME_URL` | E2E koristi `http://127.0.0.1:4175/realtime` | isti staging origin + `/realtime` | kanonski origin + `/realtime`; javna build vrijednost, nije tajna |
-| `NEXT_EDGE_NETWORK` | ne koristi se za E2E | ograničena staging Docker mreža | ograničena mreža edge+gateway; mora unaprijed postojati |
-| `INTERNAL_API_URL` | `http://backend:3000/api/v1` | overlay hardkodiran privatni backend | isto; nikad browser localhost |
-| `DATABASE_URL`, `REDIS_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, JWT/Monri i CA | sintetički E2E compose | staging tajne i CA u izolovanom backendu | postojeći Coolify secret store / postojeći compose; ne ispisivati, ne stavljati u build args |
-| `FEATURE_PREMIUM_MODULES` | namjenski E2E servis | default off, uključiti samo nakon odluke | default off ako nije izričito odobreno |
+| `NEXT_PUBLIC_SITE_URL` | Ne, Compose ima produkcijski default; staging mora prepisati | `https://fkgracanica.ba101.top` | BUILD (i runtime za server) |
+| `NEXT_PUBLIC_REALTIME_URL` | Ne, Compose ima default; staging mora prepisati na isti origin | `https://fkgracanica.ba101.top/realtime` | BUILD (i runtime za server) |
+| `NEXT_PUBLIC_SOCKET_IO_PATH` | Ne, default | `/backend/socket.io` | BUILD, ugrađen u browser bundle |
+| `INTERNAL_API_URL` | Compose ga postavlja | `http://backend:3000/api/v1` | runtime server-only |
+| `DATABASE_URL`, `API_PUBLIC_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Da | siguran Coolify store; `API_PUBLIC_URL=https://fkgracanica.ba101.top/backend` | backend runtime; bez ispisivanja tajni |
+| `REDIS_URL`, `SOCKET_IO_PATH`, `UPLOAD_PATH`, `CORS_ORIGINS`, `DB_PROVIDER`, ostali postojeći backend env | prema postojećem backendu | `SOCKET_IO_PATH=/socket.io` interno | runtime, postojeće postavke ostaju |
+| `FEATURE_PREMIUM_MODULES` | Ne | `false` | runtime |
 
-### Pre-flight i koraci (izvršava operator tek poslije pisanog GO)
+`VITE_API_URL`, `VITE_REALTIME_URL`, `VITE_SOCKET_IO_PATH` nisu potrebni Next buildu; sačuvati ih za rollback na Vite, ne mijenjati mobilne `EXPO_PUBLIC_*`. Backend, migrator i worker zadržavaju env i sve volumene. External `db_net`, `redis_net` ostaju; backend se dodatno spaja na zadanu mrežu za Next. Upload mount `/mnt/shared-app-files/fkgracanica:/app/uploads` ostaje.
 
-1. Potvrditi backup i povrat, dostupnost Vite servisa, odvojeni staging, DNS/TLS, prethodno pripremljene i validirane edge konfiguracije za Next i Vite. `next-gateway` smije biti dostupan samo pouzdanom edge-u; provjeriti PROXY protokol i XFF i sve stavke staging liste. Zabilježiti vlasnika, vrijeme i pragove. Nikad ne koristiti `down -v` nad produkcijom.
-2. Sa učitanim sigurnim env-om i postojećom ograničenom edge mrežom (`NEXT_EDGE_NETWORK`), u repozitoriju operator pokreće:
+### Staging i rollback (NEPROVJERENO)
 
-```sh
-docker compose -f docker-compose.yml config --quiet
-docker compose -f docker-compose.yml build frontend
-docker compose -f docker-compose.yml up -d --no-deps frontend next-gateway
-docker compose -f docker-compose.yml ps
-```
-
-Backend/migrator moraju već biti zdravi; `--no-deps` namjerno ne dira bazu ni backend. Testirati konfiguraciju HAProxy prije uključenja: `docker compose -f docker-compose.yml exec -T next-gateway haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg`. Pregledati izlaz `docker inspect` i potvrditi da Next i gateway **nemaju host portove**.
-3. Na edge-u validirati unaprijed pripremljenu Next konfiguraciju koja upućuje na `next-gateway:8080` sa PROXY protokolom; prebaciti upstream pomoću **dokumentovane Coolify procedure operatora**, reload bez prekida. Ovo zavisi od konkretne Coolify konfiguracije i nije generička `docker compose` operacija. Zabilježiti stvarnu komandu/reviziju i prethodni upstream prije GO; bez poznate, unaprijed testirane komande rollbacka ne prebacivati.
-4. Smoke s operatorovom domenom (`SITE=https://staging.example` postaviti na odobreni origin):
-
-```sh
-curl -fsS "$SITE/api/v1/health"
-curl -fsS -o /dev/null -w 'home %{http_code}\n' "$SITE/"
-curl -fsS -o /dev/null -w 'news %{http_code}\n' "$SITE/vijesti"
-curl -sSI "$SITE/hall-of-fame" # očekivan 301 Location /o-klubu
-curl -sS -o /dev/null -w 'missing %{http_code}\n' "$SITE/vijesti/nepostoji-xyz" # 404
-curl -fsS "$SITE/socket.io/?EIO=4&transport=polling" # Engine.IO handshake 200
-curl --http1.1 -i --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "$SITE/socket.io/?EIO=4&transport=websocket" # 101; timeout nakon 101 je očekivan
-curl --http1.1 -i --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "$SITE/" # nikad 101
-```
-
-Potvrditi login/refresh svih uloga, Monri sandbox, stvarnu mobile aplikaciju, kameru HTTPS, upload i SEO/OG po checklisti. Nikad ne ispisivati tokene ili korisničke podatke u logove.
-
-### Go/no-go, rollback i monitoring
-
-GO samo ako staging checklist prođe, Q5 i RISK-02 kontrole stvarno rade, XFF/NAT ograničenja prihvaćena za stvarni promet, sve uloge/mobile/Monri rade i vlasnik odobri. NO-GO ako bilo koji sigurnosni hop, WS, plaćanje, skener ili mobile nije dokazan. Nakon cutovera rollback pri >1% 5xx tokom 3 minute, masovnim 429 ili bilo kakvom prekidu plaćanja, skenera ili mobile.
-
-Za povrat u nekoliko minuta operator odmah aktivira i reloaduje **unaprijed validiranu Vite edge konfiguraciju** prema `frontend:3000` (konkretna Coolify komanda/procedura mora biti u operativnom zapisniku prije GO); zadržava iste direktne API/upload/Socket.IO rute, po potrebi purge HTML cache. Onda:
-
-```sh
-curl -fsS -o /dev/null -w 'rollback home %{http_code}\n' "$SITE/"
-curl -fsS "$SITE/api/v1/health"
-curl -fsS "$SITE/socket.io/?EIO=4&transport=polling"
-docker compose -f docker-compose.yml logs --tail=200 frontend next-gateway
-```
-
-Potvrditi Vite sadržaj, login, mobile i plaćanje; logovi ne smiju sadržavati tokene. Ne rušiti DB niti brisati volumene. Mjeriti 5xx/429 i latenciju po ruti, websocket reconnect, Monri, Node/HAProxy RAM i CPU, CSP, 404, redirect i SEO/Search Console; prvih 72 h pojačano, ukupno 14 dana.
-
-## Coolify — domena, gateway i granice povjerenja (plan; staging nije prošao)
-
-- **Javni ulaz je TLS edge na domeni, ne direktni Next port.** Odobrena domena treba završiti na Coolifyjevom TLS edge-u koji pristupa `next-gateway:8080` preko ograničene `NEXT_EDGE_NETWORK`; edge prema HAProxyju mora poslati **PROXY protocol** s izvornom adresom klijenta. `frontend:3000` / alias `frontend-next:3000` je interni Next i ne smije biti javna ruta niti host port. Gateway također nema host port. U Composeu `frontend` dodatno pripada implicitnoj `default` mreži radi kompatibilnosti: operator mora dokazati da nijedan nepouzdani član te mreže ne može zaobići gateway. Ako se to ne može dokazati, **NO-GO**.
-- Domena u Coolifyju mora mapirati na edge/gateway servis i **8080**, a ne na `frontend:3000`. Da li Coolifyjeva konkretna domena, backend transport i mreža zaista to podržavaju nije potvrđeno; običan HTTP upstream prema HAProxy `accept-proxy` ne radi jer nedostaje PROXY zaglavlje. Ne pretpostavljati da Coolify automatski šalje PROXY ili da Traefik uopće postoji u ovoj instalaciji.
-- Obavezni Next env/build args: `NEXT_PUBLIC_SITE_URL` (kanonski HTTPS origin) i `NEXT_PUBLIC_REALTIME_URL` (isti origin + `/realtime`), te već postojeći backend env (uključujući `DATABASE_URL`, `REDIS_URL`, JWT i admin konfiguraciju) iz sigurnog storea. `NEXT_EDGE_NETWORK` mora biti unaprijed kreirana i ograničena; `INTERNAL_API_URL` je server-only `http://backend:3000/api/v1`. `NEXT_PUBLIC_SOCKET_IO_PATH` je opcioni Next build-time izbor, podrazumijevano `/socket.io`; trenutni Dockerfile ne prosljeđuje prilagođenu vrijednost — za ovaj plan koristiti podrazumijevani path i potvrditi ga na stagingu. Nikad ne ispisivati tajne.
-- Promjena prema starom Composeu: `frontend` gradi `frontend-next/Dockerfile` umjesto ranijeg Vite Dockerfilea; dodani su `next-gateway`, `next_private`, `next_edge` i backendova privatna mreža. Postojeći backend/worker upload mountovi i ostali postojeći volumeni nisu izmijenjeni. Stari `docker-compose.next.yml` overlay više ne postoji. Ovo je konfiguracija grane, ne dokaz stvarnog deploya.
-- HAProxy ograničava upgrade samo na `/socket.io` i `/realtime`, rutira njih te `/api/v1` i `/uploads` direktno na backend, ostalo na Next; briše korisničke XFF/X-Real-IP i postavlja adresu dobijenu iz PROXY protokola. Time čuva Socket.IO transport/polling i izvor IP-a za rate-limit, uz ispravnu i ograničenu edge mrežu. Bez dokazano pouzdanog PROXY izvora i XFF hop-counta ova zaštita ne vrijedi.
-- **Alternativa samo prijedlog:** ako operator potvrdi da postojeći Coolify edge/Traefik podržava sve potrebne HTTP i WebSocket rute, ispravno overwrite-uje XFF i realizuje siguran trust chain bez ovog HAProxy hopa, direktno rutiranje edge→backend za API/upload/socket i edge→Next za ostalo moglo bi pojednostaviti topologiju. Nije implementirano ni validirano. Traefik dokumentuje PROXY v1/v2 za **TCP** servise, što samo po sebi ne dokazuje podršku konkretnog Coolify HTTP upstreama ([Traefik dokumentacija](https://doc.traefik.io/traefik/v3.1/routing/services/)). Svaka zamjena zahtijeva staging test IP-a, spoofinga, WS/pollinga, uploadova i mobilnog backenda te odluku vlasnika.
+- Na izolovanom stagingu postaviti staging domenu u sve javne BUILD vrijednosti i potvrditi routing u UI-ju, DNS/TLS, strip prefix, portove i nema host portova. Mobilni produkcijski build bez izmjene ima ugrađenu produkcijsku domenu: koristiti sigurno, odobreno staging usmjeravanje te domene na uređaju bez uticaja na produkciju; ako nije moguće, zabilježiti NO-GO / odvojeni naknadni produkcijski smoke, ne tvrditi da je staging prošao.
+- Potvrditi login/refresh i API `/backend/api/v1`, slike, članstvo, ulaznice, polling i WebSocket upgrade na `/backend/socket.io` te namespace `/realtime`, i reconnect u postojećem mobilnom buildu. Izvan transportne putanje upgrade ne smije dati 101.
+- Provjeriti lažni XFF i stvarni `req.ip` preko Coolify → Next BFF → backend i direktno `/backend/api/v1`. Isti klijent iz više mreža i različiti klijenti sa različitim javnim IP-ovima: mjeriti throttling i 429; klijenti iza istog NAT-a dijele bucket. Ne logovati tajne.
+- Nakon odobrenog deploya provjeriti nove uploade slike i stare original/thumb/medium slike bez promjene ili brisanja mountova. Prethodno na stagingu izmjeriti rollback na sačuvani tag/sliku `vite-prod-2026-12`, uključujući web, API, mobile i socket smoke; cilj <5 min. Ne raditi `down -v`.
+- Tek nakon pisanog GO operator koristi provjerenu Coolify proceduru; zabilježiti prethodnu konfiguraciju, digest, vlasnika i vrijeme. Prvih 72 h pojačano praćenje i 14 dana posmatranja ostaju. **STOP prije koraka B.**

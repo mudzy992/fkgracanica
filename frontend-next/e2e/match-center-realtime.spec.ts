@@ -3,18 +3,19 @@ import { expect, test, type Page } from '@playwright/test';
 async function traceRealtime(page: Page, matchId: string) {
   const cdp = await page.context().newCDPSession(page);
   const socketIds = new Set<string>();
-  const evidence = { statuses: [] as number[], matchJoin: false, commentReceived: false };
+  const evidence = { statuses: [] as number[], namespace: false, matchJoin: false, commentReceived: false };
   await cdp.send('Network.enable');
   cdp.on('Network.webSocketCreated', ({ requestId, url }) => {
-    if (new URL(url).pathname.startsWith('/socket.io/')) socketIds.add(requestId);
+    if (new URL(url).pathname.startsWith('/backend/socket.io/')) socketIds.add(requestId);
   });
   cdp.on('Network.webSocketHandshakeResponseReceived', ({ requestId, response }) => {
     if (socketIds.has(requestId)) evidence.statuses.push(response.status);
   });
   page.on('websocket', (ws) => {
-    if (!new URL(ws.url()).pathname.startsWith('/socket.io/')) return;
+    if (!new URL(ws.url()).pathname.startsWith('/backend/socket.io/')) return;
     ws.on('framesent', ({ payload }) => {
       const data = String(payload);
+      if (data.startsWith('40/realtime')) evidence.namespace = true;
       if (data.includes('"match:join"') && data.includes(matchId)) evidence.matchJoin = true;
     });
     ws.on('framereceived', ({ payload }) => {
@@ -54,6 +55,7 @@ test.describe('Match Center Realtime (Socket.IO /realtime synchronization)', () 
       await spectatorPage.goto(`/utakmice/${encodeURIComponent(liveMatch.id)}`);
       await expect(spectatorPage.locator('main')).toBeVisible();
       await expect.poll(() => spectatorTrace.statuses, { message: 'public WebSocket upgrade must be HTTP 101' }).toContain(101);
+      await expect.poll(() => spectatorTrace.namespace, { message: 'production build must connect namespace /realtime via /backend/socket.io' }).toBe(true);
       await expect.poll(() => spectatorTrace.matchJoin, { message: 'public socket must join the seeded match room' }).toBe(true);
 
       // 2. Log in as Komentator and open the same match in Live Desk

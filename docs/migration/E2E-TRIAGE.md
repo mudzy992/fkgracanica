@@ -290,7 +290,7 @@ Ciljani isolated CI [47531071982](https://github.com/mudzy992/fkgracanica/action
 
 ## Puni run 47553108321 — triage prije novih popravki
 
-**NOVI padovi: nijedan identificiran.** Sva četiri ishoda odgovaraju već otvorenim ID-ovima ispod; nije dokazano da su novi zbog Compose/gateway promjene. Puni Playwright JSON (51 test: 47 expected, 3 unexpected, 1 flaky) i sanitizirani retry traceovi su u [runu 47553108321](https://github.com/mudzy992/fkgracanica/actions/runs/47553108321). `docker-compose.e2e.yml`, `scripts/e2e/nginx-e2e*.conf` i `deploy/next/haproxy.cfg` nemaju diff prema `d3f9013b`; test koristi izolovani E2E nginx/Compose, **ne produkcijski HAProxy**. Ovo ne provjerava produkcijski gateway ili Coolify.
+**NOVI padovi: nijedan identificiran.** Sva četiri ishoda odgovaraju već otvorenim ID-ovima ispod; nije dokazano da su novi zbog Compose/gateway promjene. Puni Playwright JSON (51 test: 47 expected, 3 unexpected, 1 flaky) i sanitizirani retry traceovi su u [runu 47553108321](https://github.com/mudzy992/fkgracanica/actions/runs/47553108321). U vrijeme tog runa E2E nginx/Compose nije imao diff prema `d3f9013b`; test koristio izolovani E2E nginx, ne produkcijski ingress. Noviji ingress i E2E prefix su promijenjeni; ovaj historijski run ne potvrđuje Coolify.
 
 | Test | Backlog / NOV | Klasifikacija i dokaz |
 |---|---|---|

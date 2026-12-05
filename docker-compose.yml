@@ -115,7 +115,7 @@ services:
     networks:
       - db_net
       - redis_net
-      - next_private
+      - default
 
     # P-CI04-2 (b): backend čeka da migrator uspješno završi migracije.
     depends_on:
@@ -187,22 +187,19 @@ services:
       context: .
       dockerfile: frontend-next/Dockerfile
       args:
-        NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:?Set canonical HTTPS site URL}"
-        NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:?Set same-origin HTTPS realtime namespace URL}"
+        NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:-https://fkgracanica.ba101.top}"
+        NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:-https://fkgracanica.ba101.top/realtime}"
+        NEXT_PUBLIC_SOCKET_IO_PATH: "${NEXT_PUBLIC_SOCKET_IO_PATH:-/backend/socket.io}"
     environment:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       PORT: 3000
       INTERNAL_API_URL: http://backend:3000/api/v1
-      NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:?Set canonical HTTPS site URL}"
-      NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:?Set same-origin HTTPS realtime namespace URL}"
+      NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:-https://fkgracanica.ba101.top}"
+      NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:-https://fkgracanica.ba101.top/realtime}"
     depends_on:
       backend:
         condition: service_healthy
-    networks:
-      default: {}
-      next_private:
-        aliases: [frontend-next]
     security_opt:
       - "no-new-privileges:true"
     logging:
@@ -214,25 +211,6 @@ services:
     cpus: 1.5
     restart: unless-stopped
 
-  next-gateway:
-    image: haproxy:3.0-alpine
-    volumes:
-      - ./deploy/next/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
-    depends_on:
-      frontend:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-    networks:
-      - next_private
-      - next_edge
-    mem_limit: 128m
-    cpus: 0.5
-    security_opt:
-      - no-new-privileges:true
-    restart: unless-stopped
-    # Only a restricted trusted TLS edge may connect, using PROXY protocol.
-
 
 networks:
 
@@ -241,9 +219,3 @@ networks:
 
   redis_net:
     external: true
-
-  next_private:
-    internal: true
-  next_edge:
-    external: true
-    name: "${NEXT_EDGE_NETWORK:?Create a restricted TLS-edge network}"

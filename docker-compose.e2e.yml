@@ -82,6 +82,7 @@ services:
       args:
         NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}"
         NEXT_PUBLIC_REALTIME_URL: "http://127.0.0.1:${E2E_NEXT_PORT:-4175}/realtime"
+        NEXT_PUBLIC_SOCKET_IO_PATH: /backend/socket.io
     depends_on:
       backend:
         condition: service_healthy

@@ -18,7 +18,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # Izvršavanje naredbe ovisno o odabiru
 case $izbor in
     1)
-        echo "Build only; Coolify deploy/cutover se ne pokreće. Gateway mora biti konfigurisan zasebno."
+        echo "Build only; Coolify deploy/cutover se ne pokreće. Coolify domena i /backend strip prefix moraju biti konfigurirani zasebno."
         cd "$ROOT_DIR" && ./scripts/docker-prod-build.sh
         ;;
     2)
