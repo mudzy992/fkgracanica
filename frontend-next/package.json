@@ -7,7 +7,7 @@
     "dev": "next dev --turbo",
     "build": "next build --turbo",
     "start": "next start",
-    "lint": "eslint --config ../frontend/eslint.config.mjs app components lib proxy.ts test e2e playwright.config.ts",
+    "lint": "eslint --config eslint.config.mjs app components lib proxy.ts test e2e playwright.config.ts",
     "typecheck": "tsc --noEmit",
     "test:role-home": "node --experimental-strip-types --test test/role-home.test.mjs",
     "test:public-language": "node --experimental-strip-types --test test/public-language.test.mjs",
