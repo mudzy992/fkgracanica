@@ -11,7 +11,15 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native-screens": "4.25.2",
-    "react-native-svg": "15.15.4"
+    "react-native-svg": "15.15.4",
+    "magicast": "0.5.5",
+    "source-map-js": "1.2.4",
+    "@babel/parser": "7.29.15",
+    "@babel/types": "7.29.15",
+    "@babel/helper-string-parser": "7.29.15",
+    "@babel/helper-validator-identifier": "7.29.7",
+    "punycode": "2.3.1",
+    "require-from-string": "2.0.2"
   },
   "overrides": {
     "react": "19.2.3",
