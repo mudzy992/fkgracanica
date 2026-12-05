@@ -46,6 +46,7 @@ export function QrCodeImage({
       <div
         style={{ width: size, height: size }}
         className="animate-pulse rounded-xl bg-surface-deep"
+        role="status"
         aria-label="Generisanje QR koda"
       />
     );

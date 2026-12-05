@@ -42,3 +42,19 @@ test('news category pills use theme text on measured light and dark surfaces', (
   for (const background of ['#ccd4e5', '#f2f5f9']) assert.ok(ratio('#0f172a', background) >= 4.5, background);
   for (const background of ['#0a142c', '#060e1b']) assert.ok(ratio('#f8fafc', background) >= 4.5, background);
 });
+
+test('disabled button tokens stay readable in both themes without opacity fades', () => {
+  const dark = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1];
+  const light = css.match(/html\[data-theme='light'\]\s*\{([\s\S]*?)\n\}/)?.[1];
+  const token = (text, name) => text?.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i'))?.[1];
+  for (const section of [dark, light]) {
+    const foreground = token(section, 'color-button-disabled-text');
+    const background = token(section, 'color-button-disabled-surface');
+    assert.ok(foreground && background, 'disabled text/surface tokens required for both themes');
+    assert.ok(ratio(foreground, background) >= 4.5, `${foreground} on ${background}`);
+  }
+  const source = readFileSync(new URL('../components/ui/button-variants.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /disabled:opacity-50|transition-all/);
+  assert.match(source, /disabled:text-button-disabled-text/);
+  assert.match(source, /disabled:bg-button-disabled-surface/);
+});

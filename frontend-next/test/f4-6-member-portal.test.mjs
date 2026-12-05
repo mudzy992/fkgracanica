@@ -53,3 +53,9 @@ test('F4-6: /moj-racun page, PrijavaClient, and proxy.ts enforce Q4 member porta
   const proxySrc = readFileSync(resolve(nextRoot, 'proxy.ts'), 'utf8');
   assert.match(proxySrc, /\/moj-racun/);
 });
+
+test('QR loading placeholder has a valid accessible status role', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../components/member/QrCodeImage.tsx', import.meta.url), 'utf8');
+  assert.match(source, /role="status"\s+aria-label="Generisanje QR koda"/);
+});
