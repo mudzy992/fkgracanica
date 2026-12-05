@@ -6,6 +6,38 @@
 
 ---
 
+## Kriterij brisanja Vitea — SVA četiri uslova prije bilo kakvog brisanja
+
+1. Staging je prošao, s identifikovanim runom i dokazima za sve obavezne provjere.
+2. Produkcijski cutover je izveden i radi stabilno najmanje **14 uzastopnih dana bez rollbacka**.
+3. Postojeća mobilna aplikacija je nakon cutovera potvrđena protiv produkcije (prijava/refresh, uploadi, realtime, plaćanja i QR tokovi).
+4. Tag `vite-final` i tačna produkcijska Vite Docker slika (identificirana digestom) su sačuvani u dostupnom registru **najmanje 90 dana** i operator je provjerio povrat.
+
+Ovo su uslovi za **stvarno uklanjanje**, a ne dokaz da su već ispunjeni. Uz njih važe i go/no-go uslovi ispod te izričita komanda vlasnika. Nema brisanja niti produkcijskog deploya u koraku A.
+
+### Povrat Vitea iz taga (operator, samo po nalogu i poslije staging probe)
+
+Tag `vite-final` lokalno pokazuje na `0f799ff22aedd25f055cd94475fbcc2dc10052ae`; fajl `frontend/Dockerfile` na tom commitu postoji. Tag **nije objavljen na udaljeni repozitorij** u ovoj sesiji; operator mora prvo osigurati i potvrditi njegovu trajnu dostupnost. Lokalan tag nije dokaz zadržavanja u registru. Docker/CI build tog Dockerfilea ovdje nije potvrđen; rollback nije verificiran dok staging proba i registrovani image digest ne uspiju. Preporučeni brzi povrat je prethodno sačuvana identična Vite slika, a ne čekanje kompilacije.
+
+Primjer tačnih komandi za operatora na odobrenom Docker hostu; `ROLLBACK_DIR` mora biti **nov, nepostojeći direktorij**, a `COMPOSE_PROJECT` tačan postojeći produkcijski Compose naziv. Učitajte odobreni produkcijski env/secret store iz Coolifyja bez ispisa tajni; posebno su potrebni postojeći build `VITE_API_URL`, `VITE_REALTIME_URL`, `VITE_SOCKET_IO_PATH` i Compose varijable. Izvršiti tek uz prethodno testiranu infrastrukturu i pisani GO za rollback:
+
+```sh
+: "${ROLLBACK_DIR:?Postavite novi put za rollback worktree}"
+: "${COMPOSE_PROJECT:?Postavite postojeci Compose project}"
+git cat-file -e 'vite-final^{commit}'       # ako nedostaje, preuzeti ocuvani tag od operatora
+git worktree add --detach "$ROLLBACK_DIR" vite-final
+git -C "$ROLLBACK_DIR" checkout --detach vite-final
+git -C "$ROLLBACK_DIR" rev-parse HEAD       # mora biti 0f799ff22aedd25f055cd94475fbcc2dc10052ae
+docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" config --quiet
+docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" build frontend
+docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" up -d --no-deps --no-build frontend
+docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" ps frontend
+```
+
+Zatim operator kroz prethodno provjerenu Coolify/edge proceduru vrati web upstream na Vite `frontend:3000` (port je definisan u `frontend/Dockerfile` na tagu); `/api/v1`, uploadi i Socket.IO ostaju direktno na backendu. Provjeriti health, login, mobile i rollback smoke. Ne mijenjati backend, bazu, upload volume ni API prefiks; ne izvršavati `down -v`. Sama `up` komanda ne prebacuje edge promet. Ako registry čuva digest prethodno provjerene produkcijske slike, koristiti ga umjesto lokalnog rebuilta prema operatorovom testiranom runbooku; sama gradnja ne garantuje identičan image niti povrat u nekoliko minuta.
+
+---
+
 ## 1. Ciljna produkcijska topologija (Docker / Coolify / Reverse Proxy)
 
 Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nastavlja rutirati API, uploade i Socket.IO direktno na `backend`**, nezavisno od toga da li web servira Vite ili Next.js!
@@ -16,10 +48,10 @@ Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nas
 | `/api/v1/uploads/files/*` | `backend:3000` (uz edge cache) | **MOBILE-CRITICAL** — direktno serviranje upload fajlova |
 | `/socket.io/*` (namespace `/realtime`) | `backend:3000` | **MOBILE-CRITICAL + `Q5` (`F2-1`)** — **OBAVEZNO direktno preko reverse proxyja (Traefik/Coolify) na istoj domeni, NIKAD kroz Next BFF!** Mora podržavati i `Upgrade: websocket` (`Connection: Upgrade`, timeout ≥ 60s) i HTTP long-polling fallback (`GET/POST /socket.io/?EIO=4&transport=polling`), bez izmjena backend CORS pravila ili Socket.IO događaja. |
 | `/api/auth/*`, `/api/backend/*`, `/api/health` | `frontend-next:3000` | Next.js BFF rute (prosljeđuju `X-Forwarded-For` i `X-Real-IP` iz proxyja!) |
-| `/*` (sve ostale web rute) | `frontend-next:3000` *(rollback: `frontend:80`)* | Samo zamjena ovog jednog upstreama vraća Vite za < 2 min |
+| `/*` (sve ostale web rute) | `frontend-next:3000` *(rollback: `frontend:3000`)* | Samo zamjena ovog jednog upstreama vraća Vite za < 2 min |
 
 ### Produkcijski `frontend-next/Dockerfile` zahtjevi (faza `F7-1`)
-- Multi-stage build na `node:22-alpine`: `deps` → `builder` (`output: 'standalone'`) → `runner` (non-root korisnik `nextjs:nodejs`).
+- Multi-stage build na `node:24-bookworm-slim`: `deps` → `builder` (`output: 'standalone'`) → `runner` (non-root korisnik `node`).
 - Env varijable (bez tajni u slici!):
   - Server-only: `INTERNAL_API_URL=http://backend:3000/api/v1`, `NODE_ENV=production`, `PORT=3000`, `HOSTNAME=0.0.0.0`.
   - Javne (`NEXT_PUBLIC_*`): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_REALTIME_URL`.
@@ -91,7 +123,7 @@ Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nas
 - Bilo kakva regresija u produkcijskoj mobilnoj aplikaciji.
 
 ### Koraci rollbacka (2–4 minute)
-1. **Reverse proxy / Coolify:** vratiti upstream za `/*` sa `frontend-next:3000` nazad na `frontend:80` (koji je ostavljen u pripravnosti).
+1. **Reverse proxy / Coolify:** vratiti upstream za `/*` sa `frontend-next:3000` nazad na `frontend:3000` (koji je ostavljen u pripravnosti).
 2. **Cache purge:** očistiti eventualni CDN/reverse-proxy HTML keš za `/`.
 3. **Verifikacija:** `curl -I https://<domena>/` potvrđuje Vite odgovor + login + mobilni smoke.
 4. **Dijagnostika:** sačuvati logove `docker logs frontend-next` prije zaustavljanja kontejnera; dokumentovati uzrok u `docs/migration/STATUS.md` i popraviti prije novog pokušaja.
@@ -172,7 +204,7 @@ Potvrditi login/refresh svih uloga, Monri sandbox, stvarnu mobile aplikaciju, ka
 
 GO samo ako staging checklist prođe, Q5 i RISK-02 kontrole stvarno rade, XFF/NAT ograničenja prihvaćena za stvarni promet, sve uloge/mobile/Monri rade i vlasnik odobri. NO-GO ako bilo koji sigurnosni hop, WS, plaćanje, skener ili mobile nije dokazan. Nakon cutovera rollback pri >1% 5xx tokom 3 minute, masovnim 429 ili bilo kakvom prekidu plaćanja, skenera ili mobile.
 
-Za povrat u nekoliko minuta operator odmah aktivira i reloaduje **unaprijed validiranu Vite edge konfiguraciju** prema `frontend:80` (konkretna Coolify komanda/procedura mora biti u operativnom zapisniku prije GO); zadržava iste direktne API/upload/Socket.IO rute, po potrebi purge HTML cache. Onda:
+Za povrat u nekoliko minuta operator odmah aktivira i reloaduje **unaprijed validiranu Vite edge konfiguraciju** prema `frontend:3000` (konkretna Coolify komanda/procedura mora biti u operativnom zapisniku prije GO); zadržava iste direktne API/upload/Socket.IO rute, po potrebi purge HTML cache. Onda:
 
 ```sh
 curl -fsS -o /dev/null -w 'rollback home %{http_code}\n' "$SITE/"
