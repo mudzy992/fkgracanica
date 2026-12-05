@@ -1,7 +1,7 @@
 import { getApiUrl } from './media';
 
 /** Safe server diagnostics: only an explicit endpoint label and status, never URLs, query strings or response bodies. */
-async function requestPublicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, allow404: boolean): Promise<T | null> {
+async function requestPublicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, allow404: boolean, allowEmptyBody = false): Promise<T | null> {
   let response: Response;
   try {
     response = await fetch(`${getApiUrl()}${path}`, { cache: 'no-store' });
@@ -17,7 +17,13 @@ async function requestPublicData<T>(path: string, endpoint: string, validate: (v
   if (allow404 && response.status === 204) return null;
   let value: unknown;
   try {
-    value = await response.json();
+    if (allowEmptyBody) {
+      const body = await response.text();
+      if (!body.trim()) return null;
+      value = JSON.parse(body);
+    } else {
+      value = await response.json();
+    }
   } catch {
     console.error(`[public-data] endpoint=${endpoint} status=invalid-json`);
     throw new Error(`Invalid public data: ${endpoint}`);
@@ -33,8 +39,8 @@ export async function publicData<T>(path: string, endpoint: string, validate: (v
   return (await requestPublicData(path, endpoint, validate, false)) as T;
 }
 
-export async function publicOptionalData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T): Promise<T | null> {
-  return requestPublicData(path, endpoint, validate, true);
+export async function publicOptionalData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, options?: { allowEmptyBody?: boolean }): Promise<T | null> {
+  return requestPublicData(path, endpoint, validate, true, options?.allowEmptyBody === true);
 }
 
 export function isArrayEnvelope(value: unknown): value is unknown[] | { data: unknown[] | { items: unknown[] } } | { items: unknown[] } {

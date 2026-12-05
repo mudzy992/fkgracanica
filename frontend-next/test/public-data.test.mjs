@@ -47,3 +47,13 @@ test('optional 204 response means an absent resource, not malformed JSON', async
   assert.equal(await api.publicOptionalData('/clubs/missing', '/clubs/:id', () => true), null);
   assert.deepEqual(errors, []);
 });
+
+test('explicitly optional empty 200 club response is absent, while malformed content still throws', async () => {
+  const errors = [];
+  const api = load(async () => ({ ok: true, status: 200, text: async () => '' }), errors);
+  assert.equal(await api.publicOptionalData('/clubs/missing', '/clubs/:id', () => true, { allowEmptyBody: true }), null);
+  assert.deepEqual(errors, []);
+  const bad = load(async () => ({ ok: true, status: 200, text: async () => 'not json' }), errors);
+  await assert.rejects(bad.publicOptionalData('/clubs/missing', '/clubs/:id', () => true, { allowEmptyBody: true }));
+  assert.deepEqual(errors, ['[public-data] endpoint=/clubs/:id status=invalid-json']);
+});
