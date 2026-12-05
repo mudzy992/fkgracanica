@@ -18,7 +18,7 @@ async function getPlayer(id: string): Promise<Player | null> {
     [`/players/${encodeURIComponent(id)}`, '/players/:id'],
     [`/clubs/players/${encodeURIComponent(id)}`, '/clubs/players/:id'],
   ]) {
-    const player = await publicOptionalData(path, endpoint, (v): v is Player => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'firstName' in v && typeof v.firstName === 'string' && 'lastName' in v && typeof v.lastName === 'string');
+    const player = await publicOptionalData(path, endpoint, (v): v is Player => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'firstName' in v && typeof v.firstName === 'string' && 'lastName' in v && typeof v.lastName === 'string', { allowEmptyBody: endpoint === '/players/:id' });
     if (player) return localizeCmsValue(player, await getRequestPublicLanguage()) as Player;
   }
   return null;
