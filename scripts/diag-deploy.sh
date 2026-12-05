@@ -24,6 +24,9 @@ if [ -z "$CONTAINER" ]; then
   exit 1
 fi
 
+echo "== Next/gateway: javni TLS edge mora ciljati next-gateway:8080 koristeći PROXY protokol; ne ciljati Next direktno."
+echo "== Ova skripta provjerava samo backend. Coolify mreža, edge i PROXY podrška moraju biti provjereni zasebno."
+
 echo "== kontejner: $CONTAINER"
 docker ps --filter "name=$CONTAINER" --format '  image={{.Image}}  status={{.Status}}'
 

@@ -2,8 +2,8 @@
 
 # Prikaz opcija korisniku
 echo "Odaberite opciju za pokretanje:"
-echo "1) Rebuild docker"
-echo "2) Regeneracija Docker lock fajlova (sync-docker-locks)"
+echo "1) Build Next/backend slika (bez deploya)"
+echo "2) Prikaz statusa lockfilea (ne mijenja lock)"
 echo "3) Prisma migracija"
 echo "4) GIT commit/push"
 echo "5) Mobile EAS build (development, lokalno)"
@@ -18,11 +18,11 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # Izvršavanje naredbe ovisno o odabiru
 case $izbor in
     1)
-        echo "Pokrećem: Rebuild docker..."
-        ./scripts/docker-prod-build.sh && docker compose up -d
+        echo "Build only; Coolify deploy/cutover se ne pokreće. Gateway mora biti konfigurisan zasebno."
+        cd "$ROOT_DIR" && ./scripts/docker-prod-build.sh
         ;;
     2)
-        echo "Pokrećem: Popravka CI..."
+        echo "Prikaz statusa zajedničkog lockfilea (no-op)..."
         ./scripts/sync-docker-locks.sh
         ;;
     3)

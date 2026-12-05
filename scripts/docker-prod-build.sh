@@ -36,10 +36,10 @@ if [ -n "$BASE_REF" ] && [ "${SKIP_CONDITIONAL:-0}" != "1" ]; then
     BACKEND_TOUCHED=0
     FRONTEND_TOUCHED=0
     # backend servis zavisi od: backend/, package.json/lock, prisma/, docker-compose.yml, Dockerfile
-    if echo "$CHANGED" | grep -Eq '^(backend/|prisma/|package\.json|package-lock\.json|docker-compose\.yml|backend/Dockerfile)'; then
+    if echo "$CHANGED" | grep -Eq '^(backend/|prisma/|frontend/package\.json|frontend-next/package\.json|mobile/package\.json|package\.json|package-lock\.json|docker-compose\.yml|\.dockerignore)'; then
       BACKEND_TOUCHED=1
     fi
-    if echo "$CHANGED" | grep -Eq '^(frontend-next/|frontend/package\.json|package\.json|package-lock\.json|docker-compose\.yml)'; then
+    if echo "$CHANGED" | grep -Eq '^(frontend-next/|frontend/package\.json|backend/package\.json|mobile/package\.json|package\.json|package-lock\.json|docker-compose\.yml|\.dockerignore)'; then
       FRONTEND_TOUCHED=1
     fi
     # Ako nijedan pattern nije pogodio, a CHANGED nije prazan — nepoznate promjene → gradi oba
