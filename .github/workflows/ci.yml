@@ -178,9 +178,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate without starting services
         run: |
-          docker compose config --quiet
+          if ! docker compose config --quiet > "$RUNNER_TEMP/compose-check.log" 2>&1; then
+            cat "$RUNNER_TEMP/compose-check.log"
+            echo "::error title=Compose config::$(tr '\n' ' ' < "$RUNNER_TEMP/compose-check.log" | cut -c1-2000)"
+            exit 1
+          fi
           docker compose config --format json > "$RUNNER_TEMP/compose.json"
-          node -e "const c=require(process.env.RUNNER_TEMP+'/compose.json'); const f=c.services.frontend, g=c.services['next-gateway']; if(f.ports?.length || g.ports?.length) throw Error('Next/gateway must not publish host ports'); if(!f.networks.next_private || !g.networks.next_private || !g.networks.next_edge) throw Error('missing gateway network'); console.log('docker compose config --quiet: PASS; frontend and gateway publish no host ports; next_private and next_edge configured')"
+          node -e "const c=require(process.env.RUNNER_TEMP+'/compose.json'); const f=c.services.frontend, g=c.services['next-gateway']; if(f.ports?.length || g.ports?.length) throw Error('Next/gateway must not publish host ports'); if(!('next_private' in f.networks) || !('next_private' in g.networks) || !('next_edge' in g.networks)) throw Error('missing gateway network'); console.log('docker compose config --quiet: PASS; frontend and gateway publish no host ports; next_private and next_edge configured')"
           echo '::notice title=Compose config::docker compose config --quiet PASS; frontend and gateway have no host ports; private and edge networks configured.'
 
   docker-build:
