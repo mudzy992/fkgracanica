@@ -136,6 +136,53 @@ jobs:
           node frontend-next/test/pwa-http.mjs
       - name: Next.js CMS server-rendering and XSS smoke test
         run: node frontend-next/test/cms-renderer-http.mjs
+  dependency-audit:
+    name: Next production dependency audit (informational)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Report npm audit findings
+        continue-on-error: true
+        run: |
+          set +e
+          npx --yes npm@11 audit --workspace frontend-next --omit=dev --json > audit-next.json
+          code=$?
+          node -e "const r=require('./audit-next.json'); console.log('Next production audit:', JSON.stringify(r.metadata?.vulnerabilities ?? r.error ?? {})); for (const [n,v] of Object.entries(r.vulnerabilities ?? {})) console.log(n, v.severity)"
+          if [ "$code" -ne 0 ]; then echo '::warning title=Next npm audit::Production dependency findings or audit error; see audit artifact and backlog CI-GAP-04.'; fi
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: next-production-audit
+          path: audit-next.json
+          if-no-files-found: warn
+
+  compose-config:
+    name: Validate Compose configuration (no deploy)
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://synthetic:synthetic@db.invalid:5432/synthetic
+      REDIS_URL: redis://redis.invalid:6379
+      API_PUBLIC_URL: https://example.test/api/v1
+      ADMIN_EMAIL: ci@example.test
+      ADMIN_PASSWORD: synthetic-ci-not-a-secret
+      JWT_ACCESS_SECRET: synthetic-ci-access-not-a-secret
+      JWT_REFRESH_SECRET: synthetic-ci-refresh-not-a-secret
+      NEXT_PUBLIC_SITE_URL: https://example.test
+      NEXT_PUBLIC_REALTIME_URL: https://example.test/realtime
+      NEXT_EDGE_NETWORK: next-ci-edge
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate without starting services
+        run: |
+          docker compose config --quiet
+          docker compose config --format json > "$RUNNER_TEMP/compose.json"
+          node -e "const c=require(process.env.RUNNER_TEMP+'/compose.json'); const f=c.services.frontend, g=c.services['next-gateway']; if(f.ports?.length || g.ports?.length) throw Error('Next/gateway must not publish host ports'); if(!f.networks.next_private || !g.networks.next_private || !g.networks.next_edge) throw Error('missing gateway network'); console.log('docker compose config --quiet: PASS; frontend and gateway publish no host ports; next_private and next_edge configured')"
+          echo '::notice title=Compose config::docker compose config --quiet PASS; frontend and gateway have no host ports; private and edge networks configured.'
+
   docker-build:
     name: Docker images (no push)
     runs-on: ubuntu-latest
