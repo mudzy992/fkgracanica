@@ -106,7 +106,7 @@ test('F4-4: CommentatorDashboard and LiveMatchDesk enforce role boundary, >=48px
   );
   assert.match(deskSrc, /createLiveSingleFlightGuard/);
   assert.match(deskSrc, /deriveLiveConnectionState/);
-  assert.match(deskSrc, /\/realtime/);
+  assert.match(deskSrc, /browserRealtimeConfig/);
   assert.match(deskSrc, /min-h-12/);
   assert.doesNotMatch(deskSrc, /localhost|127\.0\.0\.1/);
 });

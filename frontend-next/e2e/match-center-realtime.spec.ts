@@ -58,11 +58,15 @@ test.describe('Match Center Realtime (Socket.IO /realtime synchronization)', () 
       await expect.poll(() => spectatorTrace.namespace, { message: 'production build must connect namespace /realtime via /backend/socket.io' }).toBe(true);
       await expect.poll(() => spectatorTrace.matchJoin, { message: 'public socket must join the seeded match room' }).toBe(true);
 
+      let spectatorNavigations = 0;
+      spectatorPage.on('framenavigated', (frame) => { if (frame === spectatorPage.mainFrame()) spectatorNavigations += 1; });
+
       // 2. Log in as Komentator and open the same match in Live Desk
       await loginAs(commentatorPage, 'komentator');
       await commentatorPage.goto(`/admin/live/${encodeURIComponent(liveMatch.id)}`);
       await expect(commentatorPage.locator('main')).toBeVisible();
       await expect.poll(() => commentatorTrace.statuses, { message: 'commentator WebSocket upgrade must be HTTP 101' }).toContain(101);
+      await expect.poll(() => commentatorTrace.namespace, { message: 'commentator must connect namespace /realtime via /backend/socket.io' }).toBe(true);
       await expect.poll(() => commentatorTrace.matchJoin, { message: 'commentator socket must join the same match room' }).toBe(true);
 
       const commentInput = commentatorPage.getByPlaceholder('Napiši komentar…').first();
@@ -81,6 +85,7 @@ test.describe('Match Center Realtime (Socket.IO /realtime synchronization)', () 
       // 4. Verify public Match Center receives the comment via Socket.IO `/realtime` (no reload!)
       await expect(spectatorPage.getByText(uniqueComment)).toBeVisible({ timeout: 15_000 });
       expect(spectatorTrace.commentReceived, 'public socket must receive match:comment').toBe(true);
+      expect(spectatorNavigations, 'public page must not reload').toBe(0);
       await expect.poll(() => commentatorTrace.commentReceived, { message: 'commentator socket must receive match:comment' }).toBe(true);
 
       spectatorGuard.assertClean();

@@ -8,6 +8,7 @@ import { Wifi, WifiOff } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { Card } from '../../../components/ui/card';
 import { getAuthHeader } from '../../../lib/api';
+import { browserRealtimeConfig } from '../../../lib/live-realtime';
 import { useAuth } from '../../../lib/auth';
 import { getApiUrl } from '../../../lib/media';
 import { hasPermission } from '../../../lib/permissions';
@@ -138,8 +139,9 @@ export function LiveMatchDesk() {
       try {
         const { io } = await import('socket.io-client');
         if (cancelled) return;
-        socket = io('/realtime', {
-          path: '/socket.io',
+        const { url, path } = browserRealtimeConfig();
+        socket = io(url, {
+          path,
           transports: ['websocket', 'polling'],
           reconnection: true,
           reconnectionDelay: 1000,
