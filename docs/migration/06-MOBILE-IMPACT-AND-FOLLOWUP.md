@@ -106,3 +106,16 @@ Automatski checker `npm run check:api-contracts` (`scripts/contracts/extract-bac
 
 - Root lock trenutno dijeli `socket.io-client`/`engine.io-client` između Next i mobile; `ws@8.21.1` je prijavljen u npm auditu za GHSA-37g9-w4hg-h9qr. U posebnoj mobile fazi pregledati stvarnu platformsku izloženost, nadograditi kompatibilni `engine.io-client`/`ws` uz lockfile, testirati reconnect, room događaje i sve podržane mobilne platforme te objaviti zaseban mobile build.
 - **Sada se ništa ne mijenja** u mobile manifestu, shared overrideu ili lockfileu. Web build alias na browser distribuciju ne mijenja mobile runtime niti zatvara mobile audit.
+
+### `MOB-09` — Uklanjanje privremenog Vite workspace manifesta
+
+Ukloniti `frontend` workspace i mrtve Vite zavisnosti iz root lockfilea tek u posvećenoj mobile fazi, uz stvarni EAS build i poređenje instalacija. Pripremni pokušaj rezanja promijenio je instalacije: [run 47549646221](https://github.com/mudzy992/fkgracanica/actions/runs/47549646221). Mobile EAS probe bile su aproksimacije, ne stvarni EAS build.
+
+| Instalacija | Original → kandidat, jedinstveni ime@verzija | Uklonjeno | Dodano |
+|---|---:|---:|---:|
+| Backend CI/dev | 1614 → 1509 | 110 | 5 |
+| Backend produkcijska proba | 1010 → 970 | 40 | 0 |
+| Mobile produkcijska proba | 719 → 717 | 2 | 0 |
+| Mobile dev proba | 788 → 752 | 41 | 5 |
+
+Status: `NIJE POČETO`. Manifest ostaje nepromijenjen do verifikovanog rješenja.
