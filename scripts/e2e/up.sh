@@ -37,8 +37,11 @@ curl -fsS "http://127.0.0.1:${E2E_BACKEND_PORT}/api/v1/health" >/dev/null
 echo "[e2e/up] Verifying Next.js through the same-origin proxy..."
 curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/o-klubu" >/dev/null
 
+echo "[e2e/up] Verifying backend prefix and strip through the same proxy..."
+curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/backend/api/v1/health" >/dev/null
+
 echo "[e2e/up] Verifying Socket.IO Engine.IO handshake through the same proxy..."
-handshake="$(curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/socket.io/?EIO=4&transport=polling")"
+handshake="$(curl -fsS "http://127.0.0.1:${E2E_NEXT_PORT}/backend/socket.io/?EIO=4&transport=polling")"
 if [[ "$handshake" != 0\{* || "$handshake" != *'"websocket"'* ]]; then
   echo "[e2e/up] Socket.IO proxy handshake failed or lacks websocket upgrade." >&2
   exit 1

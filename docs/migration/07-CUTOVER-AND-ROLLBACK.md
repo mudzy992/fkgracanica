@@ -34,7 +34,7 @@ docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" up -d
 docker compose -p "$COMPOSE_PROJECT" -f "$ROLLBACK_DIR/docker-compose.yml" ps frontend
 ```
 
-Zatim operator kroz prethodno provjerenu Coolify/edge proceduru vrati web upstream na Vite `frontend:3000` (port je definisan u `frontend/Dockerfile` na tagu); `/api/v1`, uploadi i Socket.IO ostaju direktno na backendu. Provjeriti health, login, mobile i rollback smoke. Ne mijenjati backend, bazu, upload volume ni API prefiks; ne izvršavati `down -v`. Sama `up` komanda ne prebacuje edge promet. Ako registry čuva digest prethodno provjerene produkcijske slike, koristiti ga umjesto lokalnog rebuilta prema operatorovom testiranom runbooku; sama gradnja ne garantuje identičan image niti povrat u nekoliko minuta.
+Zatim operator kroz prethodno provjerenu Coolify/edge proceduru vrati web upstream na Vite `frontend:3000` (port je definisan u `frontend/Dockerfile` na tagu); `/backend/api/v1`, uploadi i `/backend/socket.io` ostaju direktno na backendu sa strip prefixom. Provjeriti health, login, mobile i rollback smoke. Ne mijenjati backend, bazu, upload volume ni API prefiks; ne izvršavati `down -v`. Sama `up` komanda ne prebacuje edge promet. Ako registry čuva digest prethodno provjerene produkcijske slike, koristiti ga umjesto lokalnog rebuilta prema operatorovom testiranom runbooku; sama gradnja ne garantuje identičan image niti povrat u nekoliko minuta.
 
 ---
 
@@ -44,19 +44,19 @@ Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nas
 
 | Javna putanja | Upstream servis | Napomena |
 |---|---|---|
-| `/api/v1/*` | `backend:3000` | **MOBILE-CRITICAL** — direktno na NestJS, nikad kroz Next.js |
-| `/api/v1/uploads/files/*` | `backend:3000` (uz edge cache) | **MOBILE-CRITICAL** — direktno serviranje upload fajlova |
-| `/socket.io/*` (namespace `/realtime`) | `backend:3000` | **MOBILE-CRITICAL + `Q5` (`F2-1`)** — **OBAVEZNO direktno preko reverse proxyja (Traefik/Coolify) na istoj domeni, NIKAD kroz Next BFF!** Mora podržavati i `Upgrade: websocket` (`Connection: Upgrade`, timeout ≥ 60s) i HTTP long-polling fallback (`GET/POST /socket.io/?EIO=4&transport=polling`), bez izmjena backend CORS pravila ili Socket.IO događaja. |
-| `/api/auth/*`, `/api/backend/*`, `/api/health` | `frontend-next:3000` | Next.js BFF rute (prosljeđuju `X-Forwarded-For` i `X-Real-IP` iz proxyja!) |
-| `/*` (sve ostale web rute) | `frontend-next:3000` *(rollback: `frontend:3000`)* | Povrat ovisi o pripremljenoj slici i validiranoj edge proceduri; vrijeme nije dokazano |
+| `/backend/api/v1/*` | `backend:3000` (strip `/backend`) | **MOBILE-CRITICAL** — direktno na NestJS, nikad kroz Next.js |
+| `/backend/api/v1/uploads/files/*` | `backend:3000` (strip `/backend`) (uz edge cache) | **MOBILE-CRITICAL** — direktno serviranje upload fajlova |
+| `/backend/socket.io/*` (namespace `/realtime`) | `backend:3000` | **MOBILE-CRITICAL + `Q5` (`F2-1`)** — **OBAVEZNO direktno preko reverse proxyja (Traefik/Coolify) na istoj domeni, NIKAD kroz Next BFF!** Mora podržavati i `Upgrade: websocket` (`Connection: Upgrade`, timeout ≥ 60s) i HTTP long-polling fallback (`GET/POST /backend/socket.io/?EIO=4&transport=polling`), bez izmjena backend CORS pravila ili Socket.IO događaja. |
+| `/api/auth/*`, `/api/backend/*`, `/api/health` | `frontend:3000` | Next.js BFF rute (prosljeđuju `X-Forwarded-For` i `X-Real-IP` iz proxyja!) |
+| `/*` (sve ostale web rute) | `frontend:3000` *(rollback: `frontend:3000`)* | Povrat ovisi o pripremljenoj slici i validiranoj edge proceduri; vrijeme nije dokazano |
 
 ### Produkcijski `frontend-next/Dockerfile` zahtjevi (faza `F7-1`)
 - Multi-stage build na `node:24-bookworm-slim`: `deps` → `builder` (`output: 'standalone'`) → `runner` (non-root korisnik `node`).
 - Env varijable (bez tajni u slici!):
   - Server-only: `INTERNAL_API_URL=http://backend:3000/api/v1`, `NODE_ENV=production`, `PORT=3000`, `HOSTNAME=0.0.0.0`.
-  - Javne (`NEXT_PUBLIC_*`): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_REALTIME_URL`.
+  - Javne (`NEXT_PUBLIC_*`): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_REALTIME_URL`, `NEXT_PUBLIC_SOCKET_IO_PATH` (BUILD).
 - Resursi: memorija limit `512M`–`1G`, CPU `0.5`–`1.0`, Docker `HEALTHCHECK` na `http://127.0.0.1:3000/api/health` svakih 15s.
-- `frontend` (Vite) image i compose profil ostaju sačuvani pod tagom `vite-fallback` tokom cijelog perioda stabilizacije.
+- Vite slika mora biti sačuvana po digestu, a kod pod tagom `vite-prod-2026-12`; dostupnost i povrat nisu potvrđeni.
 
 ---
 
@@ -72,11 +72,11 @@ Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nas
      - pre-hydration Light/Dark inline skriptu (`#fk-theme-init`) niti Next.js hidrataciju (`TURBOPACK` / `self.__next_f`), uz test osvježavanja u Light temi bez flash-a tamne teme (`Q2`, `F-SEC-012`),
      - YouTube (`youtube-nocookie.com`) i Vimeo (`player.vimeo.com`) embed u vijestima i CMS rich-text sekcijama (`F-SEC-006`, `F-B-003`),
      - Monri payment formu / redirect / iframe tok na `/clanstvo` i `/ulaznice` (`https://*.monri.com`),
-     - Socket.IO realtime konekciju (`wss://.../socket.io` + namespace `/realtime`) na `/live/[id]` i `/utakmice/[id]`,
+     - Socket.IO realtime konekciju (`wss://.../backend/socket.io` + namespace `/realtime`) na `/live/[id]` i `/utakmice/[id]`,
      - učitavanje uploadovanih slika preko `/api/backend/uploads/files/*` i eksternih HTTPS slika u CMS sadržaju.
   3. **Socket.IO `/realtime` reverse-proxy smoke test (`Q5` / `F2-1` — WebSocket upgrade + polling fallback):**
-     - **WebSocket upgrade provjera:** otvoriti `/utakmice/<id>` i `/live/<id>` na stagingu na istoj javnoj domeni; u DevTools Network → WS potvrditi da `wss://<domena>/socket.io/?EIO=4&transport=websocket` vraća HTTP **`101 Switching Protocols`** direktno sa `backend:3000` (bez Next BFF proxyja i bez CORS grešaka) te prima `match:score:updated` / `match:clock:updated` / `match:event:added` nakon `join:match`.
-     - **HTTP polling fallback provjera:** testirati sa blokiranim WebSocketom (ili `curl "https://<domena>/socket.io/?EIO=4&transport=polling"`) i potvrditi HTTP **`200 OK`** sa validnim Engine.IO handshake payloadom (`0{"sid":...}`), čime je garantovan fallback u restriktivnim mobilnim/korporativnim mrežama.
+     - **WebSocket upgrade provjera:** otvoriti `/utakmice/<id>` i `/live/<id>` na stagingu na istoj javnoj domeni; u DevTools Network → WS potvrditi da `wss://<domena>/backend/socket.io/?EIO=4&transport=websocket` vraća HTTP **`101 Switching Protocols`** direktno sa `backend:3000` (bez Next BFF proxyja i bez CORS grešaka) te prima `match:score:updated` / `match:clock:updated` / `match:event:added` nakon `join:match`.
+     - **HTTP polling fallback provjera:** testirati sa blokiranim WebSocketom (ili `curl "https://<domena>/backend/socket.io/?EIO=4&transport=polling"`) i potvrditi HTTP **`200 OK`** sa validnim Engine.IO handshake payloadom (`0{"sid":...}`), čime je garantovan fallback u restriktivnim mobilnim/korporativnim mrežama.
      - **Mobile-safety potvrda:** postojeći `backend/src/realtime/` namespace `/realtime` i svi nazivi događaja ostaju nepromijenjeni; produkcijska mobilna aplikacija uredno prima live događaje.
 - [ ] **Staging 48h test:** Next.js kontejner radi 48h na stagingu bez memory leaka, 5xx grešaka ili `429` throttle grešaka.
 - [ ] **Lighthouse na stagingu:** Performance ≥ 90, SEO ≥ 95, Accessibility ≥ 90; 0 horizontalnog overflowa na 375/768/1280px.
@@ -89,11 +89,11 @@ Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nas
 
 ## 3. Checklist prije cutovera (T-24h do T-0)
 
-1. Kreirati git tag `pre-nextjs-cutover` i potvrditi svjež backup PostgreSQL baze (iako se DB šema ne mijenja).
+1. Potvrditi postojeći tag `vite-prod-2026-12` i svjež backup PostgreSQL baze; ne mijenjati tagove.
 2. Smanjiti DNS/CDN TTL samo ako se mijenja host (ako se mijenja samo Coolify/Traefik upstream na istom serveru, DNS ostaje netaknut).
-3. Na odvojenom stagingu izgraditi Next servis `frontend` i gateway; aktivna produkcija se ne dira bez GO CUTOVER.
-4. Potvrditi `GET http://frontend-next:3000/api/health` → `200 OK`, `/sitemap.xml` → `200`, `/robots.txt` → `200`.
-5. Preusmjeriti `/*` (izuzev `/api/v1/*` i `/realtime`) na `frontend-next:3000`.
+3. Na odvojenom stagingu izgraditi Next servis `frontend` i potvrditi Coolify rute; aktivna produkcija se ne dira bez GO CUTOVER.
+4. Potvrditi `GET http://frontend:3000/api/health` → `200 OK`, `/sitemap.xml` → `200`, `/robots.txt` → `200`.
+5. Tek nakon GO kroz Coolify rutirati `/backend` sa strip prefixom na backend, a ostalo na `frontend:3000`.
 
 ---
 
@@ -105,12 +105,12 @@ Ključno pravilo za mobilnu sigurnost: **reverse proxy (Traefik/Caddy/Nginx) nas
 - [ ] Sačekati/simulirati 401 refresh na POST zahtjevu (potvrditi bez 502).
 - [ ] `/aplikacija` → klik na APK preuzimanje vraća HTTP 200 binarni stream (ne `backend:3000`).
 - [ ] `/clanstvo` i `/ulaznice` → pokretanje Monri forme bez greške.
-- [ ] Provjera security headera (`curl -I https://<domena>/`) i `Cache-Control` za `/api/v1/uploads/files/*`.
+- [ ] Provjera security headera (`curl -I https://<domena>/`) i `Cache-Control` za `/backend/api/v1/uploads/files/*`.
 - [ ] Nepostojeći URL (`/vijesti/nepostoji-xyz`) vraća pravi HTTP `404` (ne 200 soft-404).
 
 ### B. Mobile-safety smoke (OBAVEZNO)
 - [ ] Otvoriti postojeću produkcijsku mobilnu aplikaciju bez reinstalacije.
-- [ ] Provjeriti: učitavanje naslovnice/vijesti, slike iz `/api/v1/uploads/files/*`, prijava/refresh, live utakmica (`/realtime`), pregled članske kartice i ulaznica.
+- [ ] Provjeriti: učitavanje naslovnice/vijesti, slike iz `/backend/api/v1/uploads/files/*`, prijava/refresh, live utakmica (`/realtime`), pregled članske kartice i ulaznica.
 
 ---
 
