@@ -110,3 +110,5 @@ U najnovijem punom [47395405640](https://github.com/mudzy992/fkgracanica/actions
 | E2E-21 | desktop moderator RBAC **flaky** | Prvi login 429 u 11 ms, retry prošao; hipoteza zajednički CI rate-limit prozor, ne dokaz izloženosti zabranjenih ruta. Ranije direktni backend 403 i autorizovani fallback potvrđeni. |
 
 QR loading ARIA i contrast nisu proglašeni popravljenim; `APP-BUG-SUSPECT` za Tiptap ostaje otvoren. `F-SEC-001` staging i `RISK-02` mrežne kontrole su GO uslovi, ne odrađeni staging.
+
+- **E2E-20 i E2E-19 — A4 napredak:** QR status semantika i zajednički disabled button token popravljeni uz lokalni RED→GREEN; ciljani [47531071982](https://github.com/mudzy992/fkgracanica/actions/runs/47531071982) 12/12 bez flaky (authenticated axe desktop/mobile). Staging test loading state i provjera relevantnog dugmeta ostaju otvoreni; run nije dokaz da je axe baš uhvatio QR placeholder niti definitivan dokaz uzroka starog 3,34:1.
