@@ -139,7 +139,7 @@ for (const { key, line } of composeBuildArgs()) {
   });
 }
 
-for (const file of ['backend/Dockerfile', 'frontend/Dockerfile']) {
+for (const file of ['backend/Dockerfile', 'frontend-next/Dockerfile']) {
   if (!existsSync(join(ROOT, file))) continue;
   for (const { key, line } of dockerfileArgs(file)) {
     if (!FORBIDDEN_ARG.test(key)) continue;

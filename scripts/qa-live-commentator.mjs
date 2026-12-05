@@ -14,8 +14,8 @@ loadEnv({ path: resolve(__dirname, '../.env') });
 const API_BASE = (process.env.API_PUBLIC_URL ?? '').replace(/\/$/, '');
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@fkgracanica.ba';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const REALTIME_URL = process.env.VITE_REALTIME_URL ?? '';
-const SOCKET_PATH = process.env.VITE_SOCKET_IO_PATH ?? '/backend/socket.io';
+const REALTIME_URL = process.env.NEXT_PUBLIC_REALTIME_URL ?? '';
+const SOCKET_PATH = process.env.NEXT_PUBLIC_SOCKET_IO_PATH ?? '/socket.io';
 const ROUND_RAW = process.env.QA_MATCH_ROUND;
 const TARGET_ROUND = Number(ROUND_RAW);
 

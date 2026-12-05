@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # P-CI04-2 napredno: parallel + BuildKit cache + uslovni build po git diff.
 #   - DOCKER_BUILDKIT=1 + BuildKit cache mount (`--mount=type=cache`) u
-#     backend/frontend Dockerfile smanjuje `npm ci` 2-3 min → ~20 s.
+#     backend/Next Dockerfile smanjuje `npm ci` 2-3 min → ~20 s.
 #   - `--parallel` gradi backend i frontend istovremeno (3-4 min uštede).
 #   - Uslovni build: ako git diff pokazuje da je diran samo backend
 #     (ili samo frontend), drugi servis se preskače (`--no-cache` se ne
@@ -39,7 +39,7 @@ if [ -n "$BASE_REF" ] && [ "${SKIP_CONDITIONAL:-0}" != "1" ]; then
     if echo "$CHANGED" | grep -Eq '^(backend/|prisma/|package\.json|package-lock\.json|docker-compose\.yml|backend/Dockerfile)'; then
       BACKEND_TOUCHED=1
     fi
-    if echo "$CHANGED" | grep -Eq '^(frontend/|package\.json|package-lock\.json|docker-compose\.yml|frontend/Dockerfile)'; then
+    if echo "$CHANGED" | grep -Eq '^(frontend-next/|frontend/package\.json|package\.json|package-lock\.json|docker-compose\.yml)'; then
       FRONTEND_TOUCHED=1
     fi
     # Ako nijedan pattern nije pogodio, a CHANGED nije prazan — nepoznate promjene → gradi oba

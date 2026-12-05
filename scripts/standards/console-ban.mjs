@@ -10,7 +10,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SRC_PREFIXES = ['backend/src/', 'backend/test/', 'frontend/src/', 'mobile/src/', 'mobile/app/'];
+const SRC_PREFIXES = ['backend/src/', 'backend/test/', 'frontend-next/app/', 'frontend-next/components/', 'frontend-next/lib/', 'mobile/src/', 'mobile/app/'];
 const ALLOW_RE = /(^|\/)(logger|logging)(\.|\/)/;
 const BAN_RE = /console\.(log|debug|info)\s*\(/;
 
