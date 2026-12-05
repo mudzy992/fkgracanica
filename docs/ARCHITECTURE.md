@@ -4,11 +4,11 @@
 
 ## Pregled
 
-Monorepo (npm workspaces: `backend`, `frontend`, `mobile`) — **API-first** platforma:
+Monorepo (npm workspaces: `backend`, `frontend`, `frontend-next`, `mobile`) — **API-first** platforma:
 web i mobilni klijenti dijele isti REST API i Socket.IO realtime kanal.
 
 ```
-frontend (React SPA + admin)  ─┐
+frontend-next (Next.js + admin)  ─┐
                                ├─► backend (NestJS, /api/v1) ─► PostgreSQL (Prisma 7)
 mobile  (Expo, expo-router)   ─┘         │
                                           ├─► Redis (opciono): BullMQ email red + ioredis keš
@@ -40,14 +40,9 @@ mobile  (Expo, expo-router)   ─┘         │
 - **Upload**: fajlovi na hostu (`/mnt/shared-app-files/fkgracanica` → `/app/uploads`),
   u bazi samo putanje; image renditions (thumb/medium/original).
 
-## Frontend (`frontend/`)
+## Frontend (`frontend-next/`)
 
-- React 19 + Vite 8 + Tailwind 4; React Router 7 (`src/router/app-routes.tsx`),
-  TanStack Query, Zod + RHF, i18next (bs/en), tema (`src/lib/theme.tsx`), PWA
-  (`public/manifest.json`, `sw.js`, `offline.html`).
-- Stranice: `pages/public` (25 .tsx), `pages/admin` (147 .tsx, 15 sekcija),
-  `pages/showcase` (režim "u izradi" — javni demo), `pages/home`.
-- Admin ruta zaštićena `ProtectedRoute`; login: `/prijava` (član) i `/admin/login`.
+Next.js 16 App Router, React 19, Tailwind 4 i BFF; rute su u `app/`, komponente u `components/`, zajednički kod u `lib/`. `frontend/package.json` je samo privremeni workspace manifest (MOB-09), bez Vite aplikacije. Gateway prosljeđuje `/api/v1`, `/uploads`, `/socket.io` i `/realtime` direktno backendu. Staging mrežne granice nisu potvrđene.
 
 ## Mobile (`mobile/`)
 

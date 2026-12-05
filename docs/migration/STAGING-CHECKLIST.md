@@ -5,6 +5,8 @@
 
 ---
 
+Next-only Compose je `docker-compose.yml` (servisi `frontend` i `next-gateway`); stari overlay je uklonjen. Rollback se priprema iz `vite-prod-2026-12`, ne iz ove grane. Nije izvršeno.
+
 ## 1. Infrastruktura, Proxy, CSP i HTTPS (`F0`–`F1`, `F4-5`)
 
 - [ ] **Reverse proxy IP / `X-Forwarded-For` (`F-SEC-001`, `F1-2`):** Poslati zahtjev iza pravog Traefik/Coolify/Nginx proxyja na `/api/auth/login` i `/api/backend/*` sa lažiranim `X-Forwarded-For: 1.2.3.4`; potvrditi u NestJS logovima da `req.ip` dobija stvarnu klijentsku IP adresu, a ne IP proxyja/Next kontejnera ni lažirani `1.2.3.4`, te da `ThrottlerGuard` (`100 req/60s`) izoluje različite korisnike.

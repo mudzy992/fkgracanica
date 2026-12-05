@@ -18,10 +18,10 @@ gh run download 46598616977 --name next-e2e-46598616977-1 --dir ./e2e-artifacts-
 
 ### Pregled sigurnosti workflowa i ciljani runovi (F6-2)
 
-- Minimalna dozvola `contents: read`; nema `pull_request_target` ni produkcijskih GitHub secrets. Akcije su pinovane na verziju `@v4`, checkout ne zadržava token. `concurrency` ograničava runove po grani, uz `cancel-in-progress: true`. Okidači su samo `push` na `arena/f193063e-fkgracanica` i `workflow_dispatch`.
+- Minimalna dozvola `contents: read`; nema `pull_request_target` ni produkcijskih GitHub secrets. Akcije su pinovane na verziju `@v4`, checkout ne zadržava token. `concurrency` ograničava runove po grani, uz `cancel-in-progress: true`. Okidači su samo `push` na `arena/00df26dc-fkgracanica` i `workflow_dispatch`.
 - `workflow_dispatch` prihvata `spec` (prazno = cijeli paket; u suprotnom jedan ili više postojećih naziva `*.spec.ts`, odvojenih zarezom). Nema shell interpolacije unosa; resolver odbija nepoznate fajlove, opcije, putanje, globs i duplikate:
   ```bash
-  gh workflow run next-e2e.yml --ref arena/f193063e-fkgracanica -f spec=language.spec.ts,public-flows.spec.ts
+  gh workflow run next-e2e.yml --ref arena/00df26dc-fkgracanica -f spec=language.spec.ts,public-flows.spec.ts
   ```
 - **Provjereno:** `workflow_dispatch` sa `spec=language.spec.ts` stvarno je pokrenuo [run 46704852519](https://github.com/mudzy992/fkgracanica/actions/runs/46704852519) na migracijskoj grani (2 passed / 2 failed), iako provjera putanje na `main` nije pronašla ovaj workflow. Ako dispatch ikada nije dostupan, ciljani run se može pokrenuti pushom commita na migracijsku granu s validiranim trailerom `E2E-SPEC: language.spec.ts,public-flows.spec.ts`. Push bez trailera pokreće cijeli paket. Trailer mora biti zaseban red commit poruke; rezultat je također izolovani GitHub Actions run.
 - JSON/HTML/traceovi i logovi se uploaduju i na padu, **retencija 3 dana**. Ako sandbox ne može pristupiti GitHub blob hostu, originalni JSON je dostupan i kao gzip/base64 segmenti `E2E-REPORT-<n>-OF-<total>` u check anotacijama; složiti po broju i dekodirati prije upotrebe. **Ne tretirati listanje testova niti `flaky` kao dokaz prolaza rute.** Ciljani izvještaj ne pokriva ostale specove; ne unapređivati Matricu 03 na osnovu nepotpunog skupa tagiranih testova. Pogledati [`E2E-TRIAGE.md`](./E2E-TRIAGE.md) za rezultate.

@@ -57,3 +57,7 @@
 | `docs/archive/plans/*.plan.md` | 21 | Penzionisani Cursor planovi (uzrok 398 polomljenih relativnih linkova u `docs-links.mjs`). |
 | `docs/archive/legacy/*` | 4 | Rana dokumentacija i stari compose fajl — nikad ne koristiti. |
 | `docs/matrices/README.md` | 1 | Zamijenjeno matricama `03`, `04` i `05` u `docs/migration/`. |
+
+## Nadgrobni workspace (ova grana)
+
+Vite aplikacijski kod je uklonjen; `frontend/package.json` ostaje radi root lockfilea (MOB-09). Dokumenti `docs/archive/`, `docs/audits/`, `AUDIT/`, `docs/active/` i raniji migracijski planovi/snimci opisuju istorijsko stanje i ne predstavljaju upute za aktivni build.

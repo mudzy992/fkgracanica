@@ -1,6 +1,7 @@
 #!/bin/sh
-# pre-push hook — audit gate (zero-dep; CI-01, vidi docs/CONVENTIONS.md)
-# Aktivira se: git config core.hooksPath .githooks   (po clone-u — vidi docs/CI.md)
+# Next-only local gate; full CI and staging evidence remain separate.
 set -e
-echo "pre-push: check:all …"
-node scripts/standards/check-all.mjs
+npm run lint
+npm run typecheck
+npm run test
+npm run check:api-contracts

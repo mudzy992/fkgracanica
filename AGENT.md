@@ -16,7 +16,7 @@ Trenutna faza, zadnji završeni zadatak, sljedeći zadatak i blokeri uvijek živ
 ## 2. Scope IN / OUT (stroga zabrana širenja)
 
 - **IN:** Vite → Next.js funkcionalni i SEO paritet, BFF sigurnost, 6 role dashboarda, testovi/E2E, Docker/CI/cutover.
-- **OUT (ZABRANJENO):** širenje lokalizacije/prevoda, nove funkcionalnosti kojih nema u Vite-u (npr. širenje `/premium` shopa ili loyaltyja), **bilo kakve izmjene u `mobile/`**, refaktor `backend/` mimo §3 ispod, brisanje `frontend/` prije faze `F9`, deploy/push bez naloga, ispisivanje tajni (`.env`, `google-services.json`, `rotate-secrets.sh`).
+- **OUT (ZABRANJENO):** širenje lokalizacije/prevoda, nove funkcionalnosti kojih nema u Vite-u (npr. širenje `/premium` shopa ili loyaltyja), **bilo kakve izmjene u `mobile/`**, refaktor `backend/` mimo §3 ispod, brisanje preostalog `frontend/package.json` prije mobile follow-upa, deploy/push bez naloga, ispisivanje tajni (`.env`, `google-services.json`, `rotate-secrets.sh`).
 - **Dvosmislena uputa:** uvijek izaberi najuže tumačenje unutar ciljeva 1–3, a dvosmislenost zapiši u `08-DECISIONS-AND-OPEN-QUESTIONS.md`. Sve ideje van scopea upiši u `09-BACKLOG-OUT-OF-SCOPE.md` i vrati se planu.
 
 ## 3. Zamrznuti API ugovor — CRVENA LINIJA (produkcijska mobilna aplikacija)
@@ -31,7 +31,7 @@ Produkcijska `mobile/` aplikacija mora nastaviti raditi **bez novog builda**. U 
 ## 4. Mapa repozitorija i izvor istine
 
 - **`frontend-next/`** — ciljna Next.js 16.4.6 aplikacija (App Router, React 19, Tailwind 4, `proxy.ts`, BFF `/api/auth/*` + `/api/backend/[...path]`).
-- **`frontend/`** — produkcijski Vite 8 + React 19 SPA + `server/og-server.mjs` (referenca pariteta; **ne brisati** do faze `F9`).
+- **`frontend/`** — Vite aplikacijski kod uklonjen s ove grane; neizmijenjeni manifest ostaje radi root lockfilea i backend/mobile stabilnosti (MOB-09). Produkcijski rollback koristi `vite-prod-2026-12`.
 - **`backend/`** — NestJS 11 + Prisma 7 (PostgreSQL 62 modela) + Socket.IO (`/realtime`) + BullMQ/Redis.
 - **`mobile/`** — Expo 57 / React Native 0.86 (**STROGO READ-ONLY** — čitaj samo radi provjere ugovora).
 - **`docs/migration/`** — **JEDINI IZVOR ISTINE** za migraciju (`STATUS.md`, `00`–`09`).
@@ -50,9 +50,8 @@ npm --prefix frontend-next run typecheck
 npm --prefix frontend-next run build
 npm --prefix frontend-next run test
 
-# frontend (Vite referenca — lint i build prolaze)
-npm --prefix frontend run lint
-npm --prefix frontend run build
+# Next unit testovi
+npm run test
 
 # backend (61/84 Jest suita prolaze bez DB/Prisma binarnog enginea; puni e2e traži Postgres+Redis)
 npm --prefix backend test -- --ci --runInBand

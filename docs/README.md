@@ -2,6 +2,8 @@
 
 Ovo je centralno mjesto za projektnu dokumentaciju. Jedini izvor istine za AI agente je korijenski [`AGENT.md`](../AGENT.md), a jedina aktivna inicijativa je migracija Vite → Next.js i refaktor 6 dashboarda po ulogama u [`docs/migration/`](migration/STATUS.md) (vidi i [`ACTIVE_WORK.md`](../ACTIVE_WORK.md)).
 
+Vite kod je uklonjen s ove grane. Neizmijenjeni `frontend/package.json` ostaje kao workspace nadgrobni manifest do MOB-09; istorijske dokumente ne tretirati kao upute za trenutno stanje. Produkcija i staging nisu ovim promijenjeni.
+
 ## Organizacija
 
 | Direktorij | Sadržaj | Status |
@@ -44,7 +46,7 @@ Ovo je centralno mjesto za projektnu dokumentaciju. Jedini izvor istine za AI ag
 
 Dokumenti su centralizovani pod `docs/` po kategorijama. Zbog postojećih editor-integracija i starih relativnih linkova, ranije putanje `AUDIT/`, `.cursor/plans/`, `.cursor/docs/matrices/` i `docs/_retired/` ostavljene su kao symlinkovi na nove lokacije. Ne kreirati nove dokumente kroz stare putanje.
 
-Nekoliko Markdown fajlova ostaje pored pripadajućih alata/koda jer su konvencionalni ulazi ili lokalna uputstva: korijenski `README.md`, `AGENT.md`, `AGENTS.md`, `CLAUDE.md` i `ACTIVE_WORK.md`, `backend/prisma/migrations/README.md`, `frontend/e2e/README.md`, te `mobile/AGENTS.md`, `mobile/CLAUDE.md`, `mobile/PREVIEW_SMOKE.md` i `mobile/PRODUCTION_SMOKE.md`.
+Nekoliko Markdown fajlova ostaje pored pripadajućih alata/koda jer su konvencionalni ulazi ili lokalna uputstva: korijenski `README.md`, `AGENT.md`, `AGENTS.md`, `CLAUDE.md` i `ACTIVE_WORK.md`, `backend/prisma/migrations/README.md`, te `mobile/AGENTS.md`, `mobile/CLAUDE.md`, `mobile/PREVIEW_SMOKE.md` i `mobile/PRODUCTION_SMOKE.md`.
 
 ## Katalog tehničkih dokumenata
 
