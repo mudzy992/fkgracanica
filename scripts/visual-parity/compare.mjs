@@ -47,7 +47,7 @@ try {
   const a=await capture('http://127.0.0.1:4177',item,width), repeat=await capture('http://127.0.0.1:4177',item,width), next=await capture('http://127.0.0.1:4175',item,width);
   const stability=compare(a,repeat), delta=compare(a,next);
   for(const [name,bytes] of [['vite',a],['vite-repeat',repeat],['next',next],['diff',delta.diff],['vite-diff',stability.diff]]) fs.writeFileSync(path.join(out,`${id}-${name}.png`),bytes);
-  const row={page:item.id,route:item.route,width, viteVsVite:stability.percent, viteVsNext:delta.percent, dimensions:delta.dimensions}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify(row)}`);
+  const row={page:item.id,route:item.route,width, viteVsVite:stability.percent, viteVsNext:delta.percent, dimensions:delta.dimensions}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify(row)}`); console.log(`::notice title=Visual measurement::${JSON.stringify(row)}`);
  }
 } finally { await browser.close(); fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(rows,null,2)); }
 const table=['| Stranica | Viewport | Vite → Next | Vite → Vite |','|---|---:|---:|---:|',...rows.map(r=>`| ${r.page} | ${r.width} | ${r.viteVsNext.toFixed(4)}% | ${r.viteVsVite.toFixed(4)}% |`)];
