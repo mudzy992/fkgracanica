@@ -19,8 +19,9 @@ export const THEME_INIT_SCRIPT =
  * enforcing script-src disables 'unsafe-inline' and blocks Next hydration; see
  * docs/migration/01-FINDINGS.md (F-SEC-012) and next.config.mjs.
  */
-export const THEME_INIT_SCRIPT_SHA256 =
-  "'sha256-UAdDB6ntHKxrINtmav/11Y5b9WWGfPmQQUv2Rb2s6uM='";
+export const THEME_INIT_SCRIPT_SHA256 = PUBLIC_THEME_ENABLED
+  ? "'sha256-L6bV4TnNnHaEaD018K1s2nX3Vtu8QxcHkDCIZ63+C48='"
+  : "'sha256-UAdDB6ntHKxrINtmav/11Y5b9WWGfPmQQUv2Rb2s6uM='";
 
 export function normalizeTheme(raw: string | null | undefined): ThemeMode | null {
   if (raw === 'light' || raw === 'dark') return raw;

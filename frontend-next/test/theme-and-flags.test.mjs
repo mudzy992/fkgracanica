@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import {
   THEME_INIT_SCRIPT,
   THEME_INIT_SCRIPT_SHA256,
@@ -79,6 +80,15 @@ test('Q2: public pages stay dark despite stored or system light; admin keeps pre
   assert.equal(runThemeInitScript({ pathname: '/admin/vijesti', storedTheme: 'light' }).root.dataset.theme, 'light');
   assert.equal(runThemeInitScript({ pathname: '/admin', prefersLight: true }).root.dataset.theme, 'light');
   assert.equal(runThemeInitScript({ storedTheme: 'light', storedLang: 'en' }).root.lang, 'en');
+});
+
+test('Q2: opt-in flag restores public light and validates its CSP hash', () => {
+  const source = `import { THEME_INIT_SCRIPT, THEME_INIT_SCRIPT_SHA256 } from './frontend-next/lib/theme.ts'; console.log(JSON.stringify({script:THEME_INIT_SCRIPT, hash:THEME_INIT_SCRIPT_SHA256}));`;
+  const result = JSON.parse(execFileSync(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', source], {
+    cwd: resolve(nextRoot, '..'), env: { ...process.env, NEXT_PUBLIC_FEATURE_PUBLIC_THEME: 'true' }, encoding: 'utf8',
+  }));
+  assert.equal(result.hash, `'sha256-${createHash('sha256').update(result.script).digest('base64')}'`);
+  assert.equal(runThemeInitScript({ storedTheme: 'light', script: result.script }).root.dataset.theme, 'light');
 });
 
 test('Q2: root layout does not read cookies() so static/ISR routes remain eligible', () => {
