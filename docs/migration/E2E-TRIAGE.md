@@ -308,3 +308,47 @@ Nije potvrđena nova aplikacijska greška s dovoljno preciznim uzrokom za RED �
 ### E2E-INGRESS-01 — izolovani RED → GREEN
 
 Potvrđen tvrdo upisani `/socket.io` u `LiveMatchDesk`: pri `/backend/socket.io` RED jedinični test dobio `/socket.io` umjesto očekivanog prefiksa. Korištenjem `browserRealtimeConfig()` test prolazi; [ciljani run 47571862517](https://github.com/mudzy992/fkgracanica/actions/runs/47571862517) i [puni run 47572339815](https://github.com/mudzy992/fkgracanica/actions/runs/47572339815) potvrđuju oba klijenta, 101, `/realtime`, join i komentar bez reloada. Ovo ne potvrđuje Coolify/staging.
+
+## Javne stranice — analiza builda i klijentskih podataka (osnova `6cf4b43`)
+
+Lokalni `next build` bez pokrenutog backenda uspio je: `prerender-manifest.json` ima `initialRevalidateSeconds: 60` za `/liga`, `/muzej`, `/galerija`, `/o-klubu`, `/o-klubu/kuca-slavnih`, `/sponzori`, `/tim`, `/trofeji`, `/kontakt`, `/clanstvo`, `/ulaznice`; build HTML `/liga` sadrži “Tabela trenutno nije dostupna”, `/muzej` sadrži “Trenutno nema dostupnih eksponata”. Time je **reproduciran mehanizam** ubacivanja fallbacka u build artefakt, ne dokaz konkretnih istorijskih Coolify build logova ili uzroka svakog opaženog HIT-a. `lib/api.ts` `apiFetch` sam ne guta fetch grešku: baca je; fallback su u navedenim page funkcijama i klijentskim komponentama.
+
+`getApiUrl()` na serveru poziva `getServerEnv`: `INTERNAL_API_URL`, zatim `API_URL`, zatim `NEXT_PUBLIC_API_URL`, inače `http://localhost:3000/api/v1`. Docker build `ARG`/`ENV` nema `INTERNAL_API_URL`, dok Compose postavlja runtime `http://backend:3000/api/v1`. Browser `getApiUrl()` vraća `/api/backend`. Nije dokazano da je Coolify build imao neku dodatnu varijablu; samo Compose/Dockerfile stanje i lokalni build. Vrijednosti se ne smiju miješati s browser localhost.
+
+Tabela opisuje **staro ponašanje prije izmjene**, ne sadašnji runtime. Svi endpointi relativni su na `/api/v1`.
+
+| Ruta | Server endpoint pri buildu / zahtjevu | Kad backend ne radi u starom kodu | Keš praznog |
+|---|---|---|---|
+| `/liga` | `/seasons`, zatim uslovno `/standings?seasonId=…` | non-2xx/catch/nevalidan niz → `[]`, drugi poziv se preskače bez sezone | Da, build ISR 60 s |
+| `/muzej` | `/museum` | non-2xx/catch/nevalidan niz → `[]` | Da, build ISR 60 s |
+| `/galerija` | `/gallery?status=PUBLISHED` | non-2xx/catch/nevalidan niz → `[]` | Da, build ISR 60 s |
+| `/o-klubu` | `/club-timeline` | non-2xx/catch/nevalidan niz → `[]` | Da, build ISR 60 s |
+| `/o-klubu/kuca-slavnih` | `/hall-of-fame` | non-2xx/catch/nevalidan niz → `[]` | Da, build ISR 60 s |
+| `/sponzori` | `/sponsors` | non-2xx/catch/nevalidan niz → `[]` | Da, build ISR 60 s |
+| `/trofeji` | `/trophies` | non-2xx/catch/nevalidan niz → `[]` | Da, build ISR 60 s |
+| `/tim` | `/clubs/own`, uslovno `/clubs/:id/squad` | non-2xx/catch → null, prazna lista | Da, build ISR 60 s |
+| `/kontakt` | Nema server GET pri buildu; browser POST `/api/backend/contact` tek na submit | Statički formular; ne ovisi o build backendu | Da, statički HTML formulara, **ne** neuspjeli dohvat |
+| `/clanstvo` | Nema server GET; browser `/api/backend/ticketing/config`, `/api/auth/me`, uslovno `/api/backend/membership/me` | Klijentski `useEffect`, neuspjeh se hvata i prikazuje statički overview | Da, ljuska se prerenderira, podaci stižu nakon hidratacije; nije build-time prazan API rezultat |
+| `/ulaznice` | Nema server GET; browser `/api/backend/ticketing/config`, `/api/auth/me`, uslovno orders/availability/season-pass | Klijentski `useEffect`, catch zadržava ljusku | Da, ljuska se prerenderira, podaci tek nakon hidratacije |
+| `/premium`, `/premium/loyalty`, `/premium/shop`, `/premium/shop/cart`, `/premium/shop/checkout` | Nema server API GET u page fajlovima; lokalni/kart klijentski podaci | Bez build dohvata; premium je iza feature flaga | Da, statički sadržaj, nije build API greška |
+| `/aplikacija` | `/public/app-releases/android/latest` | non-2xx/catch → null, prikaže da release nije dostupan | **Ne u ovom buildu:** `ƒ`, request-time zbog request language; nije statički HTML |
+| `/vijesti` | `/news-categories`, `/news/published` | non-2xx/catch → null → `[]` | **Ne u ovom buildu:** `ƒ`, request-time |
+| `/pretraga` | `/search?q=…` tek za ≥2 znaka | non-2xx/catch → null | **Ne u ovom buildu:** `ƒ`, request-time |
+| `/vijesti/[slug]` | `/news/slug/:slug`, fallback `/news/:slug` | catch/non-2xx oboje → null/notFound | Dinamički `ƒ`, bez build generisanih parametara |
+| `/galerija/[slug]` | `/gallery/slug/:slug` | catch/non-2xx → null/notFound | Dinamički `ƒ`, bez build generisanih parametara |
+| `/igrac/[id]` | `/players/:id`, fallback `/clubs/players/:id` | catch/non-2xx → null/notFound | Dinamički `ƒ`, bez build generisanih parametara |
+| `/klub/[slug]` | `/clubs/public/:slug`, fallback `/clubs/:id` | catch/non-2xx → null/notFound | Dinamički `ƒ`, bez build generisanih parametara |
+| `/utakmice/[id]` | `/matches/:id`, `/statistics/matches/:id/overview`, `/news/published` | match catch → null/notFound; ostalo null/[] | Dinamički `ƒ`, bez build generisanih parametara |
+| `/p/[slug]`, `/` | `/cms/pages/:slug` ili `/cms/pages/home`, plus podaci CMS widgeta i `/settings/module-flags` | catch → null / CMS fallback; widget catch → null/[] | `force-dynamic`, nema build ISR HTML-a |
+
+HTTP `X-Nextjs-Cache: HIT` sam po sebi ne znači da je sadržaj pogrešan. Za `/kontakt`, `/clanstvo`, `/ulaznice` server HTML je namjerno ljuska i treba **browser JS, hidrataciju i uspješne same-origin BFF zahtjeve**; korisnikova `curl` provjera ne izvršava JS. `PublicShell` u browseru dodatno poziva `/api/backend/settings/public`, `settings/module-flags`, `cms/menus/main`, `cms/pages/site`. Utvrditi Network/Console, JS chunkove i BFF odgovore na stvarnom Coolifyju prije pripisivanja praznine buildu. `/aplikacija` je server-renderovana, a APK link koristi `/api/backend/public/app-releases/android/latest/download`.
+
+Izmjena: server-data statičke stranice sada su `force-dynamic`, bez backend ovisnosti builda; `publicData` koristi `no-store`, razlikuje stvarni prazan niz od mrežne/HTTP/JSON/shape greške, loguje samo predviđeni naziv endpointa i status te baca grešku. Za legitimne nedostajuće detalje HTTP 404 može vratiti null/notFound (uz log). Backend `clubs/:id` i `players/:id` vraća prazan uspješan odgovor za Prisma `null`; samo za te konkretne pozive dozvoljeni su prazni 200/204, a neispravan neprazni JSON i dalje je greška. Nestabilnost se ne pretvara u 404. To je **dinamičko renderovanje**, ne ISR sa čuvanjem posljednje verzije: nema tvrdnje da će prethodna uspješna verzija ostati vidljiva. Postojeći `app/error.tsx` je error boundary. U streaming renderu HTTP status može ostati 200 iako se error boundary aktivira jer je shell već poslan; lokalni test provjerava error digest, odsustvo keširanog fallbacka i oporavak s backendom.
+
+Ovaj logging pokriva nove public server-data helper pozive, ne sve browser/BFF/auth, sitemap/robots ili ostale nepovezane dohvate; potpuna univerzalna pokrivenost i stvarni Coolify logovi **NEPROVJERENO**. Ne logovati URL query, tokene, tijela odgovora, ID-jeve ili osjetljive podatke. Admin poliranje čeka provjeren javni tok.
+
+### Dodatni dokaz /liga ugovora i kontrolni runovi
+
+Stari `/standings?seasonId=…` vraćao je 404 u izolovanom E2E-u [47582201533](https://github.com/mudzy992/fkgracanica/actions/runs/47582201533): endpoint je zapravo `/statistics/standings?seasonId=…` (`backend/src/statistics/statistics.controller.ts`). Zbog novog bacanja greške taj stari pogrešan endpoint je privremeno izazvao 500 i na `/` (CMS widget). Ispravljen je i na `/liga` i widgetu; RED→GREEN ugovorni i render test. `clubs/:id` i `players/:id` u backendu koriste `findUnique` koji može vratiti null; eksplicitno dozvoljeni prazni 200/204 za ta dva poziva, bez skrivanja drugih parse/transport grešaka.
+
+Puni E2E [47584641576](https://github.com/mudzy992/fkgracanica/actions/runs/47584641576) nakon ispravki: 46 expected, 3 unexpected, 2 flaky. Javni core i missing-club/player/match testovi prošli; padaju postojeći all-route axe i Administrator/Moderator login, flaky overflow desktop i mobile. Ovo nije dokaz staginga ni Coolifyja.
