@@ -44,6 +44,7 @@ jobs:
           node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-visual-server.log 2>&1 &
           mkdir -p visual-artifacts
           for attempt in {1..30}; do curl -fsS http://127.0.0.1:4177/ > /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4177/ > /dev/null
           set +e
           node scripts/visual-parity/compare.mjs 2>&1 | tee visual-artifacts/runner.log
           result=${PIPESTATUS[0]}

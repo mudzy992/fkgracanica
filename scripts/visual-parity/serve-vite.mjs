@@ -10,7 +10,7 @@ http.createServer((req, res) => {
   }
   const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   let file = path.resolve(root, '.' + pathname);
-  if (!file.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
+  if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(root,'index.html');
   res.setHeader('Content-Type', mime[path.extname(file)] ?? 'application/octet-stream');
   fs.createReadStream(file).pipe(res);
