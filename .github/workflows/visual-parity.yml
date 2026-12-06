@@ -1,0 +1,60 @@
+name: Visual parity report
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/00df26dc-fkgracanica]
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      COMPOSE_PROJECT_NAME: visual-${{ github.run_id }}-${{ github.run_attempt }}
+      E2E_DB_USER: fk_e2e
+      E2E_DB_PASSWORD: fk_e2e_pass
+      E2E_PASSWORD: E2ePassword123!
+      E2E_DB_NAME: fkgracanica_e2e
+      DATABASE_URL: postgresql://fk_e2e:fk_e2e_pass@127.0.0.1:5433/fkgracanica_e2e?schema=public
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install existing workspace dependencies
+        run: npx --yes npm@11 ci --legacy-peer-deps --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build isolated Vite tag
+        run: |
+          mkdir -p /tmp/vite-reference
+          git archive vite-final | tar -x -C /tmp/vite-reference
+          cd /tmp/vite-reference
+          npx --yes npm@11 ci --legacy-peer-deps --no-audit --no-fund
+          VITE_API_URL=/backend/api/v1 npx --yes npm@11 run build --workspace frontend
+      - name: Build and seed shared isolated stack
+        run: ./scripts/e2e/up.sh
+      - name: Serve Vite and compare
+        run: |
+          node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-visual-server.log 2>&1 &
+          node scripts/visual-parity/compare.mjs
+      - name: Publish summary
+        if: always()
+        run: |
+          if [ -f visual-artifacts/results.md ]; then cat visual-artifacts/results.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Upload screenshots and pixel diffs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-parity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: visual-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Destroy isolated stack
+        if: always()
+        run: docker compose -f docker-compose.e2e.yml down --volumes --remove-orphans
