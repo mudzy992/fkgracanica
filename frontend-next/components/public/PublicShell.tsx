@@ -9,6 +9,7 @@ import { mediaUrl } from '@/lib/media';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { buildPublicNav, hasPublicStaffAccess, shouldUsePublicShell, type CmsMenuItem, type PublicNavItem } from '@/lib/public-site';
 import { PublicAccountMenu } from './PublicAccountMenu';
+import { PUBLIC_FONT_FACES } from './public-fonts';
 import { PwaInstallBanner } from './PwaInstallBanner';
 import { ThemeToggle } from './ThemeToggle';
 import { applyTheme, readStoredTheme, PUBLIC_THEME_ENABLED } from '@/lib/theme';
@@ -165,6 +166,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
+      <style>{PUBLIC_FONT_FACES}</style>
       <a href="#sadrzaj" className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{shellText.skip}</a>
       <header className={`fixed top-0 z-40 w-full transition-all duration-500 ${scrolled ? 'border-b border-[var(--border-subtle)] bg-background/95 shadow-lg shadow-primary/5 backdrop-blur-xl' : 'border-b border-transparent bg-transparent'}`}>
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:h-16 lg:gap-4">

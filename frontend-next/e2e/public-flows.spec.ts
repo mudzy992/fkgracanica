@@ -77,6 +77,18 @@ test.describe('Public flows, redirects, Q1 feature flags & Q2 theme', () => {
     }
   });
 
+  test('public Vite font families load and do not leak into the sign-in shell', async ({ page }) => {
+    await page.goto('/vijesti', { waitUntil: 'networkidle' });
+    const families = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family);
+    });
+    expect(families).toContain('Inter');
+    expect(families).toContain('Plus Jakarta Sans');
+    await page.goto('/prijava', { waitUntil: 'domcontentloaded' });
+    expect(await page.evaluate(() => [...document.fonts].some((font) => font.family === 'Inter'))).toBe(false);
+  });
+
   test('Q2: public dark theme ignores saved light preference without flash', async ({
     page,
   }) => {
