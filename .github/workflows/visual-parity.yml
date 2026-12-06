@@ -42,7 +42,17 @@ jobs:
       - name: Serve Vite and compare
         run: |
           node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-visual-server.log 2>&1 &
-          node scripts/visual-parity/compare.mjs
+          mkdir -p visual-artifacts
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:4177/ > /dev/null && break; sleep 1; done
+          set +e
+          node scripts/visual-parity/compare.mjs 2>&1 | tee visual-artifacts/runner.log
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            tail -15 visual-artifacts/runner.log | while IFS= read -r line; do
+              echo "::error title=Visual runner diagnostic::${line//'%'/'%25'}"
+            done
+          fi
+          exit "$result"
       - name: Publish summary
         if: always()
         run: |
