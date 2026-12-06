@@ -80,6 +80,8 @@ test('matrix public/admin pages: collect all WCAG AA failures in dark and light'
       pagesToClose.push(...Object.values(pages).map(({ context }) => context));
       for (const route of routes) await test.step(`${theme}: ${route}`, async () => {
         const role = route === '/admin/scan' ? 'redar' : route === '/moj-racun' ? 'member' : route.startsWith('/admin') ? 'admin' : 'public';
+        // Public and member surfaces are dark-only under Q2. Admin retains both audits.
+        if (theme === 'light' && (role === 'public' || role === 'member')) return;
         const { page, error } = pages[role];
         const resolved = resolveRoute(route, values);
         const unscanned = (reason: UnscannedReason, detail: unknown) => findings.push({ route, theme, kind: 'not-scanned', detail: { reason, role, resolved, detail } });

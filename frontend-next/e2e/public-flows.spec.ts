@@ -77,7 +77,7 @@ test.describe('Public flows, redirects, Q1 feature flags & Q2 theme', () => {
     }
   });
 
-  test('Q2: dark/light theme preference persists across reloads without flash', async ({
+  test('Q2: public dark theme ignores saved light preference without flash', async ({
     page,
   }) => {
     const guard = attachConsoleErrorGuard(page);
@@ -88,7 +88,8 @@ test.describe('Public flows, redirects, Q1 feature flags & Q2 theme', () => {
       window.localStorage.setItem('fk_theme', 'light');
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.getByRole('button', { name: /Prebaci na (svijetlu|tamnu) temu/ })).toHaveCount(0);
 
     await page.evaluate(() => {
       window.localStorage.setItem('fk_theme', 'dark');

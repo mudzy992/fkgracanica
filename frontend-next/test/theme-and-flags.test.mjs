@@ -21,7 +21,7 @@ import {
 
 const nextRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
-function runThemeInitScript({ storedTheme, prefersLight = false, storedLang }) {
+function runThemeInitScript({ storedTheme, prefersLight = false, storedLang, pathname = "/", script = THEME_INIT_SCRIPT }) {
   const classes = new Set(['dark']);
   const root = {
     lang: 'bs',
@@ -53,12 +53,13 @@ function runThemeInitScript({ storedTheme, prefersLight = false, storedLang }) {
       cookie: storedLang ? `fk_lang=${storedLang}` : '',
     },
     window: {
+      location: { pathname },
       matchMedia: (query) => ({
         matches: query.includes('light') ? prefersLight : !prefersLight,
       }),
     },
   });
-  vm.runInContext(THEME_INIT_SCRIPT, context);
+  vm.runInContext(script, context);
   return { classes, root };
 }
 
@@ -67,28 +68,17 @@ test('Q2: THEME_INIT_SCRIPT_SHA256 matches exact SHA-256 digest of inline pre-hy
   assert.equal(THEME_INIT_SCRIPT_SHA256, actual);
 });
 
-test('Q2: pre-hydration script applies stored theme synchronously before first paint (zero flash)', () => {
-  const light = runThemeInitScript({ storedTheme: 'light' });
-  assert.equal(light.classes.has('light'), true);
-  assert.equal(light.classes.has('dark'), false);
-  assert.equal(light.root.dataset.theme, 'light');
-  assert.equal(light.root.style.colorScheme, 'light');
-
-  const dark = runThemeInitScript({ storedTheme: 'dark', prefersLight: true });
-  assert.equal(dark.classes.has('dark'), true);
-  assert.equal(dark.classes.has('light'), false);
-  assert.equal(dark.root.dataset.theme, 'dark');
-
-  const sysLight = runThemeInitScript({ storedTheme: null, prefersLight: true });
-  assert.equal(sysLight.classes.has('light'), true);
-  assert.equal(sysLight.root.dataset.theme, 'light');
-
-  const fallbackDark = runThemeInitScript({ storedTheme: null, prefersLight: false });
-  assert.equal(fallbackDark.classes.has('dark'), true);
-  assert.equal(fallbackDark.root.dataset.theme, 'dark');
-
-  const english = runThemeInitScript({ storedTheme: 'light', storedLang: 'en' });
-  assert.equal(english.root.lang, 'en');
+test('Q2: public pages stay dark despite stored or system light; admin keeps preference', () => {
+  for (const input of [{ storedTheme: 'light' }, { prefersLight: true }]) {
+    const state = runThemeInitScript(input);
+    assert.equal(state.root.dataset.theme, 'dark');
+    assert.equal(state.classes.has('dark'), true);
+    assert.equal(state.classes.has('light'), false);
+    assert.equal(state.root.style.colorScheme, 'dark');
+  }
+  assert.equal(runThemeInitScript({ pathname: '/admin/vijesti', storedTheme: 'light' }).root.dataset.theme, 'light');
+  assert.equal(runThemeInitScript({ pathname: '/admin', prefersLight: true }).root.dataset.theme, 'light');
+  assert.equal(runThemeInitScript({ storedTheme: 'light', storedLang: 'en' }).root.lang, 'en');
 });
 
 test('Q2: root layout does not read cookies() so static/ISR routes remain eligible', () => {

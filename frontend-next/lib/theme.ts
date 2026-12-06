@@ -7,8 +7,10 @@ export const THEME_STORAGE_KEY = 'fk_theme';
  * Sets .dark/.light class, data-theme, color-scheme, and html[lang] without
  * reading cookies() on the server (preserving Static/ISR rendering per Q2).
  */
+export const PUBLIC_THEME_ENABLED = process.env.NEXT_PUBLIC_FEATURE_PUBLIC_THEME === 'true' || process.env.NEXT_PUBLIC_FEATURE_PUBLIC_THEME === '1';
+
 export const THEME_INIT_SCRIPT =
-  '(function(){try{var t=localStorage.getItem("fk_theme");var m=t==="light"||t==="dark"?t:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var r=document.documentElement;r.classList.toggle("dark",m==="dark");r.classList.toggle("light",m==="light");r.dataset.theme=m;r.style.colorScheme=m;var l=localStorage.getItem("fk_lang");if(!l){var c=document.cookie.match(/(?:^|; )fk_lang=(bs|en)(?:;|$)/);l=c?c[1]:"";}if(l==="en"||l==="bs"){r.lang=l;}}catch(e){}})();';
+  '(function(){try{var t=localStorage.getItem("fk_theme");var m=t==="light"||t==="dark"?t:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");if(!(window.location.pathname==="/admin"||window.location.pathname.indexOf("/admin/")===0)&&!PUBLIC_THEME_FLAG)m="dark";var r=document.documentElement;r.classList.toggle("dark",m==="dark");r.classList.toggle("light",m==="light");r.dataset.theme=m;r.style.colorScheme=m;var l=localStorage.getItem("fk_lang");if(!l){var c=document.cookie.match(/(?:^|; )fk_lang=(bs|en)(?:;|$)/);l=c?c[1]:"";}if(l==="en"||l==="bs"){r.lang=l;}}catch(e){}})();'.replace('PUBLIC_THEME_FLAG', PUBLIC_THEME_ENABLED ? 'true' : 'false');
 
 /**
  * Deterministic SHA-256 CSP hash of THEME_INIT_SCRIPT (verified in unit tests).
@@ -18,7 +20,7 @@ export const THEME_INIT_SCRIPT =
  * docs/migration/01-FINDINGS.md (F-SEC-012) and next.config.mjs.
  */
 export const THEME_INIT_SCRIPT_SHA256 =
-  "'sha256-mrURZj6WMeritRMmlvDKX8+wEgyhp3o88JCVo1MHOxc='";
+  "'sha256-UAdDB6ntHKxrINtmav/11Y5b9WWGfPmQQUv2Rb2s6uM='";
 
 export function normalizeTheme(raw: string | null | undefined): ThemeMode | null {
   if (raw === 'light' || raw === 'dark') return raw;

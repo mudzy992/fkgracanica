@@ -76,7 +76,8 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
   test('WCAG 2.1 AA axe-core audit has zero critical/serious violations on core public & auth pages', async ({
     page,
   }) => {
-    for (const theme of ['dark', 'light']) {
+    // Q2: public routes are dark-only; admin light remains covered separately.
+    for (const theme of ['dark']) {
       await page.goto('/');
       await page.evaluate((value) => localStorage.setItem('fk_theme', value), theme);
       for (const route of ['/', '/vijesti', '/liga', '/o-klubu', '/clanstvo', '/ulaznice', '/prijava']) {
@@ -88,7 +89,7 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
           .analyze();
 
-        if (route === '/vijesti' && theme === 'light') {
+        if (route === '/vijesti' && theme === 'dark') {
           const measured = await page.evaluate(() => {
             // Canvas converts CSS oklab/color(srgb)/rgb into sRGB, including alpha.
             // Regex-parsing oklab channels as if they were sRGB gives false ratios.
@@ -119,7 +120,7 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
               return { label, rawLayers, foreground: foreground.map(Math.round), background: background.map(Math.round), ratio: Number(((hi + 0.05) / (lo + 0.05)).toFixed(2)) };
             });
           });
-          console.log(`E2E_NEWS_LIGHT_CONTRAST ${JSON.stringify(measured)}`);
+          console.log(`E2E_NEWS_DARK_CONTRAST ${JSON.stringify(measured)}`);
         }
         const severe = results.violations.filter(
           (v) => v.impact === 'critical' || v.impact === 'serious',

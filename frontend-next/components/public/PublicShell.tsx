@@ -11,6 +11,7 @@ import { buildPublicNav, isPublicModuleEnabled, shouldUsePublicShell, type CmsMe
 import { PublicAccountMenu } from './PublicAccountMenu';
 import { PwaInstallBanner } from './PwaInstallBanner';
 import { ThemeToggle } from './ThemeToggle';
+import { applyTheme, readStoredTheme, PUBLIC_THEME_ENABLED } from '@/lib/theme';
 import { usePublicLanguage } from './PublicLanguageProvider';
 import { localizeCmsValue } from '@/lib/cms-localization';
 
@@ -73,6 +74,10 @@ function isCurrentPath(pathname: string, href: string) {
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
+  useEffect(() => {
+    const admin = pathname === '/admin' || pathname.startsWith('/admin/');
+    applyTheme(admin || PUBLIC_THEME_ENABLED ? readStoredTheme() : 'dark');
+  }, [pathname]);
   if (!shouldUsePublicShell(pathname)) return children;
   return <AuthProvider><PublicShellContent pathname={pathname}>{children}</PublicShellContent></AuthProvider>;
 }
@@ -179,7 +184,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
             <button type="button" onClick={toggleLanguage} aria-label={language === 'bs' ? 'Change language to English' : 'Promijeni jezik na bosanski'} aria-pressed={language === 'en'} className="hidden h-11 min-w-11 items-center justify-center rounded-xl px-2 text-xs font-bold tracking-wide text-text-muted hover:bg-surface-deep hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:inline-flex">
               {language === 'bs' ? 'EN' : 'BS'}
             </button>
-            <ThemeToggle compact className="hidden sm:inline-flex" />
+            {PUBLIC_THEME_ENABLED && <ThemeToggle compact className="hidden sm:inline-flex" />}
             <Link href="/pretraga" aria-label={shellText.search} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-muted hover:bg-surface-deep hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               <Search aria-hidden className="h-5 w-5" />
             </Link>
@@ -209,7 +214,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
               <button type="button" onClick={toggleLanguage} aria-label={language === 'bs' ? 'Change language to English' : 'Promijeni jezik na bosanski'} aria-pressed={language === 'en'} className="min-h-11 rounded-lg px-3 py-3 text-left text-sm font-semibold text-text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:hidden">
                 {language === 'bs' ? 'English' : 'Bosanski'}
               </button>
-              <ThemeToggle className="sm:hidden" />
+              {PUBLIC_THEME_ENABLED && <ThemeToggle className="sm:hidden" />}
             </div>
             <div className="mx-auto mt-3 max-w-7xl border-t border-[var(--border-subtle)] pt-3 lg:hidden">
               <PublicAccountMenu mobile onNavigate={() => setMenuOpen(false)} />
