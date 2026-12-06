@@ -58,9 +58,36 @@ jobs:
             done
           fi
           exit "$result"
-      - name: Publish machine-readable report through check annotations
+      - name: Publish machine-readable report group 1
         if: always()
-        run: node scripts/visual-parity/publish-report.mjs
+        run: node scripts/visual-parity/publish-report.mjs 0
+      - name: Publish machine-readable report group 2
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 1
+      - name: Publish machine-readable report group 3
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 2
+      - name: Publish machine-readable report group 4
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 3
+      - name: Publish machine-readable report group 5
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 4
+      - name: Publish machine-readable report group 6
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 5
+      - name: Publish machine-readable report group 7
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 6
+      - name: Publish machine-readable report group 8
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 7
+      - name: Publish machine-readable report group 9
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 8
+      - name: Publish machine-readable report group 10
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs 9
       - name: Publish summary
         if: always()
         run: |

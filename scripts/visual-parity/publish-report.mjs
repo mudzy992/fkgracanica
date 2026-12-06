@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 const file = 'visual-artifacts/results.json';
 if (!fs.existsSync(file)) { console.log('No visual report to publish.'); process.exit(0); }
 const encoded = gzipSync(fs.readFileSync(file)).toString('base64');
-const chunks = encoded.match(/.{1,45000}/g) ?? [];
-if (chunks.length > 10) throw new Error(`Report needs ${chunks.length} annotations; exceeds GitHub per-step limit.`);
-for (let i = 0; i < chunks.length; i++) console.log(`::notice title=Visual JSON gzip ${i + 1}/${chunks.length}::${chunks[i]}`);
+const chunks = encoded.match(/.{1,3500}/g) ?? [];
+const group = Number(process.argv[2] ?? 0);
+if (chunks.length > 100) throw new Error(`Report needs ${chunks.length} chunks; exceeds configured capacity.`);
+for (let i = group * 10; i < Math.min(chunks.length, (group + 1) * 10); i++) console.log(`::notice title=Visual JSON gzip ${i + 1}/${chunks.length}::${chunks[i]}`);

@@ -77,11 +77,11 @@ try {
   const landmarks = pairLandmarks(a.dom.landmarks, next.dom.landmarks);
   const missing = Object.values(landmarks).flat().filter(p => p.status !== 'upareno').length;
   for(const [name,bytes] of [['vite',a.image],['vite-repeat',repeat.image],['next',next.image],['diff',delta.diff],['vite-diff',stability.diff]]) fs.writeFileSync(path.join(out,`${id}-${name}.png`),bytes);
-  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, dimensions:[delta.width,delta.height], strips:delta.strips, landmarks, missingLandmarks:missing}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
+  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, repeatDifference:{bounds:stability.exactBounds,strips:stability.strips}, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, dimensions:[delta.width,delta.height], strips:delta.strips, landmarks, missingLandmarks:missing}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
  }
 } finally { await browser.close(); fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(rows,null,2)); }
 const table=['| Stranica | Viewport | Vite → Next | Vite → Vite |','|---|---:|---:|---:|',...rows.map(r=>`| ${r.page} | ${r.width} | ${r.viteVsNext.toFixed(4)}% | ${r.viteVsVite.toFixed(4)}% |`)];
 fs.writeFileSync(path.join(out,'results.md'),table.join('\n')+'\n');
 console.log(table.join('\n'));
-console.log(`::notice title=Visual results summary::${JSON.stringify(rows.map(({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks}) => ({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks})))}`);
+console.log(`::notice title=Visual results summary::${JSON.stringify(rows.map(({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference}) => ({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference: viteVsVite > 0.1 ? repeatDifference : undefined})))}`);
 if (rows.some(r=>r.viteVsVite > 0.1)) throw new Error('Vite repeat differs by more than 0.1%; determinism not established; Next differences are not accepted as evidence.');
