@@ -19,7 +19,15 @@ async function capture(origin, item, width) {
   const response = await page.goto(origin+item.route,{waitUntil:'networkidle',timeout:45000});
   if (!response || response.status() >= 400) throw new Error(`${origin}${item.route}: ${response?.status()}`);
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important} time,[data-visual-dynamic]{visibility:hidden!important}'});
-  await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode().catch(() => {}))); });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+    // Same semantic masks on both applications; keep the geometry intact.
+    const volatile = /^(?:\d{1,2}:\d{2}(?::\d{2})?|(?:prije|za)\s+\d+\s+(?:sekund[aei]?|minut[aei]?|sat[ai]?|dan[ai]?)|\d+\s+(?:seconds?|minutes?|hours?|days?)\s+ago|live|u[žz]ivo)$/i;
+    for (const el of document.querySelectorAll('body *')) {
+      if (!el.children.length && volatile.test(el.textContent.trim())) el.setAttribute('data-visual-dynamic', '');
+    }
+  });
   await page.waitForTimeout(500);
   let result;
   if (item.layout) {
@@ -47,10 +55,11 @@ try {
   const a=await capture('http://127.0.0.1:4177',item,width), repeat=await capture('http://127.0.0.1:4177',item,width), next=await capture('http://127.0.0.1:4175',item,width);
   const stability=compare(a,repeat), delta=compare(a,next);
   for(const [name,bytes] of [['vite',a],['vite-repeat',repeat],['next',next],['diff',delta.diff],['vite-diff',stability.diff]]) fs.writeFileSync(path.join(out,`${id}-${name}.png`),bytes);
-  const row={page:item.id,route:item.route,width, viteVsVite:stability.percent, viteVsNext:delta.percent, dimensions:delta.dimensions}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify(row)}`); console.log(`::notice title=Visual measurement::${JSON.stringify(row)}`);
+  const row={page:item.id,route:item.route,width, viteVsVite:stability.percent, viteVsNext:delta.percent, dimensions:delta.dimensions}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify(row)}`);
  }
 } finally { await browser.close(); fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(rows,null,2)); }
 const table=['| Stranica | Viewport | Vite → Next | Vite → Vite |','|---|---:|---:|---:|',...rows.map(r=>`| ${r.page} | ${r.width} | ${r.viteVsNext.toFixed(4)}% | ${r.viteVsVite.toFixed(4)}% |`)];
 fs.writeFileSync(path.join(out,'results.md'),table.join('\n')+'\n');
 console.log(table.join('\n'));
+console.log(`::notice title=Visual results JSON::${JSON.stringify(rows)}`);
 if (rows.some(r=>r.viteVsVite > 0.1)) throw new Error('Vite repeat differs by more than 0.1%; determinism not established; Next differences are not accepted as evidence.');
