@@ -21,7 +21,7 @@ type CmsSitePage = { sections?: Array<{ widgetType: string; config?: Record<stri
 
 async function getPublicJson<T>(path: string): Promise<T | null> {
   try {
-    const response = await fetch(`/api/backend/${path}`, { cache: 'no-store', credentials: 'same-origin' });
+    const response = await fetch(`/api/backend/${path}`, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(10000) });
     if (!response.ok) return null;
     return await response.json() as T;
   } catch {

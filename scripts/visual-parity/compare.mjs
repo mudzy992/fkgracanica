@@ -19,7 +19,16 @@ async function capture(origin, item, width) {
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
   await page.addInitScript(() => { localStorage.setItem('fk_theme','dark'); localStorage.setItem('fk-theme','dark'); localStorage.setItem('fk_lang','bs'); });
-  const response = await page.goto(origin+item.route,{waitUntil:'networkidle',timeout:45000});
+  const pending = new Set();
+  page.on('request', request => pending.add(request));
+  page.on('requestfinished', request => pending.delete(request));
+  page.on('requestfailed', request => pending.delete(request));
+  let response;
+  try { response = await page.goto(origin+item.route,{waitUntil:'networkidle',timeout:60000}); }
+  catch (error) {
+    console.error('Pending request paths:', [...pending].map(request => new URL(request.url()).pathname));
+    throw error;
+  }
   if (!response || response.status() >= 400) throw new Error(`${origin}${item.route}: ${response?.status()}`);
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important} time,[data-visual-dynamic]{visibility:hidden!important}'});
   await page.evaluate(async () => {
