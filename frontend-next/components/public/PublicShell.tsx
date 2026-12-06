@@ -6,8 +6,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, Search, X } from 'lucide-react';
 import { mediaUrl } from '@/lib/media';
-import { AuthProvider } from '@/lib/auth';
-import { buildPublicNav, isPublicModuleEnabled, shouldUsePublicShell, type CmsMenuItem, type PublicNavItem } from '@/lib/public-site';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { buildPublicNav, hasPublicStaffAccess, shouldUsePublicShell, type CmsMenuItem, type PublicNavItem } from '@/lib/public-site';
 import { PublicAccountMenu } from './PublicAccountMenu';
 import { PwaInstallBanner } from './PwaInstallBanner';
 import { ThemeToggle } from './ThemeToggle';
@@ -18,14 +18,6 @@ import { localizeCmsValue } from '@/lib/cms-localization';
 type PublicSettings = Record<string, string>;
 type CmsMenu = { items?: CmsMenuItem[] };
 type CmsSitePage = { sections?: Array<{ widgetType: string; config?: Record<string, unknown> }> };
-
-const FOOTER_LINKS = [
-  { href: '/o-klubu', label: 'O klubu' },
-  { href: '/muzej', label: 'Muzej' },
-  { href: '/clanstvo', label: 'Članstvo' },
-  { href: '/ulaznice', label: 'Ulaznice' },
-  { href: '/kontakt', label: 'Kontakt' },
-];
 
 async function getPublicJson<T>(path: string): Promise<T | null> {
   try {
@@ -84,6 +76,10 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
 
 function PublicShellContent({ children, pathname }: { children: React.ReactNode; pathname: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [latestRelease, setLatestRelease] = useState<{version: string} | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const { user } = useAuth();
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const { language, toggleLanguage } = usePublicLanguage();
   const shellText = language === 'en'
@@ -101,12 +97,14 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
       getPublicJson<PublicSettings>('settings/module-flags'),
       getPublicJson<CmsMenu>('cms/menus/main'),
       getPublicJson<CmsSitePage>('cms/pages/site'),
-    ]).then(([publicSettings, flags, menu, page]) => {
+      getPublicJson<{version: string}>('public/app-releases/android/latest'),
+    ]).then(([publicSettings, flags, menu, page, release]) => {
       if (!active) return;
       setSettings(publicSettings);
       setModuleFlags(flags);
       setCmsMenu(menu);
       setSitePage(page);
+      setLatestRelease(release);
     });
     recordPublicVisit();
     return () => { active = false; };
@@ -133,111 +131,76 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
   }, [crestUrl]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-        menuButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    const onScroll = () => setScrolled(window.scrollY > 48);
+    onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!menuOpen || !dialog) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    return () => { document.body.style.overflow = previous; if (dialog.open) dialog.close(); };
   }, [menuOpen]);
 
+  const closeMenu = () => { setMenuOpen(false); menuButtonRef.current?.focus(); };
+  const logo = (light = false) => crestUrl ? (
+    <Link href="/" className="font-display flex items-center gap-2.5">
+      <Image src={mediaUrl(crestUrl, 'thumb') ?? ''} alt={clubName} width={40} height={40} className="h-9 w-9 object-contain transition-transform hover:scale-105 lg:h-10 lg:w-10" />
+      <div className="hidden sm:block"><span className={`text-base font-bold tracking-wide lg:text-lg ${light ? 'text-white' : 'text-primary-light'}`}>{clubName}</span></div>
+    </Link>
+  ) : <Link href="/" className={`font-display text-lg font-bold lg:text-xl ${light ? 'text-white' : 'text-primary-light'}`}>{clubName}</Link>;
+  const languageButton = <button type="button" onClick={toggleLanguage} aria-label={language === 'bs' ? 'Jezik: EN' : 'Language: BS'} className="rounded-lg px-2 py-1 text-xs font-semibold uppercase tracking-wide text-text-muted hover:bg-surface hover:text-text">{language === 'bs' ? 'EN' : 'BS'}</button>;
+  const nav = (mobile = false) => navItems.map((item: PublicNavItem) => {
+    const active = !item.external && isCurrentPath(pathname, item.href);
+    const classes = mobile
+      ? `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)] w-full whitespace-normal text-left !text-base !normal-case !tracking-normal ${active ? 'nav-link-active text-primary-light' : 'text-text hover:bg-surface'}`
+      : `whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/70 transition-all hover:bg-white/5 hover:text-white lg:px-3 lg:py-2 ${active ? 'border border-primary/40 bg-primary/20 text-white' : ''}`;
+    return item.external ? <a key={`${item.href}:${item.label}`} href={item.href} target="_blank" rel="noreferrer" onClick={mobile ? closeMenu : undefined} className="rounded-lg px-3 py-2 text-sm font-medium text-text hover:bg-surface">{item.label}</a>
+      : <Link key={`${item.href}:${item.label}`} href={item.href} aria-current={active ? 'page' : undefined} onClick={mobile ? closeMenu : undefined} className={classes}>{item.label}</Link>;
+  });
+  const iconButton = 'inline-flex items-center justify-center gap-2 rounded-lg text-[15px] sm:text-[16px] lg:text-[16px] xl:text-[15px] font-bold leading-none tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 hover:bg-surface text-text h-9 w-9 sm:h-10 sm:w-10 md:h-8 md:w-8 lg:h-11 lg:w-11 xl:h-10 xl:w-10';
+
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-text">
-      <a href="#sadrzaj" className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
-        {shellText.skip}
-      </a>
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-background/90 shadow-lg shadow-black/10 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" aria-label={`${clubName} — ${language === 'en' ? 'home' : 'početna'}`} className="flex shrink-0 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-            {crestUrl ? (
-              <Image src={mediaUrl(crestUrl, 'thumb') ?? ''} alt="" width={40} height={40} priority className="h-10 w-10 rounded-xl object-contain" />
-            ) : (
-              <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl border border-primary/30 bg-primary/15 font-display text-lg font-black text-primary-light">G</span>
-            )}
-            <span className="leading-tight">
-              <span className="block font-display text-sm font-bold tracking-wide text-text sm:text-base">{clubName.toLocaleUpperCase('bs-BA')}</span>
-              <span className="hidden text-[10px] uppercase tracking-[0.18em] text-text-muted sm:block">{tagline || shellText.clubTagline}</span>
-            </span>
-          </Link>
-
-          <nav aria-label={language === 'en' ? 'Main navigation' : 'Glavna navigacija'} className="hidden items-center gap-1 xl:flex">
-            {navItems.map((item: PublicNavItem) => {
-              const active = !item.external && isCurrentPath(pathname, item.href);
-              const className = `rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? 'bg-primary/15 text-primary-light' : 'text-text-muted hover:bg-surface-deep hover:text-text'}`;
-              return item.external ? (
-                <a key={`${item.href}:${item.label}`} href={item.href} target="_blank" rel="noreferrer" className={className}>{item.label}</a>
-              ) : (
-                <Link key={`${item.href}:${item.label}`} href={item.href} aria-current={active ? 'page' : undefined} className={className}>{item.label}</Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            {isPublicModuleEnabled(moduleFlags, '/ulaznice') ? (
-              <Link href="/ulaznice" className="hidden min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-premium)] transition hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex">
-                {shellText.tickets}
-              </Link>
-            ) : null}
-            <button type="button" onClick={toggleLanguage} aria-label={language === 'bs' ? 'Change language to English' : 'Promijeni jezik na bosanski'} aria-pressed={language === 'en'} className="hidden h-11 min-w-11 items-center justify-center rounded-xl px-2 text-xs font-bold tracking-wide text-text-muted hover:bg-surface-deep hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:inline-flex">
-              {language === 'bs' ? 'EN' : 'BS'}
-            </button>
-            {PUBLIC_THEME_ENABLED && <ThemeToggle compact className="hidden sm:inline-flex" />}
-            <Link href="/pretraga" aria-label={shellText.search} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-muted hover:bg-surface-deep hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-              <Search aria-hidden className="h-5 w-5" />
-            </Link>
-            <div className="hidden lg:block"><PublicAccountMenu /></div>
-            <button ref={menuButtonRef} type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary xl:hidden"
-              aria-label={menuOpen ? shellText.closeMenu : shellText.openMenu} aria-expanded={menuOpen} aria-controls="public-mobile-navigation"
-              onClick={() => setMenuOpen((open) => !open)}>
-              {menuOpen ? <X aria-hidden className="h-5 w-5" /> : <Menu aria-hidden className="h-5 w-5" />}
-            </button>
+    <div className="flex min-h-dvh flex-col bg-background">
+      <a href="#sadrzaj" className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{shellText.skip}</a>
+      <header className={`fixed top-0 z-40 w-full transition-all duration-500 ${scrolled ? 'border-b border-[var(--border-subtle)] bg-background/95 shadow-lg shadow-primary/5 backdrop-blur-xl' : 'border-b border-transparent bg-transparent'}`}>
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:h-16 lg:gap-4">
+          {logo(true)}
+          <nav aria-label={language === 'en' ? 'Main navigation' : 'Glavna navigacija'} className="hidden items-center gap-0.5 whitespace-nowrap xl:flex xl:gap-1">{nav()}</nav>
+          <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+            <div className="hidden sm:block">{languageButton}</div>
+            <div className="hidden shrink-0 lg:block"><PublicAccountMenu /></div>
+            {PUBLIC_THEME_ENABLED && <ThemeToggle compact />}
+            <Link href="/pretraga" aria-label={shellText.search} className={iconButton}><Search aria-hidden className="h-5 w-5" /></Link>
+            <button ref={menuButtonRef} type="button" className={`${iconButton} lg:hidden`} aria-label={shellText.openMenu} aria-expanded={menuOpen} aria-controls="public-mobile-navigation" onClick={() => setMenuOpen(true)}><Menu aria-hidden className="h-5 w-5" /></button>
           </div>
         </div>
-
-        {menuOpen ? (
-          <nav id="public-mobile-navigation" aria-label={language === 'en' ? 'Mobile navigation' : 'Mobilna navigacija'} className="border-t border-[var(--border-subtle)] bg-surface px-4 py-3 xl:hidden">
-            <div className="mx-auto grid max-w-7xl gap-1 sm:grid-cols-2">
-              {navItems.map((item: PublicNavItem) => {
-                const active = !item.external && isCurrentPath(pathname, item.href);
-                const className = `min-h-11 rounded-lg px-3 py-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? 'bg-primary/15 text-primary-light' : 'text-text-muted hover:bg-surface-deep hover:text-text'}`;
-                return item.external ? (
-                  <a key={`${item.href}:${item.label}`} href={item.href} target="_blank" rel="noreferrer" className={className} onClick={() => setMenuOpen(false)}>{item.label}</a>
-                ) : (
-                  <Link key={`${item.href}:${item.label}`} href={item.href} aria-current={active ? 'page' : undefined} className={className} onClick={() => setMenuOpen(false)}>{item.label}</Link>
-                );
-              })}
-              {isPublicModuleEnabled(moduleFlags, '/clanstvo') ? <Link href="/clanstvo" className="min-h-11 rounded-lg px-3 py-3 text-sm font-semibold text-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setMenuOpen(false)}>{shellText.join}</Link> : null}
-              {isPublicModuleEnabled(moduleFlags, '/ulaznice') ? <Link href="/ulaznice" className="min-h-11 rounded-lg px-3 py-3 text-sm font-semibold text-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setMenuOpen(false)}>{shellText.tickets}</Link> : null}
-              <button type="button" onClick={toggleLanguage} aria-label={language === 'bs' ? 'Change language to English' : 'Promijeni jezik na bosanski'} aria-pressed={language === 'en'} className="min-h-11 rounded-lg px-3 py-3 text-left text-sm font-semibold text-text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:hidden">
-                {language === 'bs' ? 'English' : 'Bosanski'}
-              </button>
-              {PUBLIC_THEME_ENABLED && <ThemeToggle className="sm:hidden" />}
-            </div>
-            <div className="mx-auto mt-3 max-w-7xl border-t border-[var(--border-subtle)] pt-3 lg:hidden">
-              <PublicAccountMenu mobile onNavigate={() => setMenuOpen(false)} />
-            </div>
-          </nav>
-        ) : null}
       </header>
-
-      <div id="sadrzaj" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">{children}</div>
-
-      <footer className="border-t border-[var(--border-subtle)] bg-surface-deep">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto] md:items-end">
-          <div>
-            <Link href="/" className="font-display font-bold tracking-wide text-text">{clubName.toLocaleUpperCase('bs-BA')}</Link>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-text-muted">{footerAbout || (language === 'en' ? `The official digital platform of ${clubName} — news, first team, competitions and club life.` : `Zvanična digitalna platforma ${clubName} — vijesti, prvi tim, takmičenja i život kluba.`)}</p>
+      {menuOpen && <dialog ref={dialogRef} id="public-mobile-navigation" aria-modal="true" aria-labelledby="public-menu-title" className="fixed inset-0 m-0 h-[100dvh] w-screen max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-text backdrop:bg-black/40" onCancel={(event) => {event.preventDefault(); closeMenu();}}>
+        <button type="button" tabIndex={-1} className="absolute inset-0" aria-label={language === 'en' ? 'Close' : 'Zatvori'} onClick={closeMenu} />
+        <div className="absolute right-0 top-0 flex h-full w-[min(100%,20rem)] flex-col overflow-hidden bg-background shadow-xl">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] p-4"><div id="public-menu-title" className="font-semibold text-text">{language === 'en' ? 'Menu' : 'Meni'}</div><button type="button" className={iconButton} onClick={closeMenu} aria-label={language === 'en' ? 'Close' : 'Zatvori'}><X aria-hidden className="h-5 w-5" /></button></div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-subtle)] pb-4">{logo(true)}{tagline && <p className="text-xs text-text-muted">{tagline}</p>}</div>
+            <nav aria-label={language === 'en' ? 'Mobile navigation' : 'Mobilna navigacija'} className="flex flex-col gap-1">{nav(true)}<div className="mt-2">{languageButton}</div>{PUBLIC_THEME_ENABLED && <ThemeToggle />}</nav>
+            <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 lg:hidden"><PublicAccountMenu mobile onNavigate={closeMenu} /></div>
           </div>
-          <nav aria-label={language === 'en' ? 'Quick links' : 'Brze poveznice'} className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-text-muted">
-            {FOOTER_LINKS.filter((item) => isPublicModuleEnabled(moduleFlags, item.href)).map((item) => {
-              const labelIndex = FOOTER_LINKS.findIndex((link) => link.href === item.href);
-              return <Link key={item.href} href={item.href} className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary hover:text-text">{shellText.quickLinks[labelIndex] ?? item.label}</Link>;
-            })}
-          </nav>
-          <p className="text-xs text-text-muted md:col-span-2">© {new Date().getFullYear()} {clubName}. {shellText.rights}</p>
+        </div>
+      </dialog>}
+      <div id="sadrzaj" tabIndex={-1} className="min-w-0 flex-1 pt-16 focus:outline-none">{children}</div>
+      <footer className="relative border-t border-white/10 bg-surface pt-16 pb-10">
+        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary-light/40 to-transparent" />
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="grid gap-10 md:grid-cols-3">
+            <div className="space-y-4">{logo()}{tagline && <p className="text-sm text-text-muted">{tagline}</p>}{footerAbout && <p className="text-xs leading-relaxed text-text-muted">{footerAbout}</p>}</div>
+            <div><h3 className="font-display text-sm font-bold uppercase tracking-wider text-primary-light">{language === 'en' ? 'Quick links' : 'Brzi linkovi'}</h3><ul className="mt-4 space-y-2 text-sm">{navItems.filter(item => !item.external).slice(0, 6).map(item => <li key={`${item.href}:${item.label}`}><Link href={item.href} className="text-text-muted transition hover:text-white">{item.label}</Link></li>)}</ul></div>
+            <div><h3 className="font-display text-sm font-bold uppercase tracking-wider text-primary-light">{language === 'en' ? 'Contact' : 'Kontakt'}</h3><ul className="mt-4 space-y-2 text-sm text-text-muted">{settings?.['contact.email'] && <li><a href={`mailto:${settings['contact.email']}`} className="hover:text-primary-light">{settings['contact.email']}</a></li>}{settings?.['contact.phone'] && <li>{settings['contact.phone']}</li>}{settings?.['contact.address'] && <li>{settings['contact.address']}</li>}</ul></div>
+          </div>
+          {latestRelease && <div className="mt-10 flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"><p className="text-sm text-white">{language === 'en' ? `App version ${latestRelease.version}` : `Verzija aplikacije ${latestRelease.version}`}</p><Link href="/aplikacija" className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary-light">{language === 'en' ? 'Download app' : 'Preuzmi aplikaciju'}</Link></div>}
+          <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-text-muted sm:flex-row sm:items-center sm:justify-between"><p>© {new Date().getFullYear()} {clubName}</p>{user && hasPublicStaffAccess(user.permissions) && <Link href="/admin" className="hover:text-primary-light">{language === 'en' ? 'Dashboard' : 'Administracija'}</Link>}</div>
         </div>
       </footer>
       <PwaInstallBanner />

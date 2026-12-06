@@ -40,7 +40,7 @@ export function PublicAccountMenu({ onNavigate, mobile = false }: { onNavigate?:
   if (isLoading) return null;
   if (!user) {
     return (
-      <Link href="/prijava" onClick={onNavigate} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-semibold text-text hover:bg-surface-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+      <Link href="/prijava" onClick={onNavigate} className={`inline-flex items-center justify-center gap-2 rounded-lg text-[15px] sm:text-[16px] lg:text-[16px] xl:text-[15px] font-bold leading-none tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 bg-primary text-white hover:bg-primary-light hover:text-background shrink-0 whitespace-nowrap ${mobile ? 'h-9 px-4 sm:h-10 sm:px-5 lg:h-11 lg:px-6 xl:h-10 xl:px-5 w-full' : 'h-8 px-3 text-[14px] font-semibold xl:h-7 xl:px-2.5 xl:text-[13px]'} `}>
         {text.login}
       </Link>
     );
