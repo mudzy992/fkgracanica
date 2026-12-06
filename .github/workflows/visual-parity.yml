@@ -28,6 +28,10 @@ jobs:
           node-version: '24'
       - name: Install existing workspace dependencies
         run: npx --yes npm@11 ci --legacy-peer-deps --no-audit --no-fund
+      - name: Install isolated pixelmatch (no repository lockfile changes)
+        run: npm install --prefix /tmp/visual-tools --no-save --no-package-lock --no-audit --no-fund pixelmatch
+      - name: Test visual metrics
+        run: node --test scripts/visual-parity/metrics.test.mjs
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Build isolated Vite tag
@@ -54,6 +58,9 @@ jobs:
             done
           fi
           exit "$result"
+      - name: Publish machine-readable report through check annotations
+        if: always()
+        run: node scripts/visual-parity/publish-report.mjs
       - name: Publish summary
         if: always()
         run: |

@@ -2,6 +2,9 @@ import { chromium } from '@playwright/test';
 import pngjs from 'pngjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { imageMetrics, pairLandmarks } from './metrics.mjs';
+const pixelmatch = (await import(pathToFileURL(process.env.VISUAL_PIXELMATCH_PATH ?? '/tmp/visual-tools/node_modules/pixelmatch/index.js').href)).default;
 const { PNG } = pngjs;
 const out = 'visual-artifacts'; fs.mkdirSync(out, { recursive: true });
 const api = await fetch('http://127.0.0.1:3000/api/v1/news/published');
@@ -29,6 +32,28 @@ async function capture(origin, item, width) {
     }
   });
   await page.waitForTimeout(500);
+  // Selectors are deliberately identical across applications and pairing is by
+  // DOM order, not inferred visual equivalence. Hidden elements are excluded.
+  const selectors = {
+    header: 'header', navigation: 'header nav', hero: 'main section:first-of-type',
+    cards: 'main article, main a[class*="group"]', h1: 'main h1', h2: 'main h2',
+    footer: 'footer', buttons: 'header button, main button, footer button',
+  };
+  const dom = await page.evaluate((selectorMap) => {
+    const result = {};
+    for (const [category, selector] of Object.entries(selectorMap)) {
+      result[category] = [...document.querySelectorAll(selector)].flatMap((el) => {
+        const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
+        if (!rect.width || !rect.height || style.visibility === 'hidden' || style.display === 'none') return [];
+        return [{ text: (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 160),
+          box: { x: rect.x + scrollX, y: rect.y + scrollY, width: rect.width, height: rect.height },
+          position: style.position, fontFamily: style.fontFamily, fontSize: style.fontSize,
+          fontWeight: style.fontWeight, color: style.color, backgroundColor: style.backgroundColor,
+          padding: style.padding, margin: style.margin, borderRadius: style.borderRadius }];
+      });
+    }
+    return { documentHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight), landmarks: result };
+  }, selectors);
   let result;
   if (item.layout) {
     const h = PNG.sync.read(await page.locator('header').first().screenshot({animations:'disabled'}));
@@ -37,29 +62,26 @@ async function capture(origin, item, width) {
     PNG.bitblt(h,combined,0,0,h.width,h.height,0,0); PNG.bitblt(f,combined,0,0,f.width,f.height,0,h.height);
     result=PNG.sync.write(combined);
   } else result=await page.screenshot({fullPage:true, animations:'disabled'});
-  await context.close(); return result;
+  await context.close(); return { image: result, dom };
 }
 function compare(a,b) {
-  const x=PNG.sync.read(a), y=PNG.sync.read(b); const width=Math.max(x.width,y.width),height=Math.max(x.height,y.height),diff=new PNG({width,height}); let changed=0;
-  for (let row=0;row<height;row++) for(let col=0;col<width;col++) {
-    const i=(row*width+col)*4, xx=(row*x.width+col)*4, yy=(row*y.width+col)*4;
-    const different=col>=x.width||row>=x.height||col>=y.width||row>=y.height||[0,1,2,3].some(c=>x.data[xx+c]!==y.data[yy+c]);
-    if(different)changed++; diff.data[i]=different?255:235; diff.data[i+1]=different?0:235; diff.data[i+2]=different?0:235; diff.data[i+3]=255;
-  }
-  return {percent:100*changed/(width*height),diff:PNG.sync.write(diff),dimensions:[width,height]};
+  const metrics = imageMetrics(PNG.sync.read(a), PNG.sync.read(b), pixelmatch, PNG);
+  return {...metrics, diff:PNG.sync.write(metrics.diff)};
 }
 const rows=[];
 try {
  for (const item of routes) for (const width of [375,768,1280]) {
   const id=`${item.id}-${width}`;
   const a=await capture('http://127.0.0.1:4177',item,width), repeat=await capture('http://127.0.0.1:4177',item,width), next=await capture('http://127.0.0.1:4175',item,width);
-  const stability=compare(a,repeat), delta=compare(a,next);
-  for(const [name,bytes] of [['vite',a],['vite-repeat',repeat],['next',next],['diff',delta.diff],['vite-diff',stability.diff]]) fs.writeFileSync(path.join(out,`${id}-${name}.png`),bytes);
-  const row={page:item.id,route:item.route,width, viteVsVite:stability.percent, viteVsNext:delta.percent, dimensions:delta.dimensions}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify(row)}`);
+  const stability=compare(a.image,repeat.image), delta=compare(a.image,next.image);
+  const landmarks = pairLandmarks(a.dom.landmarks, next.dom.landmarks);
+  const missing = Object.values(landmarks).flat().filter(p => p.status !== 'upareno').length;
+  for(const [name,bytes] of [['vite',a.image],['vite-repeat',repeat.image],['next',next.image],['diff',delta.diff],['vite-diff',stability.diff]]) fs.writeFileSync(path.join(out,`${id}-${name}.png`),bytes);
+  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, dimensions:[delta.width,delta.height], strips:delta.strips, landmarks, missingLandmarks:missing}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
  }
 } finally { await browser.close(); fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(rows,null,2)); }
 const table=['| Stranica | Viewport | Vite → Next | Vite → Vite |','|---|---:|---:|---:|',...rows.map(r=>`| ${r.page} | ${r.width} | ${r.viteVsNext.toFixed(4)}% | ${r.viteVsVite.toFixed(4)}% |`)];
 fs.writeFileSync(path.join(out,'results.md'),table.join('\n')+'\n');
 console.log(table.join('\n'));
-console.log(`::notice title=Visual results JSON::${JSON.stringify(rows)}`);
+console.log(`::notice title=Visual results summary::${JSON.stringify(rows.map(({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks}) => ({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks})))}`);
 if (rows.some(r=>r.viteVsVite > 0.1)) throw new Error('Vite repeat differs by more than 0.1%; determinism not established; Next differences are not accepted as evidence.');
