@@ -90,12 +90,12 @@ test('language choice updates html lang, translates shell labels, and persists a
 
   await page.goto('/kontakt');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'Contact' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Contact', exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
 
   await switchLanguage(page, 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'bs');
-  await expect(page.getByRole('heading', { name: 'Kontakt' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kontakt', exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Brze poveznice' })).toBeVisible();
 });
