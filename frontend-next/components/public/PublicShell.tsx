@@ -98,7 +98,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
       getPublicJson<PublicSettings>('settings/module-flags'),
       getPublicJson<CmsMenu>('cms/menus/main'),
       getPublicJson<CmsSitePage>('cms/pages/site'),
-      getPublicJson<{version: string}>('public/app-releases/android/latest'),
+      fetch('/api/public/latest-android', { cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(response => response.ok ? response.json() as Promise<{version: string} | null> : null).catch(() => null),
     ]).then(([publicSettings, flags, menu, page, release]) => {
       if (!active) return;
       setSettings(publicSettings);
@@ -198,7 +198,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid gap-10 md:grid-cols-3">
             <div className="space-y-4">{logo()}{tagline && <p className="text-sm text-text-muted">{tagline}</p>}{footerAbout && <p className="text-xs leading-relaxed text-text-muted">{footerAbout}</p>}</div>
-            <div><h3 className="font-display text-sm font-bold uppercase tracking-wider text-primary-light">{language === 'en' ? 'Quick links' : 'Brzi linkovi'}</h3><ul className="mt-4 space-y-2 text-sm">{navItems.filter(item => !item.external).slice(0, 6).map(item => <li key={`${item.href}:${item.label}`}><Link href={item.href} className="text-text-muted transition hover:text-white">{item.label}</Link></li>)}</ul></div>
+            <div><h3 className="font-display text-sm font-bold uppercase tracking-wider text-primary-light">{language === 'en' ? 'Quick links' : 'Brzi linkovi'}</h3><nav aria-label={language === 'en' ? 'Quick links' : 'Brze poveznice'}><ul className="mt-4 space-y-2 text-sm">{navItems.filter(item => !item.external).slice(0, 6).map(item => <li key={`${item.href}:${item.label}`}><Link href={item.href} className="text-text-muted transition hover:text-white">{item.label}</Link></li>)}</ul></nav></div>
             <div><h3 className="font-display text-sm font-bold uppercase tracking-wider text-primary-light">{language === 'en' ? 'Contact' : 'Kontakt'}</h3><ul className="mt-4 space-y-2 text-sm text-text-muted">{settings?.['contact.email'] && <li><a href={`mailto:${settings['contact.email']}`} className="hover:text-primary-light">{settings['contact.email']}</a></li>}{settings?.['contact.phone'] && <li>{settings['contact.phone']}</li>}{settings?.['contact.address'] && <li>{settings['contact.address']}</li>}</ul></div>
           </div>
           {latestRelease && <div className="mt-10 flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"><p className="text-sm text-white">{language === 'en' ? `Android app v${latestRelease.version}` : `Android aplikacija v${latestRelease.version}`}</p><Link href="/aplikacija" className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary-light">{language === 'en' ? 'Guide and download' : 'Uputstvo i preuzimanje'}</Link></div>}

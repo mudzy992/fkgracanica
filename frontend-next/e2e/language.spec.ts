@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 async function switchLanguage(page: import('@playwright/test').Page, current: 'bs' | 'en') {
-  const accessibleName = current === 'bs' ? 'Change language to English' : 'Promijeni jezik na bosanski';
+  const accessibleName = current === 'bs' ? 'Jezik: EN' : 'Language: BS';
   const button = page.getByRole('button', { name: accessibleName });
   if (page.viewportSize()!.width < 640) {
-    const menuName = current === 'bs' ? 'Otvori navigaciju' : 'Open navigation';
+    const menuName = current === 'bs' ? 'Otvori meni' : 'Open menu';
     await page.getByRole('button', { name: menuName }).click();
   }
   await button.click();

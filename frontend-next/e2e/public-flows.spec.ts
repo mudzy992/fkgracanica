@@ -77,6 +77,13 @@ test.describe('Public flows, redirects, Q1 feature flags & Q2 theme', () => {
     }
   });
 
+  test('optional Android release is either a version or a successful null response', async ({ request }) => {
+    const response = await request.get('/api/public/latest-android');
+    expect(response.status()).toBe(200);
+    const release = await response.json() as { version: string } | null;
+    if (release !== null) expect(typeof release.version).toBe('string');
+  });
+
   test('public Vite font families load and do not leak into the sign-in shell', async ({ page }) => {
     await page.goto('/vijesti', { waitUntil: 'networkidle' });
     const families = await page.evaluate(async () => {
