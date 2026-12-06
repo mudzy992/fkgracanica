@@ -83,8 +83,8 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const { language, toggleLanguage } = usePublicLanguage();
   const shellText = language === 'en'
-    ? { skip: 'Skip to content', search: 'Search', tickets: 'Tickets', openMenu: 'Open navigation', closeMenu: 'Close navigation', join: 'Become a member', clubTagline: 'Official club website', quickLinks: ['About the club', 'Museum', 'Membership', 'Tickets', 'Contact'], rights: 'All rights reserved.' }
-    : { skip: 'Preskoči na sadržaj', search: 'Pretraga', tickets: 'Ulaznice', openMenu: 'Otvori navigaciju', closeMenu: 'Zatvori navigaciju', join: 'Postani član', clubTagline: 'Zvanična stranica kluba', quickLinks: ['O klubu', 'Muzej', 'Članstvo', 'Ulaznice', 'Kontakt'], rights: 'Sva prava zadržana.' };
+    ? { skip: 'Skip to content', search: 'Search', tickets: 'Tickets', openMenu: 'Open menu', closeMenu: 'Close menu', join: 'Become a member', clubTagline: 'Official club website', quickLinks: ['About the club', 'Museum', 'Membership', 'Tickets', 'Contact'], rights: 'All rights reserved.' }
+    : { skip: 'Preskoči na sadržaj', search: 'Pretraga', tickets: 'Ulaznice', openMenu: 'Otvori meni', closeMenu: 'Zatvori meni', join: 'Postani član', clubTagline: 'Zvanična stranica kluba', quickLinks: ['O klubu', 'Muzej', 'Članstvo', 'Ulaznice', 'Kontakt'], rights: 'Sva prava zadržana.' };
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [moduleFlags, setModuleFlags] = useState<PublicSettings | null>(null);
   const [cmsMenu, setCmsMenu] = useState<CmsMenu | null>(null);
