@@ -111,7 +111,7 @@ export function updateMatrixMarkdown(markdown, outcomes, date = new Date().toISO
     else if (/^## [4-9]\./.test(line)) section = '';
     if (!section || !line.startsWith('| `')) return line;
     const cells = line.split('|').slice(1, -1);
-    if (cells.length !== 7) return line;
+    if (cells.length !== 7 && !(section === 'public' && cells.length === 8)) return line;
     let status = classify(cells[3]);
     if (!status) return line;
     const paths = [...cells[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
@@ -122,13 +122,15 @@ export function updateMatrixMarkdown(markdown, outcomes, date = new Date().toISO
       paths.every((p) => records.some((r) => r.routes.includes(p))) &&
       paths.every((p) => { const s = outcomes.routeStats.get(p); return !s || (!s.failed && !s.skipped); });
     if (status !== 'staging') {
-      if (audited && status !== 'e2e') {
+      // Fail closed for public routes until measured visual evidence is validated.
+      const visualVerified = section !== 'public';
+      if (audited && visualVerified && status !== 'e2e') {
         const scope = cells[5].includes('{{scope:mock Monri}}') ? ', ograničen tok: mock Monri' : '';
         cells[3] = ` \`VERIFIKOVANO (CI E2E${scope})\` `;
         cells[4] = ` ${cells[4].trim()}; CI dokaz ${date}${runId ? `, run ${runId}` : ''} `;
         promoted.push({ section, route: paths.join(' + '), previousStatus: status });
         status = 'e2e';
-      } else if (!audited && status === 'e2e') {
+      } else if ((!audited || !visualVerified) && status === 'e2e') {
         cells[3] = ' `IMPLEMENTIRANO (neverifikovano)` ';
         status = 'impl';
       }

@@ -5,8 +5,8 @@ import { extractRouteOutcomes, updateMatrixMarkdown, assertFullReport } from './
 const good = 'Membership online checkout via Monri bridge activates membership and unlocks QR card';
 const hash = '9e8b4a2789307b5dd0f81f6413992f9f53a0d813777bc35e0e833161973d9c7e';
 const matrix = `## 2. Javne rute
-| \`/vijesti\` | \`/vijesti\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | evidence | samo učitavanje | low |
-| \`/clanstvo\` | \`/clanstvo\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | evidence | QR i digest; {{ci:membership-ticketing.spec.ts::${good}}} {{sha256:${hash}}} | low |
+| \`/vijesti\` | \`/vijesti\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | evidence | samo učitavanje | low | NEMJERENO |
+| \`/clanstvo\` | \`/clanstvo\` | Javno | \`IMPLEMENTIRANO (neverifikovano)\` | evidence | QR i digest; {{ci:membership-ticketing.spec.ts::${good}}} {{sha256:${hash}}} | low | NEMJERENO |
 ## 3. Admin i role rute
 | \`/admin\` | \`/admin\` | Auth | \`VERIFIKOVANO (staging)\` | manual | staging checklist | low |
 ## 4. Other
@@ -16,13 +16,13 @@ function report(status = 'expected') { return { suites: [{ title: 'membership-ti
   { title: `${good} [route:/clanstvo]`, file: 'membership-ticketing.spec.ts', tests: [{ status, projectName: 'desktop' }] },
 ] }] }; }
 
-test('only the exact audited spec and source hash can promote its legacy row to CI, never staging', () => {
+test('audited public spec alone cannot promote to CI; staging remains unchanged', () => {
   const updated = updateMatrixMarkdown(matrix, extractRouteOutcomes(report()), '2026-12-01', '123');
-  assert.equal(updated.promoted.length, 1);
+  assert.equal(updated.promoted.length, 0);
   assert.match(updated.markdown, /`\/vijesti` \| Javno \| `IMPLEMENTIRANO \(neverifikovano\)`/);
-  assert.match(updated.markdown, /`\/clanstvo` \| Javno \| `VERIFIKOVANO \(CI E2E\)`/);
+  assert.match(updated.markdown, /`\/clanstvo` \| Javno \| `IMPLEMENTIRANO \(neverifikovano\)`/);
   assert.match(updated.markdown, /`\/admin` \| Auth \| `VERIFIKOVANO \(staging\)`/);
-  assert.equal(updated.total.e2e, 1); assert.equal(updated.total.staging, 1);
+  assert.equal(updated.total.e2e, 0); assert.equal(updated.total.staging, 1);
   assert.equal(updateMatrixMarkdown(matrix, extractRouteOutcomes(report(), () => 'changed source')).promoted.length, 0);
 });
 
@@ -75,4 +75,14 @@ test('full inventory accepts a premium-only suite but rejects missing project id
   const partial = structuredClone(full); partial.suites[1].specs[0].tests.pop();
   assert.throws(() => assertFullReport(partial, ['membership-ticketing.spec.ts', 'language.spec.ts'], full), /inventory/i);
   assert.throws(() => assertFullReport(partial, ['membership-ticketing.spec.ts', 'language.spec.ts']), /incomplete/i);
+});
+
+test('public CI promotion requires an accepted visual parity result; missing or unmeasured blocks it', () => {
+  const outcomes = extractRouteOutcomes(report());
+  for (const visual of ['NEMJERENO', 'NEPRIHVAĆEN', 'PRIHVAĆEN', '']) {
+    const current = matrix.replace(' | NEMJERENO |', ` | ${visual} |`);
+    assert.equal(updateMatrixMarkdown(current, outcomes).promoted.length, 0);
+  }
+  const legacy = matrix.replace(' | NEMJERENO |', ' |');
+  assert.equal(updateMatrixMarkdown(legacy, outcomes).promoted.length, 0);
 });
