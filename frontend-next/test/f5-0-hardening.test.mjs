@@ -20,8 +20,8 @@ import { AUTH_LOGOUT_STORAGE_KEY, broadcastLogoutAcrossTabs } from '../lib/auth-
 const nextRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const repoRoot = resolve(nextRoot, '..');
 
-test('F5-0: AdminCommandPalette (Cmd+K) is OFF by default behind feature flag and documented in 09-BACKLOG', () => {
-  assert.equal(isAdminCommandPaletteEnabled({}), false);
+test('AdminCommandPalette (Cmd+K) is ON by default and can be explicitly disabled', () => {
+  assert.equal(isAdminCommandPaletteEnabled({}), true);
   assert.equal(isAdminCommandPaletteEnabled({ FEATURE_ADMIN_COMMAND_PALETTE: 'false' }), false);
   assert.equal(isAdminCommandPaletteEnabled({ NEXT_PUBLIC_FEATURE_ADMIN_COMMAND_PALETTE: 'true' }), true);
   assert.equal(isAdminCommandPaletteEnabled({ FEATURE_ADMIN_COMMAND_PALETTE: '1' }), true);

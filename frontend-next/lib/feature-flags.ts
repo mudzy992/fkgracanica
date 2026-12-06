@@ -16,8 +16,8 @@ export function isPremiumModulesEnabled(
 }
 
 /**
- * F5-0 scope discipline: Cmd+K AdminCommandPalette is OFF by default during migration
- * (logged in docs/migration/09-BACKLOG-OUT-OF-SCOPE.md).
+ * The Vite admin already included Cmd+K; preserve it by default.
+ * An explicit false/0 remains an opt-out.
  */
 export function isAdminCommandPaletteEnabled(
   env: Record<string, string | undefined> = process.env,
@@ -25,7 +25,7 @@ export function isAdminCommandPaletteEnabled(
   const raw =
     env[COMMAND_PALETTE_FEATURE_FLAG_ENV] ?? env[PUBLIC_COMMAND_PALETTE_FEATURE_FLAG_ENV] ?? '';
   const normalized = raw.trim().toLowerCase();
-  return normalized === 'true' || normalized === '1';
+  return normalized !== 'false' && normalized !== '0';
 }
 
 export function isPremiumFeaturePath(pathname: string): boolean {

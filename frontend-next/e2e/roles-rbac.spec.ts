@@ -50,8 +50,10 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     await expect(page.locator('main')).toBeVisible();
     await expect(page.getByText(/Nemate dozvolu|Nemate pristup/i)).toHaveCount(0);
 
-    // Command palette (⌘K) must remain OFF by default (F5-0)
+    // Existing Vite command palette is enabled by default.
     await page.keyboard.press('Control+k');
+    await expect(page.getByRole('dialog', { name: /Brza navigacija|Command/i })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: /Brza navigacija|Command/i })).toHaveCount(0);
 
     guard.assertClean();
