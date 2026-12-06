@@ -34,13 +34,22 @@ export function imageMetrics(left, right, pixelmatch, PNG) {
   return {width, height, exactBounds: maxX < 0 ? null : {minX,minY,maxX,maxY}, exactPercent: 100*exact/(width*height), pixelmatchPercent: 100*tolerant/(width*height), strips, diff: aaDiff};
 }
 
-/** Ordinal pairing retains every element, including unmatched trailing elements. */
+/** Match repeated content by semantic key; structural landmarks use DOM order. */
 export function pairLandmarks(vite, next) {
   const result = {};
   for (const key of Object.keys(vite)) {
-    const left = vite[key], right = next[key];
-    const n = Math.max(left.length, right.length);
-    result[key] = n ? Array.from({length: n}, (_, i) => ({ index:i, vite:left[i] ?? null, next:right[i] ?? null, status:!left[i] ? 'nedostaje Vite' : !right[i] ? 'nedostaje Next' : 'upareno' })) : [{index:0,vite:null,next:null,status:'nedostaje oboje'}];
+    const left = vite[key], right = next[key], paired = [];
+    const semantic = ['cards','h1','h2','buttons'].includes(key);
+    const unused = new Set(right.map((_, index) => index));
+    for (const [index, item] of left.entries()) {
+      const match = semantic
+        ? [...unused].find(i => item.key && item.key === right[i].key)
+        : (unused.has(index) ? index : undefined);
+      if (match !== undefined) unused.delete(match);
+      paired.push({index, vite:item, next:match === undefined ? null : right[match], status:match === undefined ? 'nedostaje Next' : 'upareno'});
+    }
+    for (const index of unused) paired.push({index, vite:null, next:right[index], status:'nedostaje Vite'});
+    result[key] = paired.length ? paired : [{index:0,vite:null,next:null,status:'nedostaje oboje'}];
   }
   return result;
 }

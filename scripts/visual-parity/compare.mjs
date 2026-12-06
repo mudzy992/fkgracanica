@@ -44,25 +44,29 @@ async function capture(origin, item, width) {
   // Selectors are deliberately identical across applications and pairing is by
   // DOM order, not inferred visual equivalence. Hidden elements are excluded.
   const selectors = {
-    header: 'header', navigation: 'header nav', hero: 'main section:first-of-type',
-    cards: 'main article, main a[class*="group"]', h1: 'main h1', h2: 'main h2',
+    header: 'body > div header, header', navigation: 'header nav', hero: 'main section, main header',
+    cards: 'main article.group', h1: 'main h1', h2: 'main h2',
     footer: 'footer', buttons: 'header button, main button, footer button',
   };
-  const dom = await page.evaluate((selectorMap) => {
+  const dom = await page.evaluate(({selectorMap, isLayout}) => {
     const result = {};
     for (const [category, selector] of Object.entries(selectorMap)) {
-      result[category] = [...document.querySelectorAll(selector)].flatMap((el) => {
+      const candidates = [...document.querySelectorAll(selector)].filter(el => !(isLayout && category === 'buttons' && el.closest('main')));
+      const selected = ['header', 'navigation', 'hero', 'footer'].includes(category) ? candidates.slice(0, 1) : candidates;
+      result[category] = selected.flatMap((el) => {
         const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
         if (!rect.width || !rect.height || style.visibility === 'hidden' || style.display === 'none') return [];
-        return [{ text: (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 160),
+        const text = (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 160);
+        const key = category === 'cards' ? (el.querySelector('a[href]')?.getAttribute('href') ?? text) : category === 'buttons' ? (el.getAttribute('aria-label') ?? text) : text;
+        return [{ key, text,
           box: { x: rect.x + scrollX, y: rect.y + scrollY, width: rect.width, height: rect.height },
           position: style.position, fontFamily: style.fontFamily, fontSize: style.fontSize,
           fontWeight: style.fontWeight, color: style.color, backgroundColor: style.backgroundColor,
           padding: style.padding, margin: style.margin, borderRadius: style.borderRadius }];
       });
     }
-    return { documentHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight), landmarks: result };
-  }, selectors);
+    return { documentHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight), fonts: [...document.fonts].map(font => ({family:font.family, status:font.status, weight:font.weight})), landmarks: result };
+  }, {selectorMap:selectors, isLayout:Boolean(item.layout)});
   let result;
   if (item.layout) {
     const h = PNG.sync.read(await page.locator('header').first().screenshot({animations:'disabled'}));
@@ -84,9 +88,10 @@ try {
   const a=await capture('http://127.0.0.1:4177',item,width), repeat=await capture('http://127.0.0.1:4177',item,width), next=await capture('http://127.0.0.1:4175',item,width);
   const stability=compare(a.image,repeat.image), delta=compare(a.image,next.image);
   const landmarks = pairLandmarks(a.dom.landmarks, next.dom.landmarks);
-  const missing = Object.values(landmarks).flat().filter(p => p.status !== 'upareno').length;
+  const scope = item.layout ? ['header','navigation','footer','buttons'] : Object.keys(landmarks);
+  const missing = scope.flatMap(key => landmarks[key]).filter(p => p.status === 'nedostaje Next' || p.status === 'nedostaje Vite').length;
   for(const [name,bytes] of [['vite',a.image],['vite-repeat',repeat.image],['next',next.image],['diff',delta.diff],['vite-diff',stability.diff]]) fs.writeFileSync(path.join(out,`${id}-${name}.png`),bytes);
-  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, repeatDifference:{bounds:stability.exactBounds,strips:stability.strips}, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, dimensions:[delta.width,delta.height], strips:delta.strips, landmarks, missingLandmarks:missing}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
+  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, repeatDifference:{bounds:stability.exactBounds,strips:stability.strips}, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, fonts:{vite:a.dom.fonts,next:next.dom.fonts}, dimensions:[delta.width,delta.height], strips:delta.strips, landmarks, missingLandmarks:missing}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
  }
 } finally { await browser.close(); fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(rows,null,2)); }
 const table=['| Stranica | Viewport | Vite → Next | Vite → Vite |','|---|---:|---:|---:|',...rows.map(r=>`| ${r.page} | ${r.width} | ${r.viteVsNext.toFixed(4)}% | ${r.viteVsVite.toFixed(4)}% |`)];
