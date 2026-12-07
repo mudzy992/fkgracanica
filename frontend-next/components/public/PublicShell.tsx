@@ -15,6 +15,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { applyTheme, readStoredTheme, PUBLIC_THEME_ENABLED } from '@/lib/theme';
 import { usePublicLanguage } from './PublicLanguageProvider';
 import { localizeCmsValue } from '@/lib/cms-localization';
+import { SHELL_I18N } from '@/lib/public-shell-i18n';
 
 type PublicSettings = Record<string, string>;
 type CmsMenu = { items?: CmsMenuItem[] };
@@ -86,6 +87,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
   const { user } = useAuth();
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const { language, toggleLanguage } = usePublicLanguage();
+  const shellTranslations = SHELL_I18N[language];
   const shellText = language === 'en'
     ? { skip: 'Skip to content', search: 'Search', tickets: 'Tickets', openMenu: 'Open menu', closeMenu: 'Close menu', join: 'Become a member', clubTagline: 'Official club website', quickLinks: ['About the club', 'Museum', 'Membership', 'Tickets', 'Contact'], rights: 'All rights reserved.' }
     : { skip: 'Preskoči na sadržaj', search: 'Pretraga', tickets: 'Ulaznice', openMenu: 'Otvori meni', closeMenu: 'Zatvori meni', join: 'Postani član', clubTagline: 'Zvanična stranica kluba', quickLinks: ['O klubu', 'Muzej', 'Članstvo', 'Ulaznice', 'Kontakt'], rights: 'Sva prava zadržana.' };
@@ -157,7 +159,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
       <div className="hidden sm:block"><span className={`text-base font-bold tracking-wide lg:text-lg ${light ? 'text-white' : 'text-primary-light'}`}>{clubName}</span></div>
     </Link>
   ) : <Link href="/" className={`font-display text-lg font-bold lg:text-xl ${light ? 'text-white' : 'text-primary-light'}`}>{clubName}</Link>;
-  const languageButton = <button type="button" onClick={toggleLanguage} aria-label={language === 'bs' ? 'Jezik: EN' : 'Language: BS'} className="rounded-lg px-2 py-1 text-xs font-semibold uppercase tracking-wide text-text-muted hover:bg-surface hover:text-text">{language === 'bs' ? 'EN' : 'BS'}</button>;
+  const languageButton = <button type="button" onClick={toggleLanguage} aria-label={`${shellTranslations['actions.language']}: ${language === 'bs' ? 'EN' : 'BS'}`} className="rounded-lg px-2 py-1 text-xs font-semibold uppercase tracking-wide text-text-muted hover:bg-surface hover:text-text">{language === 'bs' ? 'EN' : 'BS'}</button>;
   const nav = (mobile = false) => navItems.map((item: PublicNavItem) => {
     const active = !item.external && isCurrentPath(pathname, item.href);
     const classes = mobile
@@ -180,15 +182,15 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
             <div className="hidden sm:block">{languageButton}</div>
             <div className="hidden shrink-0 lg:block"><PublicAccountMenu /></div>
             {PUBLIC_THEME_ENABLED && <ThemeToggle compact />}
-            <Link href="/pretraga" aria-label={shellText.search} className={iconButton}><Search aria-hidden className="h-5 w-5" /></Link>
-            <button ref={menuButtonRef} type="button" className={`${iconButton} lg:hidden`} aria-label={shellText.openMenu} aria-expanded={menuOpen} aria-controls="public-mobile-navigation" onClick={() => setMenuOpen(true)}><Menu aria-hidden className="h-5 w-5" /></button>
+            <Link href="/pretraga" aria-label={shellTranslations['nav.search']} className={iconButton}><Search aria-hidden className="h-5 w-5" /></Link>
+            <button ref={menuButtonRef} type="button" className={`${iconButton} lg:hidden`} aria-label={shellTranslations['nav.openMenu']} aria-expanded={menuOpen} aria-controls="public-mobile-navigation" onClick={() => setMenuOpen(true)}><Menu aria-hidden className="h-5 w-5" /></button>
           </div>
         </div>
       </header>
       {menuOpen && <dialog ref={dialogRef} id="public-mobile-navigation" aria-modal="true" aria-labelledby="public-menu-title" className="fixed inset-0 m-0 h-[100dvh] w-screen max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-text backdrop:bg-black/40" onCancel={(event) => {event.preventDefault(); closeMenu();}} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); closeMenu(); } }}>
-        <button type="button" tabIndex={-1} className="absolute inset-0" aria-label={language === 'en' ? 'Close' : 'Zatvori'} onClick={closeMenu} />
+        <button type="button" tabIndex={-1} className="absolute inset-0" aria-label={shellTranslations['actions.close']} onClick={closeMenu} />
         <div className="absolute right-0 top-0 flex h-full w-[min(100%,20rem)] flex-col overflow-hidden bg-background shadow-xl">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] p-4"><div id="public-menu-title" className="font-semibold text-text">{language === 'en' ? 'Menu' : 'Meni'}</div><button type="button" className={iconButton} onClick={closeMenu} aria-label={language === 'en' ? 'Close' : 'Zatvori'}><X aria-hidden className="h-5 w-5" /></button></div>
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] p-4"><div id="public-menu-title" className="font-semibold text-text">{shellTranslations['footer.menu']}</div><button type="button" className={iconButton} onClick={closeMenu} aria-label={shellTranslations['actions.close']}><X aria-hidden className="h-5 w-5" /></button></div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-subtle)] pb-4">{logo(true)}{tagline && <p className="text-xs text-text-muted">{tagline}</p>}</div>
             <nav aria-label={language === 'en' ? 'Mobile navigation' : 'Mobilna navigacija'} className="flex flex-col gap-1">{nav(true)}<div className="mt-2">{languageButton}</div>{PUBLIC_THEME_ENABLED && <ThemeToggle />}</nav>

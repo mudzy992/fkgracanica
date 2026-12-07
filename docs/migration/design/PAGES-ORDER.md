@@ -36,7 +36,7 @@ Ispod su **direktni lokalni importi komponenti**, ne kompletan tranzitivni graf;
 
 ## Odluka o showcaseu
 
-Red 27 (`/platforma`) ostaje na kraju. Da li se showcase koristi ili ne koristi: **čeka izričit odgovor korisnika**; to nije utvrđeno iz izvornog koda. `ShowcaseGate` se ne uklanja bez odluke.
+Red 27 (`/platforma`) ostaje na kraju. **Koristi se**, prema odluci korisnika. `ShowcaseGate` i `/platforma` ostaju u opsegu; red 27 portirati na kraju.
 
 ## Granice rutera i izuzeci
 

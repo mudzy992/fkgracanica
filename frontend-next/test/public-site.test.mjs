@@ -68,3 +68,9 @@ test('fallback navigation is localized while CMS menu labels remain authoritativ
 test('fallback navigation uses the Vite Bosnian labels', () => {
   assert.deepEqual(buildPublicNav(null, null, 'bs').map(item => item.label), ['Početna', 'O klubu', 'Vijesti', 'Galerija', 'Tim', 'Liga', 'Sponzori', 'Trofeji', 'Kontakt']);
 });
+
+test('shell navigation uses Vite first-prefix filtering for hall of fame', () => {
+  const menu = [{ label: 'Legende', path: '/o-klubu/kuca-slavnih' }];
+  assert.equal(buildPublicNav(menu, { 'modules.timeline': 'false', 'modules.hallOfFame': 'true' }).length, 0);
+  assert.equal(buildPublicNav(menu, { 'modules.timeline': 'true', 'modules.hallOfFame': 'false' }).length, 1);
+});

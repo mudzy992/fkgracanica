@@ -1,0 +1,52 @@
+// Exact shell translations from vite-final:frontend/src/locales/{bs,en}/common.json.
+export const SHELL_I18N = {
+  "bs": {
+    "nav.home": "Početna",
+    "nav.club": "O klubu",
+    "nav.news": "Vijesti",
+    "nav.gallery": "Galerija",
+    "nav.team": "Tim",
+    "nav.league": "Liga",
+    "nav.sponsors": "Sponzori",
+    "nav.trophies": "Trofeji",
+    "nav.contact": "Kontakt",
+    "nav.search": "Pretraga",
+    "nav.login": "Prijavi se",
+    "nav.myAccount": "Moj račun",
+    "nav.openMenu": "Otvori meni",
+    "actions.close": "Zatvori",
+    "actions.language": "Jezik",
+    "actions.logout": "Odjava",
+    "footer.menu": "Meni",
+    "footer.quickLinks": "Brzi linkovi",
+    "footer.contact": "Kontakt",
+    "footer.dashboard": "Dashboard",
+    "footer.appCta": "Uputstvo i preuzimanje",
+    "footer.appVersion": "Android aplikacija v{{version}}"
+  },
+  "en": {
+    "nav.home": "Home",
+    "nav.club": "About",
+    "nav.news": "News",
+    "nav.gallery": "Gallery",
+    "nav.team": "Team",
+    "nav.league": "League",
+    "nav.sponsors": "Sponsors",
+    "nav.trophies": "Trophies",
+    "nav.contact": "Contact",
+    "nav.search": "Search",
+    "nav.login": "Sign in",
+    "nav.myAccount": "My account",
+    "nav.openMenu": "Open menu",
+    "actions.close": "Close",
+    "actions.language": "Language",
+    "actions.logout": "Logout",
+    "footer.menu": "Menu",
+    "footer.quickLinks": "Quick links",
+    "footer.contact": "Contact",
+    "footer.dashboard": "Dashboard",
+    "footer.appCta": "Guide and download",
+    "footer.appVersion": "Android app v{{version}}"
+  }
+} as const;
+export type ShellTranslationKey = keyof typeof SHELL_I18N.bs;

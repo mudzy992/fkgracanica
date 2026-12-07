@@ -131,5 +131,15 @@ export function buildPublicNav(
       };
     })
     : FALLBACK_NAV[language];
-  return source.filter((item) => item.external || isPublicModuleEnabled(flags, item.href));
+  // Vite matches the first route prefix, not the longest one. In particular,
+  // /o-klubu precedes /o-klubu/kuca-slavnih in the original list.
+  return source.filter((item) => {
+    if (item.href.startsWith('http')) return true;
+    const routes = [...ROUTE_MODULES];
+    const hallIndex = routes.findIndex(([prefix]) => prefix === '/o-klubu/kuca-slavnih');
+    const [hall] = routes.splice(hallIndex, 1);
+    routes.splice(routes.findIndex(([prefix]) => prefix === '/o-klubu') + 1, 0, hall);
+    const moduleKey = routes.find(([prefix]) => item.href === prefix || item.href.startsWith(`${prefix}/`))?.[1];
+    return !moduleKey || flags?.[moduleKey] !== 'false';
+  });
 }
