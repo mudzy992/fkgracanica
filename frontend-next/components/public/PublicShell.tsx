@@ -116,7 +116,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
 
   const navItems = useMemo(() => buildPublicNav(cmsMenu?.items, moduleFlags, language), [cmsMenu?.items, moduleFlags, language]);
   const crestUrl = settings?.['club.crestUrl'];
-  const clubName = settings?.['club.name'] || 'FK Gračanica';
+  const clubName = settings?.['club.name'] ?? 'FK Gračanica';
   const tagline = settings?.['club.tagline'];
   const footerConfig = localizeCmsValue(sitePage?.sections?.find((section) => section.widgetType === 'footer-about')?.config, language) as Record<string, unknown> | undefined;
   const footerAbout = typeof footerConfig?.text === 'string' ? footerConfig.text : undefined;
@@ -132,6 +132,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
       document.head.appendChild(icon);
     }
     icon.href = href;
+    icon.type = 'image/png';
   }, [crestUrl]);
 
   useEffect(() => {

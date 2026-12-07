@@ -58,9 +58,13 @@ test('CMS menu replaces fallback links, hides disabled items, and applies public
 });
 
 test('fallback navigation is localized while CMS menu labels remain authoritative', () => {
-  assert.deepEqual(buildPublicNav(null, null, 'en').map((item) => item.label), ['Home', 'About the club', 'News', 'Gallery', 'First team', 'League', 'Sponsors', 'Trophies', 'Contact']);
+  assert.deepEqual(buildPublicNav(null, null, 'en').map((item) => item.label), ['Home', 'About', 'News', 'Gallery', 'Team', 'League', 'Sponsors', 'Trophies', 'Contact']);
   assert.equal(buildPublicNav(null).some((item) => item.href === '/vijesti'), true);
   assert.deepEqual(buildPublicNav([{ label: 'Jedini link', label_en: 'One link', path: '/kontakt' }], null, 'bs').map((item) => item.label), ['Jedini link']);
   assert.deepEqual(buildPublicNav([{ label: 'Jedini link', label_en: 'One link', path: '/kontakt' }], null, 'en').map((item) => item.label), ['One link']);
   assert.deepEqual(buildPublicNav([{ label: { bs: 'O nama', en: 'About us' }, path: '/o-klubu' }], null, 'en').map((item) => item.label), ['About us']);
+});
+
+test('fallback navigation uses the Vite Bosnian labels', () => {
+  assert.deepEqual(buildPublicNav(null, null, 'bs').map(item => item.label), ['Početna', 'O klubu', 'Vijesti', 'Galerija', 'Tim', 'Liga', 'Sponzori', 'Trofeji', 'Kontakt']);
 });
