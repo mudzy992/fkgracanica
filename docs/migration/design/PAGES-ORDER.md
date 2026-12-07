@@ -34,6 +34,10 @@ Ispod su **direktni lokalni importi komponenti**, ne kompletan tranzitivni graf;
 | 26 | CMS stranica | `/p/:slug` | L | `frontend/src/pages/public/CmsDynamicPage.tsx` | `cms/PageRenderer.tsx` | PageRenderer/registry; svi podržani widgeti; nedostajući slug |
 | 27 | Platforma / showcase | `/platforma` | L | `frontend/src/pages/showcase/ShowcasePage.tsx` | `components/seo/Seo.tsx`, `pages/showcase/ShowcaseChrome.tsx`, `pages/showcase/sections/CatalogSection.tsx`, `pages/showcase/sections/CtaSection.tsx`, `pages/showcase/sections/HeroSection.tsx`, `pages/showcase/sections/JourneySection.tsx`, `pages/showcase/sections/MobileSection.tsx`, `pages/showcase/sections/RoadmapSection.tsx`, `pages/showcase/sections/RolesSection.tsx`, `pages/showcase/sections/SurfacesSection.tsx`, `pages/showcase/types.ts` | chrome; sekcije; showcase forme i efekti |
 
+## Odluka o showcaseu
+
+Red 27 (`/platforma`) ostaje na kraju. Da li se showcase koristi ili ne koristi: **čeka izričit odgovor korisnika**; to nije utvrđeno iz izvornog koda. `ShowcaseGate` se ne uklanja bez odluke.
+
 ## Granice rutera i izuzeci
 
 - `/live/:id` i `/prijava` su izvan `PublicLayout`; `/platforma` je zasebna showcase stranica. `RootShell` i PWA banner su iznad ovih ruta, osim što sam banner isključuje `/admin*`.

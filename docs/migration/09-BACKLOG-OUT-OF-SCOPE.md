@@ -25,3 +25,7 @@
 1. **Puna `npm audit` nadogradnja za `backend/` i root alate** (`nodemailer`, `prisma 7.x` lanac) — mimo izolovanih `frontend-next` paketa u `F6-2`, da se ne remeti backend/mobile ugovor.
 2. **Čišćenje 398 polomljenih linkova u arhivi `docs/archive/plans/*.plan.md`** (ili isključenje `docs/archive/` iz `scripts/standards/docs-links.mjs`).
 3. **Node 24 nadogradnja** za cijeli monorepo (`geoip-lite@2.0.3` upozorava na `engine >=24` pod Node 22).
+
+### Post-paritet: navigacija na 1024–1279
+
+Vite sakriva desktop navigaciju do `xl` (1280 px), a hamburger od `lg` (1024 px): između 1024 i 1279 px nijedna nije prikazana. Tokom pariteta zadržati 1:1; razmotriti poboljšanje tek nakon prihvatanja pariteta kao zasebnu odluku, bez implicitnog redizajna.
