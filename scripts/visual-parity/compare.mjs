@@ -13,12 +13,12 @@ const data = await api.json(); const articles = Array.isArray(data) ? data : dat
 const slug = articles?.find(x => typeof x.slug === 'string' && x.slug)?.slug;
 if (!slug) throw new Error('No seeded published news slug; refusing to measure a fallback page');
 const routes = [{id:'layout', route:'/', layout:true}, {id:'home',route:'/'}, {id:'news',route:'/vijesti'}, {id:'article',route:'/vijesti/'+encodeURIComponent(slug)}];
-const browser = await chromium.launch({headless:true});
+const browser = await chromium.launch({headless:true, args:['--disable-lcd-text','--font-render-hinting=none']});
 async function capture(origin, item, width) {
-  const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA'});
+  const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC'});
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
-  await page.addInitScript(() => { localStorage.setItem('fk_theme','dark'); localStorage.setItem('fk-theme','dark'); localStorage.setItem('fk_lang','bs'); });
+  await page.addInitScript(() => { Math.random = () => 0.5; localStorage.setItem('fk_theme','dark'); localStorage.setItem('fk-theme','dark'); localStorage.setItem('fk_lang','bs'); });
   const pending = new Set();
   page.on('request', request => pending.add(request));
   page.on('requestfinished', request => pending.delete(request));
@@ -40,7 +40,20 @@ async function capture(origin, item, width) {
       if (!el.children.length && volatile.test(el.textContent.trim())) el.setAttribute('data-visual-dynamic', '');
     }
   });
-  await page.waitForTimeout(500);
+  await page.waitForLoadState('networkidle', {timeout:60000});
+  await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(image => image.decode().catch(() => {}))); window.scrollTo(0, 0); });
+  // Refuse to record a page that is still changing. This is separate from the
+  // repeat comparison between two independently-created browser contexts.
+  let previous = await page.screenshot({fullPage:true, animations:'disabled'});
+  let settled = false;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await page.waitForTimeout(250);
+    const current = await page.screenshot({fullPage:true, animations:'disabled'});
+    if (previous.equals(current) && pending.size === 0) { settled = true; break; }
+    previous = current;
+  }
+  if (!settled) throw new Error(`Page did not settle: ${origin}${item.route} width=${width}; pending=${[...pending].map(request => new URL(request.url()).pathname).join(',')}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
   // Selectors are deliberately identical across applications and pairing is by
   // DOM order, not inferred visual equivalence. Hidden elements are excluded.
   const selectors = {
@@ -97,5 +110,5 @@ try {
 const table=['| Stranica | Viewport | Vite → Next | Vite → Vite |','|---|---:|---:|---:|',...rows.map(r=>`| ${r.page} | ${r.width} | ${r.viteVsNext.toFixed(4)}% | ${r.viteVsVite.toFixed(4)}% |`)];
 fs.writeFileSync(path.join(out,'results.md'),table.join('\n')+'\n');
 console.log(table.join('\n'));
-console.log(`::notice title=Visual results summary::${JSON.stringify(rows.map(({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference}) => ({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference: viteVsVite > 0.1 ? repeatDifference : undefined})))}`);
-if (rows.some(r=>r.viteVsVite > 0.1)) throw new Error('Vite repeat differs by more than 0.1%; determinism not established; Next differences are not accepted as evidence.');
+console.log(`::notice title=Visual results summary::${JSON.stringify(rows.map(({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference}) => ({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference: viteVsVite > 0.05 ? repeatDifference : undefined})))}`);
+if (rows.some(r=>r.viteVsVite > 0.05)) throw new Error('Vite repeat differs by more than 0.05%; determinism not established; Next differences are not accepted as evidence.');
