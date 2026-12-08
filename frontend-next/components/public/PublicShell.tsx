@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, Search, X } from 'lucide-react';
 import { mediaUrl } from '@/lib/media';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -17,6 +17,7 @@ import { usePublicLanguage } from './PublicLanguageProvider';
 import { localizeCmsValue } from '@/lib/cms-localization';
 import { SHELL_I18N } from '@/lib/public-shell-i18n';
 import { recordPublicVisit } from '@/lib/public-visit';
+import { ShowcaseGate } from './ShowcaseGate';
 
 type PublicSettings = Record<string, string>;
 type CmsMenu = { items?: CmsMenuItem[] };
@@ -43,8 +44,9 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
     const admin = pathname === '/admin' || pathname.startsWith('/admin/');
     applyTheme(admin || PUBLIC_THEME_ENABLED ? readStoredTheme() : 'dark');
   }, [pathname]);
+  if (pathname.startsWith('/live/')) return <Suspense fallback={null}><ShowcaseGate>{children}</ShowcaseGate></Suspense>;
   if (!shouldUsePublicShell(pathname)) return children;
-  return <AuthProvider><PublicShellContent pathname={pathname}>{children}</PublicShellContent></AuthProvider>;
+  return <Suspense fallback={null}><ShowcaseGate><AuthProvider><PublicShellContent pathname={pathname}>{children}</PublicShellContent></AuthProvider></ShowcaseGate></Suspense>;
 }
 
 function PublicShellContent({ children, pathname }: { children: React.ReactNode; pathname: string }) {
