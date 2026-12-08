@@ -24,14 +24,10 @@ type CmsSitePage = { sections?: Array<{ widgetType: string; config?: Record<stri
 // Preserve existing English labels where the CMS menu supplies only Bosnian.
 const existingEnglishFooterLabels: Record<string, string> = { '/o-klubu': 'About the club', '/muzej': 'Museum', '/clanstvo': 'Membership', '/ulaznice': 'Tickets', '/kontakt': 'Contact' };
 
-async function getPublicJson<T>(path: string): Promise<T | null> {
-  try {
-    const response = await fetch(`/api/backend/${path}`, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(10000) });
-    if (!response.ok) return null;
-    return await response.json() as T;
-  } catch {
-    return null;
-  }
+async function getPublicJson<T>(path: string): Promise<T> {
+  const response = await fetch(`/api/backend/${path}`, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new Error(`Shell request ${path}: HTTP ${response.status}`);
+  return await response.json() as T;
 }
 
 function recordPublicVisit() {
@@ -98,20 +94,15 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
 
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      getPublicJson<PublicSettings>('settings/public'),
-      getPublicJson<PublicSettings>('settings/module-flags'),
-      getPublicJson<CmsMenu>('cms/menus/main'),
-      getPublicJson<CmsSitePage>('cms/pages/site'),
-      fetch('/api/public/latest-android', { cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(response => response.ok ? response.json() as Promise<{version: string} | null> : null).catch(() => null),
-    ]).then(([publicSettings, flags, menu, page, release]) => {
-      if (!active) return;
-      setSettings(publicSettings);
-      setModuleFlags(flags);
-      setCmsMenu(menu);
-      setSitePage(page);
-      setLatestRelease(release);
-    });
+    // Independent requests mirror the Vite queries: a failing optional resource
+    // must not erase a previous successful result or block the other resources.
+    void getPublicJson<PublicSettings>('settings/public').then(data => { if (active) setSettings(data); }).catch(() => undefined);
+    void getPublicJson<PublicSettings>('settings/module-flags').then(data => { if (active) setModuleFlags(data); }).catch(() => undefined);
+    void getPublicJson<CmsMenu>('cms/menus/main').then(data => { if (active) setCmsMenu(data); }).catch(() => undefined);
+    void getPublicJson<CmsSitePage>('cms/pages/site').then(data => { if (active) setSitePage(data); }).catch(() => undefined);
+    void fetch('/api/public/latest-android', { cache: 'no-store', signal: AbortSignal.timeout(10000) })
+      .then(response => { if (!response.ok) throw new Error(`Android release: HTTP ${response.status}`); return response.json() as Promise<{version: string} | null>; })
+      .then(data => { if (active) setLatestRelease(data); }).catch(() => undefined);
     recordPublicVisit();
     return () => { active = false; };
   }, [pathname]);
