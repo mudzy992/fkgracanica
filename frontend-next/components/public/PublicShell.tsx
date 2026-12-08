@@ -16,6 +16,7 @@ import { applyTheme, readStoredTheme, PUBLIC_THEME_ENABLED } from '@/lib/theme';
 import { usePublicLanguage } from './PublicLanguageProvider';
 import { localizeCmsValue } from '@/lib/cms-localization';
 import { SHELL_I18N } from '@/lib/public-shell-i18n';
+import { recordPublicVisit } from '@/lib/public-visit';
 
 type PublicSettings = Record<string, string>;
 type CmsMenu = { items?: CmsMenuItem[] };
@@ -30,35 +31,6 @@ async function getPublicJson<T>(path: string): Promise<T> {
   return await response.json() as T;
 }
 
-function recordPublicVisit() {
-  try {
-    if (window.sessionStorage.getItem('fk_visit_sent') === '1') return;
-  } catch { /* Storage may be disabled; still attempt the anonymous request. */ }
-
-  let visitorId: string;
-  try {
-    visitorId = window.localStorage.getItem('fk_visitor_id') || '';
-    if (!visitorId) {
-      const bytes = new Uint8Array(16);
-      window.crypto.getRandomValues(bytes);
-      visitorId = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-      window.localStorage.setItem('fk_visitor_id', visitorId);
-    }
-  } catch {
-    const bytes = new Uint8Array(16);
-    window.crypto.getRandomValues(bytes);
-    visitorId = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
-  try {
-    window.sessionStorage.setItem('fk_visit_sent', '1');
-  } catch { /* The stable visitor id still deduplicates on the analytics backend. */ }
-  void fetch('/api/backend/public-analytics/visit', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ platform: 'web', visitorId }),
-    keepalive: true,
-  }).catch(() => undefined);
-}
 
 function isCurrentPath(pathname: string, href: string) {
   if (href === '/') return pathname === '/';
@@ -103,9 +75,10 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
     void fetch('/api/public/latest-android', { cache: 'no-store', signal: AbortSignal.timeout(10000) })
       .then(response => { if (!response.ok) throw new Error(`Android release: HTTP ${response.status}`); return response.json() as Promise<{version: string} | null>; })
       .then(data => { if (active) setLatestRelease(data); }).catch(() => undefined);
-    recordPublicVisit();
     return () => { active = false; };
   }, [pathname]);
+
+  useEffect(() => { recordPublicVisit(); }, []);
 
   const navItems = useMemo(() => buildPublicNav(cmsMenu?.items, moduleFlags, language), [cmsMenu?.items, moduleFlags, language]);
   const crestUrl = settings?.['club.crestUrl'];
