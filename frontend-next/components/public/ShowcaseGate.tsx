@@ -33,8 +33,7 @@ export function ShowcaseGate({ children }: { children: ReactNode }) {
       .catch(() => { if (active) setShowcaseError(true); });
     return () => { active = false; };
   }, [state]);
-  if (state === 'loading') return null;
-  if (flagsError && preview !== '1') return null;
+  if (state === 'loading' || (flagsError && preview !== '1')) return <div hidden>{children}</div>;
   if (state === 'content') return children;
   if (showcase) return <ShowcaseClient payload={showcase} />;
   return <div id="top" className="min-h-dvh bg-background text-white"><main>{showcaseError
