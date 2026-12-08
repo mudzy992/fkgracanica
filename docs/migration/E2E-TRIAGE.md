@@ -352,3 +352,17 @@ Ovaj logging pokriva nove public server-data helper pozive, ne sve browser/BFF/a
 Stari `/standings?seasonId=…` vraćao je 404 u izolovanom E2E-u [47582201533](https://github.com/mudzy992/fkgracanica/actions/runs/47582201533): endpoint je zapravo `/statistics/standings?seasonId=…` (`backend/src/statistics/statistics.controller.ts`). Zbog novog bacanja greške taj stari pogrešan endpoint je privremeno izazvao 500 i na `/` (CMS widget). Ispravljen je i na `/liga` i widgetu; RED→GREEN ugovorni i render test. `clubs/:id` i `players/:id` u backendu koriste `findUnique` koji može vratiti null; eksplicitno dozvoljeni prazni 200/204 za ta dva poziva, bez skrivanja drugih parse/transport grešaka.
 
 Puni E2E [47584641576](https://github.com/mudzy992/fkgracanica/actions/runs/47584641576) nakon ispravki: 46 expected, 3 unexpected, 2 flaky. Javni core i missing-club/player/match testovi prošli; padaju postojeći all-route axe i Administrator/Moderator login, flaky overflow desktop i mobile. Ovo nije dokaz staginga ni Coolifyja.
+
+### Paket 1 — poznati padovi, neistraženo
+
+Puni izolovani run [48124675164](https://github.com/mudzy992/fkgracanica/actions/runs/48124675164), prije showcase gatea, završio je 50 prošlo / 5 palo. Tekstualni JSON izlaz daje sljedeće simptome; uzročnost shell izmjena nije utvrđena i status se ne smatra zelenim:
+
+| Test | Status | Simptom |
+|---|---|---|
+| `contrast-all-routes` desktop | Poznato, neistraženo | axe nalazi i neskenirane admin rute; također `/platforma` contrast. |
+| `hydration-isr` UTC | Poznato, neistraženo | Timeout testa; nije dokazano da je hydration uzrok. |
+| `hydration-isr` Europe/Sarajevo | Poznato, neistraženo | Timeout testa; nije dokazano da je hydration uzrok. |
+| `roles-rbac` Administrator | Poznato, neistraženo | login `/api/auth/login` HTTP 429 i timeout navigacije. |
+| `roles-rbac` Moderator | Poznato, neistraženo | login `/api/auth/login` HTTP 429 i timeout navigacije. |
+
+Identični simptomi zabilježeni su i ranije; ovo nije dokaz da nijedan ne može biti pogođen novim kodom. StorageState i dodatna E2E higijena zamrznuti su po odluci korisnika.
