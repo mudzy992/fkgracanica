@@ -10,6 +10,7 @@ export function ShowcaseGate({ children }: { children: ReactNode }) {
   const preview = useSearchParams().get('showcase');
   const [flags, setFlags] = useState<Record<string, string> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [flagsError, setFlagsError] = useState(false);
   const [showcase, setShowcase] = useState<ShowcasePayload | null>(null);
   const [showcaseError, setShowcaseError] = useState(false);
   useEffect(() => {
@@ -17,7 +18,7 @@ export function ShowcaseGate({ children }: { children: ReactNode }) {
     fetch('/api/backend/settings/module-flags', { cache: 'no-store' })
       .then(response => { if (!response.ok) throw new Error(`module flags: ${response.status}`); return response.json() as Promise<Record<string, string>>; })
       .then(value => { if (active) setFlags(value); })
-      .catch(() => { if (active) setFlags(null); })
+      .catch(() => { if (active) setFlagsError(true); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -33,6 +34,7 @@ export function ShowcaseGate({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, [state]);
   if (state === 'loading') return null;
+  if (flagsError && preview !== '1') return null;
   if (state === 'content') return children;
   if (showcase) return <ShowcaseClient payload={showcase} />;
   return <div id="top" className="min-h-dvh bg-background text-white"><main>{showcaseError

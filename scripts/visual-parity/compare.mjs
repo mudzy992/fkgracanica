@@ -12,7 +12,7 @@ if (!api.ok) throw new Error(`Cannot fetch published news: ${api.status}`);
 const data = await api.json(); const articles = Array.isArray(data) ? data : data.data;
 const slug = articles?.find(x => typeof x.slug === 'string' && x.slug)?.slug;
 if (!slug) throw new Error('No seeded published news slug; refusing to measure a fallback page');
-const routes = [{id:'layout', route:'/', layout:true}, {id:'home',route:'/'}, {id:'news',route:'/vijesti'}, {id:'article',route:'/vijesti/'+encodeURIComponent(slug)}];
+const routes = [{id:'layout', route:'/', layout:true}, {id:'layout-scrolled', route:'/', layout:true, interaction:'scroll'}, {id:'layout-menu', route:'/', interaction:'menu'}, {id:'home',route:'/'}, {id:'news',route:'/vijesti'}, {id:'article',route:'/vijesti/'+encodeURIComponent(slug)}];
 const browser = await chromium.launch({headless:true, args:['--disable-lcd-text','--font-render-hinting=none']});
 async function capture(origin, item, width) {
   const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC'});
@@ -54,6 +54,15 @@ async function capture(origin, item, width) {
   }
   if (!settled) throw new Error(`Page did not settle: ${origin}${item.route} width=${width}; pending=${[...pending].map(request => new URL(request.url()).pathname).join(',')}`);
   await page.evaluate(() => window.scrollTo(0, 0));
+  if (item.interaction === 'scroll') {
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await page.waitForTimeout(100);
+  }
+  if (item.interaction === 'menu') {
+    await page.getByRole('button', {name: 'Otvori meni'}).click();
+    await page.locator('dialog[open]').waitFor({state:'visible'});
+    await page.waitForTimeout(100);
+  }
   // Selectors are deliberately identical across applications and pairing is by
   // DOM order, not inferred visual equivalence. Hidden elements are excluded.
   const selectors = {
@@ -87,7 +96,7 @@ async function capture(origin, item, width) {
     const combined = new PNG({width:Math.max(h.width,f.width), height:h.height+f.height});
     PNG.bitblt(h,combined,0,0,h.width,h.height,0,0); PNG.bitblt(f,combined,0,0,f.width,f.height,0,h.height);
     result=PNG.sync.write(combined);
-  } else result=await page.screenshot({fullPage:true, animations:'disabled'});
+  } else result=await page.screenshot({fullPage:item.interaction !== 'menu', animations:'disabled'});
   await context.close(); return { image: result, dom };
 }
 function compare(a,b) {
@@ -97,6 +106,8 @@ function compare(a,b) {
 const rows=[];
 try {
  for (const item of routes) for (const width of [375,768,1280]) {
+  // Vite hides the menu trigger at lg; no impossible desktop interaction.
+  if (item.interaction === 'menu' && width >= 1024) continue;
   const id=`${item.id}-${width}`;
   const a=await capture('http://127.0.0.1:4177',item,width), repeat=await capture('http://127.0.0.1:4177',item,width), next=await capture('http://127.0.0.1:4175',item,width);
   const stability=compare(a.image,repeat.image), delta=compare(a.image,next.image);

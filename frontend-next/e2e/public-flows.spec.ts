@@ -119,3 +119,59 @@ test.describe('Public flows, redirects, Q1 feature flags & Q2 theme', () => {
     guard.assertClean();
   });
 });
+
+test('Vite mobile sheet traps focus, locks scroll and restores focus on Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route('**/api/backend/settings/module-flags', route => route.fulfill({ json: { 'feature.showcaseMode': 'false' } }));
+  await page.goto('/kontakt');
+  const opener = page.getByRole('button', { name: 'Otvori meni' });
+  await expect(opener).toBeVisible();
+  await opener.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Zatvori' }).last()).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  await page.keyboard.press('Shift+Tab');
+  expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Tab');
+  expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+});
+
+test('Vite account menu shows staff link only for authorized user and closes on Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 812 });
+  await page.route('**/api/backend/settings/module-flags', route => route.fulfill({ json: { 'feature.showcaseMode': 'false' } }));
+  let staff = false;
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { id: 'fixture', email: 'fixture@example.test', firstName: 'Test', lastName: 'Korisnik', permissions: staff ? ['news.read'] : [] } }));
+  await page.goto('/kontakt');
+  const account = page.getByRole('button', { name: 'Moj račun: TK' });
+  await account.click();
+  await expect(page.getByRole('menuitem', { name: 'Moj račun' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Dashboard' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem', { name: 'Moj račun' })).toHaveCount(0);
+  staff = true;
+  await page.reload();
+  await account.click();
+  await expect(page.getByRole('menuitem', { name: 'Dashboard' })).toBeVisible();
+});
+
+test('Showcase gate never exposes public page while enabled flags are unresolved', async ({ page }) => {
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/backend/settings/module-flags', async route => {
+    await wait;
+    await route.fulfill({ json: { 'feature.showcaseMode': 'true' } });
+  });
+  await page.route('**/api/backend/public/showcase', route => route.fulfill({ status: 503, body: '' }));
+  try {
+    await page.goto('/kontakt', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('header')).not.toBeVisible();
+    release();
+    await expect(page.getByText('Prezentacija trenutno nije dostupna.')).toBeVisible();
+    await expect(page.locator('header')).not.toBeVisible();
+  } finally { release(); }
+});

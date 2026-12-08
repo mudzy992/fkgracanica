@@ -1,6 +1,6 @@
 # Shell — Paket 1 za pregled (djelimičan, nije prihvaćen)
 
-Ovo je pregled trenutnog WIP-a, **nije tvrdnja da su segmenti 1–2 završeni**. Nema korisničkog `ZELENO`. Mjerenje ispod je raniji run na `265b4f4`, prije novih commitova shella; ne prikazuje njihov efekt. Izvor slike i diff: [run 48117667628, artefakt visual-parity](https://github.com/mudzy992/fkgracanica/actions/runs/48117667628/artifacts/16195135127). Usporedba je pomoćna, korisnik odlučuje vizualno.
+Ovo je pregled trenutnog WIP-a, **nije tvrdnja da su segmenti 1–2 završeni**. Nema korisničkog `ZELENO`. Mjerenje ispod je raniji run na `ff5c7acc`, prije sljedeće ispravke ShowcaseGate; ne prikazuje njen efekt. Izvor slike i diff: [run 48130043862, artefakt visual-parity](https://github.com/mudzy992/fkgracanica/actions/runs/48130043862/artifacts/16200545805). Usporedba je pomoćna, korisnik odlučuje vizualno.
 
 | Stranica / stanje | viewport | pixelmatch razlika | šum Vite/Vite |
 |---|---:|---:|---:|
@@ -17,13 +17,13 @@ Ovo je pregled trenutnog WIP-a, **nije tvrdnja da su segmenti 1–2 završeni**.
 | članak | 768 | 11,00% | 0% |
 | članak | 1280 | 9,62% | 0% |
 
-Referentni run je mjerio jedan repeat u tri odvojena viewporta, ne sve interaktivne fixturee. Nedavni vizualni runovi su pokrenuti na kasnijim commitovima; bez završenog dostupnog rezultata ne pripisivati im ove brojke.
+Referentni run je mjerio tri ponavljanja za postojeće rute i viewportove, ne sve interaktivne fixturee; tabela prikazuje objavljeni posljednji rezultat. Nedavni vizualni runovi su pokrenuti na kasnijim commitovima; bez završenog dostupnog rezultata ne pripisivati im ove brojke.
 
 ## SHELL.md §J: status stavki paketa 1
 
 - **1. Zaglavlje, logo, CMS/modul navigacija, scroll i favicon — djelimično:** fiksni header, prag scrolla, fallback labeli, prefix filter i favicon postoje; ponašanje pojedinih CMS labela, podataka, grešaka i sve Vite test varijante još nisu dokazani. Dohvat je klijentski; bez uspjeha prikazuje fallback, nakon neuspjeha zadržava prethodni rezultat, ali nema potpunog behaviour testa.
 - **2. Mobilni sheet, auth/user meni, jezik — djelimično:** native dialog, zatvaranje, Tab trap i focus-return su implementirani, ali portirani testovi za sve interakcije/scroll lock/auth/jezik nisu gotovi. Dio klasa korisničkog menija odstupa od Vitea.
-- **ShowcaseGate — djelimično:** `feature.showcaseMode === 'true'` i `?showcase=1` aktiviraju postojeći Next `ShowcaseClient`; test čiste odluke postoji. Vizual i ponašanje same showcase stranice još nisu portirani niti prihvaćeni. Radi ISR/SEO fallback prikazuje server HTML prije razrješenja gatea; Vite čeka flags bez sadržaja: moguće kratko prikazivanje javne stranice kada je showcase uključen. To je poznata razlika, ne potvrđen 1:1 gate.
+- **ShowcaseGate — djelimično:** `feature.showcaseMode === 'true'` i `?showcase=1` aktiviraju postojeći Next `ShowcaseClient`; test čiste odluke postoji. Vizual i ponašanje same showcase stranice još nisu portirani niti prihvaćeni. Server fallback ostaje u HTML-u ali je skriven do provjere flagova; greška dohvata ne prikazuje javni sadržaj. Ovo sprječava vidljivi bljesak u uključenom modu, ali je fail-closed pri grešci razlika u odnosu na Vite. Ako je mod isključen, kratak prikaz javnog sadržaja prije provjere bio bi prihvatljiv prema korisničkoj odluci; ne radi se dodatni rad da se spriječi u isključenom modu. Browser test ovog slučaja još nije izvršen.
 - **Analitika — djelimično:** POST i visitor/session identitet imaju unit test; `/live/:id` i ostale granice nisu potpuno browser-testirane.
 - **Prijevodi — djelimično:** preuzeti Vite `bs`/`en` ključevi i test prisutnosti; pojedine CMS i postojeće Next pomoćne oznake još zahtijevaju pregled prema Viteu.
 - **3–4 footer/PWA/scroll restoration — nije predmet ovog paketa:** prethodni rad ostaje WIP, ne označava se dovršenim niti prihvaćenim.
