@@ -44,9 +44,11 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
     const admin = pathname === '/admin' || pathname.startsWith('/admin/');
     applyTheme(admin || PUBLIC_THEME_ENABLED ? readStoredTheme() : 'dark');
   }, [pathname]);
-  if (pathname.startsWith('/live/')) return <Suspense fallback={null}><ShowcaseGate>{children}</ShowcaseGate></Suspense>;
+  if (pathname.startsWith('/live/')) return <Suspense fallback={children}><ShowcaseGate>{children}</ShowcaseGate></Suspense>;
   if (!shouldUsePublicShell(pathname)) return children;
-  return <Suspense fallback={null}><ShowcaseGate><AuthProvider><PublicShellContent pathname={pathname}>{children}</PublicShellContent></AuthProvider></ShowcaseGate></Suspense>;
+  const layout = <AuthProvider><PublicShellContent pathname={pathname}>{children}</PublicShellContent></AuthProvider>;
+  // Preserve server-rendered route content for ISR/SEO until the client gate resolves.
+  return <Suspense fallback={layout}><ShowcaseGate>{layout}</ShowcaseGate></Suspense>;
 }
 
 function PublicShellContent({ children, pathname }: { children: React.ReactNode; pathname: string }) {
