@@ -139,11 +139,28 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
     if (!menuOpen || !dialog) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
-    return () => { document.body.style.overflow = previous; if (dialog.open) dialog.close(); };
+    dialog.querySelector<HTMLElement>('[data-modal-initial-focus]')?.focus();
+    return () => {
+      document.body.style.overflow = previous;
+      if (dialog.open) dialog.close();
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    };
   }, [menuOpen]);
 
-  const closeMenu = () => { setMenuOpen(false); menuButtonRef.current?.focus(); };
+  const closeMenu = () => setMenuOpen(false);
+  const onDialogKeyDown = (event: React.KeyboardEvent<HTMLDialogElement>) => {
+    if (event.key === 'Escape') { event.preventDefault(); closeMenu(); return; }
+    if (event.key !== 'Tab') return;
+    const dialog = event.currentTarget;
+    const elements = Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest('[inert], [aria-hidden="true"]'));
+    const first = elements[0], last = elements.at(-1);
+    if (!first || !last) { event.preventDefault(); dialog.focus(); }
+    else if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+  };
   const logo = (light = false) => crestUrl ? (
     <Link href="/" className="font-display flex items-center gap-2.5">
       <Image src={mediaUrl(crestUrl, 'thumb') ?? ''} alt={clubName} width={40} height={40} className="h-9 w-9 object-contain transition-transform hover:scale-105 lg:h-10 lg:w-10" />
@@ -178,10 +195,10 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
           </div>
         </div>
       </header>
-      {menuOpen && <dialog ref={dialogRef} id="public-mobile-navigation" aria-modal="true" aria-labelledby="public-menu-title" className="fixed inset-0 m-0 h-[100dvh] w-screen max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-text backdrop:bg-black/40" onCancel={(event) => {event.preventDefault(); closeMenu();}} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); closeMenu(); } }}>
+      {menuOpen && <dialog ref={dialogRef} id="public-mobile-navigation" aria-modal="true" aria-labelledby="public-menu-title" className="fixed inset-0 m-0 h-[100dvh] w-screen max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-text backdrop:bg-black/40" onCancel={(event) => {event.preventDefault(); closeMenu();}} onKeyDown={onDialogKeyDown}>
         <button type="button" tabIndex={-1} className="absolute inset-0" aria-label={shellTranslations['actions.close']} onClick={closeMenu} />
         <div className="absolute right-0 top-0 flex h-full w-[min(100%,20rem)] flex-col overflow-hidden bg-background shadow-xl">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] p-4"><div id="public-menu-title" className="font-semibold text-text">{shellTranslations['footer.menu']}</div><button type="button" className={iconButton} onClick={closeMenu} aria-label={shellTranslations['actions.close']}><X aria-hidden className="h-5 w-5" /></button></div>
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] p-4"><div id="public-menu-title" className="font-semibold text-text">{shellTranslations['footer.menu']}</div><button type="button" data-modal-initial-focus className={iconButton} onClick={closeMenu} aria-label={shellTranslations['actions.close']}><X aria-hidden className="h-5 w-5" /></button></div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-subtle)] pb-4">{logo(true)}{tagline && <p className="text-xs text-text-muted">{tagline}</p>}</div>
             <nav aria-label={language === 'en' ? 'Mobile navigation' : 'Mobilna navigacija'} className="flex flex-col gap-1">{nav(true)}<div className="mt-2">{languageButton}</div>{PUBLIC_THEME_ENABLED && <ThemeToggle />}</nav>
