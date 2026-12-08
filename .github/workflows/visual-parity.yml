@@ -49,14 +49,17 @@ jobs:
           mkdir -p visual-artifacts
           for attempt in {1..30}; do curl -fsS http://127.0.0.1:4177/ > /dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:4177/ > /dev/null
-          set +e
-          node scripts/visual-parity/compare.mjs 2>&1 | tee visual-artifacts/runner.log
-          result=${PIPESTATUS[0]}
-          if [ "$result" -ne 0 ]; then
-            tail -15 visual-artifacts/runner.log | while IFS= read -r line; do
-              echo "::error title=Visual runner diagnostic::${line//'%'/'%25'}"
-            done
-          fi
+          result=0
+          for attempt in 1 2 3; do
+            mkdir -p "visual-artifacts/run-$attempt"
+            set +e
+            VISUAL_OUT="visual-artifacts/run-$attempt" node scripts/visual-parity/compare.mjs 2>&1 | tee "visual-artifacts/run-$attempt/runner.log"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -ne 0 ]; then result=1; fi
+          done
+          node scripts/visual-parity/text-report.mjs
+          if [ -f visual-artifacts/run-3/results.json ]; then cp visual-artifacts/run-3/results.json visual-artifacts/results.json; fi
           exit "$result"
       - name: Publish machine-readable report group 1
         if: always()

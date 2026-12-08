@@ -29,7 +29,7 @@ export function imageMetrics(left, right, pixelmatch, PNG) {
     }
     const size = width * (end - start);
     exact += stripExact; tolerant += stripTolerant;
-    strips.push({ fromY: start, toYExclusive: end, exactPercent: 100 * stripExact / size, pixelmatchPercent: 100 * stripTolerant / size });
+    strips.push({ fromY: start, toYExclusive: end, exactPixels: stripExact, pixelmatchPixels: stripTolerant, exactPercent: 100 * stripExact / size, pixelmatchPercent: 100 * stripTolerant / size });
   }
   return {width, height, exactBounds: maxX < 0 ? null : {minX,minY,maxX,maxY}, exactPercent: 100*exact/(width*height), pixelmatchPercent: 100*tolerant/(width*height), strips, diff: aaDiff};
 }

@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { imageMetrics, pairLandmarks } from './metrics.mjs';
 const pixelmatch = (await import(pathToFileURL(process.env.VISUAL_PIXELMATCH_PATH ?? '/tmp/visual-tools/node_modules/pixelmatch/index.js').href)).default;
 const { PNG } = pngjs;
-const out = 'visual-artifacts'; fs.mkdirSync(out, { recursive: true });
+const out = process.env.VISUAL_OUT ?? 'visual-artifacts'; fs.mkdirSync(out, { recursive: true });
 const api = await fetch('http://127.0.0.1:3000/api/v1/news/published');
 if (!api.ok) throw new Error(`Cannot fetch published news: ${api.status}`);
 const data = await api.json(); const articles = Array.isArray(data) ? data : data.data;
