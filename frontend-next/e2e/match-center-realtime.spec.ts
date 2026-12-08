@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
+import type { Page } from '@playwright/test';
 
 async function traceRealtime(page: Page, matchId: string) {
   const cdp = await page.context().newCDPSession(page);

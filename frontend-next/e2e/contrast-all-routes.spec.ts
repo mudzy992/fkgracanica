@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { E2E_BACKEND_URL, loginAs, type E2eRoleKey } from './helpers/e2e-env';
 import { matrixContrastRoutes } from './helpers/matrix-contrast-routes';
 import { navigationFailure, type UnscannedReason } from './helpers/contrast-status';

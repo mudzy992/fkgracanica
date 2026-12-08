@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 import {
   attachConsoleErrorGuard,
   E2E_TICKET_QR,

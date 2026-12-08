@@ -109,6 +109,9 @@ jobs:
           else
             ./scripts/e2e/run.sh 2>&1 | tee e2e-artifacts/playwright.log
           fi
+      - name: Publish text failure report
+        if: always()
+        run: node scripts/e2e/text-report.mjs
       - name: Collect isolated stack diagnostics
         if: always()
         run: |

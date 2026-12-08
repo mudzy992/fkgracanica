@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 
 test('premium feature flag matches its isolated project', async ({ page }, testInfo) => {
   const enabled = testInfo.project.name.endsWith('-premium-on');

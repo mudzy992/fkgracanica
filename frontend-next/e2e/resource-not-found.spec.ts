@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 
 for (const language of ['bs', 'en'] as const) {
   test(`missing club, player and match pages return localized HTTP 404 (${language})`, async ({ page, baseURL }) => {

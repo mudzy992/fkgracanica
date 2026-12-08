@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
+import type { Page } from '@playwright/test';
 import {
   attachConsoleErrorGuard,
   computeMonriSuccessDigest,

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 import { fetchFirstPublishedNewsSlug, fetchPublicMatches } from './helpers/e2e-env';
 import { isHydrationDiagnostic } from './helpers/hydration-diagnostics';
 

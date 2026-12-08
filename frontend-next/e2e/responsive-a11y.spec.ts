@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 import { attachConsoleErrorGuard, loginAs } from './helpers/e2e-env';
 
 const VIEWPORTS = [

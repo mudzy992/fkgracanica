@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { attachConsoleErrorGuard, loginAs } from './helpers/e2e-env';

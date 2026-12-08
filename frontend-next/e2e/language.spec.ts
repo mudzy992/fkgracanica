@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 
 async function switchLanguage(page: import('@playwright/test').Page, current: 'bs' | 'en') {
   const accessibleName = current === 'bs' ? 'Jezik: EN' : 'Language: BS';

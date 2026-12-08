@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 import { attachConsoleErrorGuard, loginAs, E2E_BACKEND_URL, type E2eRoleKey } from './helpers/e2e-env';
 
 // Diagnostic comparison uses the isolated backend directly. Never log token,

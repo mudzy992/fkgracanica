@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 import { E2E_BACKEND_URL } from './helpers/e2e-env';
 
 test('real seeded club slug renders its public profile and unknown slug is a real 404 [route:/klub/[slug]]', async ({ page }) => {

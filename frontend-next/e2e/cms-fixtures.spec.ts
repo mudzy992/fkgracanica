@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/observed-test';
 import { E2E_BACKEND_URL } from './helpers/e2e-env';
 
 for (const [slug, title] of [['privatnost', 'E2E test privatnosti'], ['uslovi', 'E2E test uslova']]) {
