@@ -1,10 +1,12 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useState, type ReactNode } from 'react';
 import { ShowcaseClient } from '@/app/platforma/ShowcaseClient';
 import { showcaseGateState } from '@/lib/showcase-gate';
 import type { ShowcasePayload } from '@/lib/showcase';
+
+export const PublicModuleFlagsContext = createContext<Record<string, string> | null>(null);
 
 export function ShowcaseGate({ children }: { children: ReactNode }) {
   const preview = useSearchParams().get('showcase');
@@ -34,7 +36,7 @@ export function ShowcaseGate({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, [state]);
   if (state === 'loading' || (flagsError && preview !== '1')) return <div hidden>{children}</div>;
-  if (state === 'content') return children;
+  if (state === 'content') return <PublicModuleFlagsContext.Provider value={flags}>{children}</PublicModuleFlagsContext.Provider>;
   if (showcase) return <ShowcaseClient payload={showcase} />;
   return <div id="top" className="min-h-dvh bg-background text-white"><main>{showcaseError
     ? <p className="px-4 py-24 text-center text-red-300">Prezentacija trenutno nije dostupna.</p>

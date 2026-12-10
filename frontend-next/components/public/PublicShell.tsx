@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, Search, X } from 'lucide-react';
 import { mediaUrl } from '@/lib/media';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -17,7 +17,7 @@ import { usePublicLanguage } from './PublicLanguageProvider';
 import { localizeCmsValue } from '@/lib/cms-localization';
 import { SHELL_I18N } from '@/lib/public-shell-i18n';
 import { recordPublicVisit } from '@/lib/public-visit';
-import { ShowcaseGate } from './ShowcaseGate';
+import { PublicModuleFlagsContext, ShowcaseGate } from './ShowcaseGate';
 
 type PublicSettings = Record<string, string>;
 type CmsMenu = { items?: CmsMenuItem[] };
@@ -61,7 +61,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
     ? { skip: 'Skip to content', search: 'Search', tickets: 'Tickets', openMenu: 'Open menu', closeMenu: 'Close menu', join: 'Become a member', clubTagline: 'Official club website', quickLinks: ['About the club', 'Museum', 'Membership', 'Tickets', 'Contact'], rights: 'All rights reserved.' }
     : { skip: 'Preskoči na sadržaj', search: 'Pretraga', tickets: 'Ulaznice', openMenu: 'Otvori meni', closeMenu: 'Zatvori meni', join: 'Postani član', clubTagline: 'Zvanična stranica kluba', quickLinks: ['O klubu', 'Muzej', 'Članstvo', 'Ulaznice', 'Kontakt'], rights: 'Sva prava zadržana.' };
   const [settings, setSettings] = useState<PublicSettings | null>(null);
-  const [moduleFlags, setModuleFlags] = useState<PublicSettings | null>(null);
+  const moduleFlags = useContext(PublicModuleFlagsContext);
   const [cmsMenu, setCmsMenu] = useState<CmsMenu | null>(null);
   const [sitePage, setSitePage] = useState<CmsSitePage | null>(null);
 
@@ -70,14 +70,13 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
     // Independent requests mirror the Vite queries: a failing optional resource
     // must not erase a previous successful result or block the other resources.
     void getPublicJson<PublicSettings>('settings/public').then(data => { if (active) setSettings(data); }).catch(() => undefined);
-    void getPublicJson<PublicSettings>('settings/module-flags').then(data => { if (active) setModuleFlags(data); }).catch(() => undefined);
     void getPublicJson<CmsMenu>('cms/menus/main').then(data => { if (active) setCmsMenu(data); }).catch(() => undefined);
     void getPublicJson<CmsSitePage>('cms/pages/site').then(data => { if (active) setSitePage(data); }).catch(() => undefined);
     void fetch('/api/public/latest-android', { cache: 'no-store', signal: AbortSignal.timeout(10000) })
       .then(response => { if (!response.ok) throw new Error(`Android release: HTTP ${response.status}`); return response.json() as Promise<{version: string} | null>; })
       .then(data => { if (active) setLatestRelease(data); }).catch(() => undefined);
     return () => { active = false; };
-  }, [pathname]);
+  }, []);
 
   useEffect(() => { recordPublicVisit(); }, []);
 

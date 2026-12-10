@@ -175,3 +175,19 @@ test('Showcase gate never exposes public page while enabled flags are unresolved
     await expect(page.locator('header')).not.toBeVisible();
   } finally { release(); }
 });
+
+test('shell reuses resolved module flags across internal navigation', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/backend/settings/module-flags', route => {
+    requests++;
+    return route.fulfill({ json: { 'feature.showcaseMode': 'false', 'modules.news': 'false' } });
+  });
+  await page.goto('/kontakt');
+  await expect(page.locator('header')).toBeVisible();
+  const afterLoad = requests;
+  expect(afterLoad).toBe(1);
+  await page.getByRole('link', { name: 'FK Gračanica' }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('header')).toBeVisible();
+  expect(requests).toBe(afterLoad);
+});
