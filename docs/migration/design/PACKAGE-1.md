@@ -1,6 +1,6 @@
 # Shell — Paket 1 za pregled (djelimičan, nije prihvaćen)
 
-Ovo je pregled trenutnog WIP-a, **nije tvrdnja da su segmenti 1–2 završeni**. Nema korisničkog `ZELENO`. Mjerenje ispod je raniji run na `02d3d327`, trenutni kod shella u trenutku snimanja. Izvor slike i diff: [run 48136745392, artefakt visual-parity](https://github.com/mudzy992/fkgracanica/actions/runs/48136745392/artifacts/16202319934). Usporedba je pomoćna, korisnik odlučuje vizualno.
+Ovo je pregled trenutnog WIP-a, **nije tvrdnja da su segmenti 1–2 završeni**. Nema korisničkog `ZELENO`. Mjerenje ispod je raniji run na `d57492b`, trenutni kod shella u trenutku snimanja. Izvor slike i diff: [run 48600388624, artefakt visual-parity](https://github.com/mudzy992/fkgracanica/actions/runs/48600388624/artifacts/16431294904). Usporedba je pomoćna, korisnik odlučuje vizualno.
 
 | Stranica / stanje | viewport | pixelmatch razlika | šum Vite/Vite |
 |---|---:|---:|---:|
@@ -11,12 +11,12 @@ Ovo je pregled trenutnog WIP-a, **nije tvrdnja da su segmenti 1–2 završeni**.
 | scrollano zaglavlje + podnožje | 768 | 1,72% | 0% |
 | scrollano zaglavlje + podnožje | 1280 | 0,44% | 0% |
 | otvoren sheet | 375 | 8,85% | 0% |
-| otvoren sheet | 768 | 40,44% | 0% |
+| otvoren sheet | 768 | 40,45% | 0% |
 | početna (neportirana) | 375 | 54,03% | 0% |
 | početna (neportirana) | 768 | 52,79% | 0% |
 | početna (neportirana) | 1280 | 47,15% | 0% |
-| vijesti | 375 | 6,44% | 0% |
-| vijesti | 768 | 8,28% | 0% |
+| vijesti | 375 | 6,43% | 0% |
+| vijesti | 768 | 8,27% | 0% |
 | vijesti | 1280 | 6,64% | 0% |
 | članak | 375 | 6,60% | 0% |
 | članak | 768 | 11,00% | 0% |
@@ -49,4 +49,4 @@ Za korisnikov zaseban staging na ovoj grani potreban je backend sa kompatibilnim
 
 ## Testovi
 
-Lokalni lint, typecheck i produkcijski build prošli na implementaciji gatea; unit suite 206/206 prošao nakon izmjena prijevoda. Vizualni CI 48136745392 uspješan na `02d3d327`. Puni E2E [48136745449](https://github.com/mudzy992/fkgracanica/actions/runs/48136745449): 43 prošlo, 16 palo, 2 flaky; novi dialog, user-menu i gate testovi prošli u oba projekta. Više neuspjelih public overflow testova vidi skriveni `main`, a public core mobile bilježi React #441 nakon gate promjena; uzročnost i popravka nisu još dokazani. Test jezika očekuje Nextov `About the club`, dok Vite fallback koristi `About`, a CMS label zavisi od podataka. CI [48136745383](https://github.com/mudzy992/fkgracanica/actions/runs/48136745383) prošao. Nije spremno tvrditi da su ponašanja u cjelini dovršena. Nije bilo produkcijskog deploya.
+Lokalni lint, typecheck i produkcijski build prošli na implementaciji gatea; unit suite 206/206 prošao nakon izmjena prijevoda. Vizualni run [48600388624](https://github.com/mudzy992/fkgracanica/actions/runs/48600388624) na `d57492b` prošao; CI 48600388159 prošao. Puni E2E [48600388074](https://github.com/mudzy992/fkgracanica/actions/runs/48600388074): 57 prošlo, 5 palo, 1 flaky. Pet padova odgovara ranijem baselineu (axe matrica, oba ISR timeouta i admin/moderator prijava), dok flaky public flow i dalje pokazuje povremeno dva `main` elementa: shell regresija nije potpuno zatvorena. Detalji ranijih 16 padova i 2 flaky nalaze se u [trijaži](PACKAGE-1-E2E-TRIAGE.md). Nije bilo produkcijskog deploya.

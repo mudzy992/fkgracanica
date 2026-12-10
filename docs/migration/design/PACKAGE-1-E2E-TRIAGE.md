@@ -24,3 +24,7 @@ Referenca: `02d3d327`, **43 prošlo, 16 palo, 2 flaky**. Poređenje sa 481246751
 | language switch | mobile-premium-on | prolazio | A: ista zastarjela asercija. |
 
 Novi testovi sheeta, user menija i uključenog ShowcaseGate u oba browser projekta prošli su u 48136745449. `7b13e53` mijenja A očekivanje bez brisanja asercije. `e0ba5f3` dijeli flags gatea i menija i ne ponavlja sve shell dohvate na svakom internom prelazu; time smanjuje zahtjeve, ali ne dokazuje rješenje 429, #441 ili fail-closed stanja. Za C ostaju postojeći backlog i E2E-TRIAGE; nema prikrivanja padova.
+
+## Rerun nakon popravki
+
+Puni [48600388074](https://github.com/mudzy992/fkgracanica/actions/runs/48600388074), `d57492b`: **57 prošlo, 5 palo, 1 flaky**. Pet padova su ista imena kao u ranijem runu 48124675164: agregatni axe/neskenirane rute, dva ISR timeouta i administrator/moderator login timeout. Javni flow je flaky: na jednom pokušaju dva `main` elementa daju strict-mode grešku, na retryju prolazi. To nije clean GREEN i nije dokaz da je svaka shell regresija uklonjena. Vite CMS label test i dodani gate/sheet/account testovi prolaze u oba projekta. Poređenje ne dokazuje da je underlying rate-limit riješen.
