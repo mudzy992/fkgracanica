@@ -1,0 +1,16 @@
+services:
+  api-counter:
+    image: node:24-alpine
+    command: ["node", "/counter/api-counter.mjs"]
+    volumes:
+      - ./scripts/e2e/api-counter.mjs:/counter/api-counter.mjs:ro
+    ports:
+      - "127.0.0.1:3100:3100"
+  frontend-next:
+    environment:
+      INTERNAL_API_URL: http://api-counter:3100/api/v1
+    healthcheck:
+      disable: true
+  proxy:
+    healthcheck:
+      disable: true
