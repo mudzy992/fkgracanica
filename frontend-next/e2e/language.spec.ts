@@ -20,6 +20,8 @@ test('cookie preference selects English for the initial server render', async ({
 });
 
 test('language choice updates html lang, translates shell labels, and persists after reload', async ({ page }) => {
+  // Vite displays CMS labels exactly as supplied, in both UI languages.
+  await page.route('**/api/backend/cms/menus/main', route => route.fulfill({ json: { items: [{ label: 'O klubu', path: '/o-klubu' }] } }));
   await page.goto('/o-klubu');
   await expect(page.locator('html')).toHaveAttribute('lang', 'bs');
   // Vite keeps CMS labels unchanged when switching language. Capture the

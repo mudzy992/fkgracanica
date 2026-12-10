@@ -35,8 +35,7 @@ export function ShowcaseGate({ children }: { children: ReactNode }) {
       .catch(() => { if (active) setShowcaseError(true); });
     return () => { active = false; };
   }, [state]);
-  if (state === 'loading' || (flagsError && preview !== '1')) return <div hidden>{children}</div>;
-  if (state === 'content') return <PublicModuleFlagsContext.Provider value={flags}>{children}</PublicModuleFlagsContext.Provider>;
+  if (state !== 'showcase') return <PublicModuleFlagsContext.Provider value={flags}><div hidden={state !== 'content' || flagsError}>{children}</div></PublicModuleFlagsContext.Provider>;
   if (showcase) return <ShowcaseClient payload={showcase} />;
   return <div id="top" className="min-h-dvh bg-background text-white"><main>{showcaseError
     ? <p className="px-4 py-24 text-center text-red-300">Prezentacija trenutno nije dostupna.</p>

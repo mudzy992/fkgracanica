@@ -116,14 +116,8 @@ export function buildPublicNav(
 ): PublicNavItem[] {
   const source = menu?.length
     ? menu.filter((item) => item.enabled !== false).map((item) => {
-      const translation = language === 'en'
-        ? item.label_en ?? item.labelEn
-        : item.label_bs ?? item.labelBs;
-      const label = typeof translation === 'string'
-        ? translation
-        : typeof item.label === 'string'
-          ? item.label
-          : item.label[language] ?? item.label[language === 'en' ? 'bs' : 'en'] ?? item.id ?? 'Menu';
+      // Vite renders CMS menu labels as stored, independent of UI language.
+      const label = typeof item.label === 'string' ? item.label : item.label.bs ?? item.label.en ?? item.id ?? 'Menu';
       return {
         href: cmsMenuHref(item),
         label,
