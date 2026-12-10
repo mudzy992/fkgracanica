@@ -1,6 +1,11 @@
 name: Visual parity report
 on:
   workflow_dispatch:
+    inputs:
+      api_measure:
+        description: 'Measure API boundary requests instead of visual comparisons'
+        type: boolean
+        default: false
   push:
     branches: [arena/00df26dc-fkgracanica]
 permissions:
@@ -43,7 +48,18 @@ jobs:
           VITE_API_URL=/backend/api/v1 npx --yes npm@11 run build --workspace frontend
       - name: Build and seed shared isolated stack
         run: ./scripts/e2e/up.sh
+      - name: Route both frontends through counting proxy
+        if: ${{ inputs.api_measure }}
+        run: |
+          docker compose -f docker-compose.e2e.yml -f scripts/e2e/api-counter.compose.yml up -d --no-deps api-counter frontend-next proxy
+          VITE_BACKEND_PROXY_PORT=3100 node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-api-server.log 2>&1 &
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:3100/__counter/results && curl -fsS http://127.0.0.1:4175/api/health && curl -fsS http://127.0.0.1:4177/ >/dev/null && exit 0; sleep 1; done
+          exit 1
+      - name: Measure API requests once
+        if: ${{ inputs.api_measure }}
+        run: node scripts/e2e/measure-api.mjs
       - name: Serve Vite and compare
+        if: ${{ !inputs.api_measure }}
         run: |
           node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-visual-server.log 2>&1 &
           mkdir -p visual-artifacts
@@ -105,4 +121,4 @@ jobs:
           retention-days: 14
       - name: Destroy isolated stack
         if: always()
-        run: docker compose -f docker-compose.e2e.yml down --volumes --remove-orphans
+        run: docker compose -f docker-compose.e2e.yml -f scripts/e2e/api-counter.compose.yml down --volumes --remove-orphans
