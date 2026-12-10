@@ -2,6 +2,10 @@ name: Visual parity report
 on:
   workflow_dispatch:
     inputs:
+      browser_measure:
+        description: 'Measure browser API requests without a proxy'
+        type: boolean
+        default: false
       api_measure:
         description: 'Measure API boundary requests instead of visual comparisons'
         type: boolean
@@ -62,8 +66,21 @@ jobs:
       - name: Measure API requests once
         if: ${{ inputs.api_measure }}
         run: node scripts/e2e/measure-api.mjs
+      - name: Measure browser API requests once
+        if: ${{ inputs.browser_measure }}
+        run: |
+          node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-browser-api.log 2>&1 &
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:4177/ >/dev/null && break; sleep 1; done
+          set +e
+          npx playwright test --config scripts/visual-parity/playwright-api.config.ts --retries=0 2>&1 | tee /tmp/browser-api-measure.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            { echo '### Tačan log neuspjelog browser mjerenja'; echo '```'; cat /tmp/browser-api-measure.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
       - name: Serve Vite and compare
-        if: ${{ !inputs.api_measure }}
+        if: ${{ !inputs.api_measure && !inputs.browser_measure }}
         run: |
           node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-visual-server.log 2>&1 &
           mkdir -p visual-artifacts
