@@ -35,7 +35,7 @@ export default async function TrofejiPage() {
 
   if (!trophies.length) {
     return (
-      <main className="min-h-screen bg-background text-text">
+      <div className="min-h-screen bg-background text-text">
         <div className="border-b border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10">
             <h1 className="font-display text-display font-bold"><PublicText bs="Trofeji" en="Trophies" /></h1>
@@ -44,12 +44,12 @@ export default async function TrofejiPage() {
         <div className="mx-auto max-w-6xl px-4 py-12 text-center text-text-muted">
           <PublicText bs="Klupski trofeji i uspjesi uskoro će biti dostupni." en="Club trophies and achievements will be available soon." />
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <p className="text-xs font-mono text-text-muted">
@@ -113,6 +113,6 @@ export default async function TrofejiPage() {
           <PublicText bs={`${trophies.length} trofeja`} en={`${trophies.length} trophies`} />
         </p>
       </div>
-    </main>
+    </div>
   );
 }

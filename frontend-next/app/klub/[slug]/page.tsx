@@ -62,7 +62,7 @@ export default async function KlubPage({ params }: { params: Promise<{ slug: str
   const logoUrl = club.logoPath ? mediaUrl(club.logoPath, 'medium') : undefined;
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         {logoUrl ? (
           <Image src={logoUrl} alt="" fill priority sizes="100vw" className="object-cover opacity-20" />
@@ -84,6 +84,6 @@ export default async function KlubPage({ params }: { params: Promise<{ slug: str
           </div>
         ) : null}
       </div>
-    </main>
+    </div>
   );
 }

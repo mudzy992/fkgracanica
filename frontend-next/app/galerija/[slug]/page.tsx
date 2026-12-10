@@ -75,7 +75,7 @@ export default async function GalleryDetailPage({
   const coverUrl = cover ? mediaUrl(cover, 'medium') : undefined;
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         {coverUrl ? (
           <Image src={coverUrl} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
@@ -118,6 +118,6 @@ export default async function GalleryDetailPage({
         )}
 
       </div>
-    </main>
+    </div>
   );
 }

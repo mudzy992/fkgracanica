@@ -3,7 +3,7 @@ import { PublicText } from '../components/public/PublicText';
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-[70vh] place-items-center bg-background p-8 text-text">
+    <div className="grid min-h-[70vh] place-items-center bg-background p-8 text-text">
       <div className="max-w-lg rounded-2xl border border-border bg-surface p-8 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-light">404</p>
         <h1 className="mt-2 font-display text-h1 font-bold">
@@ -36,6 +36,6 @@ export default function NotFound() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

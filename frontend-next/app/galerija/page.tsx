@@ -30,7 +30,7 @@ export default async function GalerijaPage() {
 
   if (!items.length) {
     return (
-      <main className="min-h-screen bg-background text-text">
+      <div className="min-h-screen bg-background text-text">
         <div className="border-b border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
             <h1 className="font-display text-display font-bold"><PublicText bs="Galerija" en="Gallery" /></h1>
@@ -40,12 +40,12 @@ export default async function GalerijaPage() {
         <div className="mx-auto max-w-6xl px-4 py-12 text-center text-text-muted">
           <PublicText bs="Galerije trenutno nisu dostupne. Pokušaj ponovo kasnije." en="Galleries are temporarily unavailable. Please try again later." />
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-background text-text">
+    <div className="min-h-screen bg-background text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Galerija" en="Gallery" /></h1>
@@ -93,6 +93,6 @@ export default async function GalerijaPage() {
           })}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -23,7 +23,7 @@ export default async function OKlubuPage() {
 
   if (!chapters.length) {
     return (
-      <main className="min-h-screen bg-background text-text">
+      <div className="min-h-screen bg-background text-text">
         <div className="border-b border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10">
             <h1 className="font-display text-display font-bold"><PublicText bs="O klubu" en="About the club" /></h1>
@@ -33,12 +33,12 @@ export default async function OKlubuPage() {
         <div className="mx-auto max-w-6xl px-4 py-12 text-center text-text-muted">
           <PublicText bs="Historija kluba trenutno nije dostupna." en="The club history is not available right now." />
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="O klubu" en="About the club" /></h1>
@@ -57,6 +57,6 @@ export default async function OKlubuPage() {
             </div>
           ))}
       </div>
-    </main>
+    </div>
   );
 }

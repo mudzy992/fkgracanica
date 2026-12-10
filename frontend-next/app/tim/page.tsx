@@ -31,7 +31,7 @@ export default async function TimPage() {
   const players = squad?.slots.filter((s) => s.player).map((s) => s.player!) ?? [];
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold"><PublicText bs="Prvi tim" en="First team" /></h1>
@@ -69,6 +69,6 @@ export default async function TimPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

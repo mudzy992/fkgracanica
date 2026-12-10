@@ -11,7 +11,7 @@ export const metadata = staticPublicMetadata(
 
 export default function PremiumPage() {
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-[var(--border-subtle)] bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold"><PublicText bs="Premium Fan Zona" en="Premium Fan Zone" /></h1>
@@ -44,6 +44,6 @@ export default function PremiumPage() {
         </div>
 
       </div>
-    </main>
+    </div>
   );
 }

@@ -45,7 +45,7 @@ export default async function CmsPage({ params }: { params: Promise<{ slug: stri
   if (!page) notFound();
 
   const sections = (page.sections ?? []).filter((section) => section.enabled).sort((a, b) => a.sortOrder - b.sortOrder);
-  return <main className="min-h-screen bg-background pb-16 text-text">
+  return <div className="min-h-screen bg-background pb-16 text-text">
     {sections.length ? <CmsPageSections sections={sections} language={language} /> : <div className="mx-auto max-w-5xl px-4 py-20 text-center"><h1 className="font-display text-2xl font-bold">{page.title}</h1><p className="mt-3 text-text-muted"><PublicText bs="Ova stranica trenutno nema objavljen sadržaj." en="This page does not have any published content yet." /></p></div>}
-  </main>;
+  </div>;
 }

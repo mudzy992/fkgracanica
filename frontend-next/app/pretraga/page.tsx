@@ -39,7 +39,7 @@ export default async function PretragaPage({
   const hasResults = data && (data.news.length > 0 || data.players.length > 0 || data.matches.length > 0);
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold"><PublicText bs="Pretraga" en="Search" /></h1>
@@ -95,6 +95,6 @@ export default async function PretragaPage({
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

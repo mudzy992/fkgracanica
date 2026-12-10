@@ -161,7 +161,7 @@ export function MatchCenterClient({
   ].filter(Boolean);
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         {canApprove && match.reportStatus === 'PENDING_APPROVAL' && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
@@ -294,6 +294,6 @@ export function MatchCenterClient({
         />
         <MatchRelatedNewsSection items={relatedNews} language={language} />
       </div>
-    </main>
+    </div>
   );
 }

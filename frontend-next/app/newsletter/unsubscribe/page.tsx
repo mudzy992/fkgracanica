@@ -30,7 +30,7 @@ export default async function NewsletterUnsubscribePage({
   const success = await unsubscribe(token ?? '');
 
   return (
-    <main className="mx-auto grid min-h-[60dvh] max-w-3xl place-items-center px-4 py-12 sm:px-6">
+    <div className="mx-auto grid min-h-[60dvh] max-w-3xl place-items-center px-4 py-12 sm:px-6">
       <Card className="w-full max-w-xl p-6 sm:p-10">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-light">FK Gračanica · Newsletter</p>
         <h1 className="mt-3 font-display text-2xl font-bold">{success ? <PublicText bs="Uspješno ste odjavljeni" en="You have been unsubscribed" /> : <PublicText bs="Odjavu nije moguće potvrditi" en="We could not confirm your unsubscribe request" />}</h1>
@@ -43,6 +43,6 @@ export default async function NewsletterUnsubscribePage({
           <PublicText bs="Povratak na početnu" en="Back to home" />
         </Link>
       </Card>
-    </main>
+    </div>
   );
 }

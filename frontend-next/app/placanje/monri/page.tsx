@@ -13,8 +13,8 @@ export default async function MonriPaymentBridge({
 }) {
   const { sid = '' } = await searchParams;
   return (
-    <main className="mx-auto grid min-h-[60dvh] max-w-3xl place-items-center px-4 py-12 sm:px-6">
+    <div className="mx-auto grid min-h-[60dvh] max-w-3xl place-items-center px-4 py-12 sm:px-6">
       <MonriBridgeClient sessionId={sid} />
-    </main>
+    </div>
   );
 }

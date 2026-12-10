@@ -684,6 +684,13 @@ function cookieHeader(setCookies) {
 
 try {
   await waitForNext();
+  // Server render of the real shell and a public page (ignore serialized RSC scripts).
+  const shellPage = await fetch(`${base}/kontakt`);
+  assert.equal(shellPage.status, 200);
+  const shellHtml = (await shellPage.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  assert.equal((shellHtml.match(/<main(?:\s|>)/gi) ?? []).length, 1, 'PublicShell + /kontakt renders exactly one main');
+  assert.match(shellHtml, /<main\b[^>]*id="sadrzaj"/);
+  assert.match(shellHtml, /href="#sadrzaj"/);
   const routeAliases = [
     ['/admin/analytics', '/admin/analitika'],
     ['/admin/newsletter', '/admin/komunikacije?tab=newsletter'],

@@ -42,7 +42,7 @@ export default async function VijestiPage() {
   // Uspješan odgovor može sadržavati prazne liste.
   if (categories.length === 0 && news.length === 0) {
     return (
-      <main className="min-h-screen bg-background text-text">
+      <div className="min-h-screen bg-background text-text">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <header className="mb-8 rounded-2xl border border-border bg-surface p-8 shadow-sm">
             <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Vijesti" en="News" /></h1>
@@ -54,12 +54,12 @@ export default async function VijestiPage() {
             <PublicText bs="Vijesti trenutno nisu dostupne. Pokušaj ponovo kasnije." en="News are temporarily unavailable. Please try again later." />
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-background text-text">
+    <div className="min-h-screen bg-background text-text">
       <div className="pb-16">
         <div className="border-b border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -74,6 +74,6 @@ export default async function VijestiPage() {
           <VijestiClient initialNews={news} categories={categories} />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

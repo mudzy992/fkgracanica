@@ -12,7 +12,7 @@ export const metadata = staticPublicMetadata(
 
 export default function KontaktPage() {
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold"><PublicText bs="Kontakt" en="Contact" /></h1>
@@ -22,6 +22,6 @@ export default function KontaktPage() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <KontaktClient />
       </div>
-    </main>
+    </div>
   );
 }

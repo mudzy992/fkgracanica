@@ -17,7 +17,7 @@ export function RouteErrorFallback({
   const { language } = usePublicLanguage();
 
   return (
-    <main className="grid min-h-[65vh] place-items-center bg-background p-6 text-text">
+    <div className="grid min-h-[65vh] place-items-center bg-background p-6 text-text">
       <div
         role="alert"
         className="w-full max-w-lg rounded-2xl border border-border bg-surface p-8 text-center"
@@ -51,6 +51,6 @@ export function RouteErrorFallback({
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

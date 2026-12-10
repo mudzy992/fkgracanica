@@ -13,7 +13,7 @@ export const metadata = staticPublicMetadata(
 
 export default function UlaznicePage() {
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold">
@@ -51,6 +51,6 @@ export default function UlaznicePage() {
           </p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

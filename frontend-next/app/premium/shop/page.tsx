@@ -13,7 +13,7 @@ export const metadata = staticPublicMetadata(
 
 export default function ShopPage() {
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-[var(--border-subtle)] bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <Link href="/premium" className="text-xs text-text-muted hover:text-white">
@@ -48,6 +48,6 @@ export default function ShopPage() {
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

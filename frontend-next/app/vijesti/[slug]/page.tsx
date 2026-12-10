@@ -87,7 +87,7 @@ export default async function NewsDetailPage({
   );
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: articleJsonLd }} />
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
@@ -184,6 +184,6 @@ export default async function NewsDetailPage({
         </div>
       </div>
       </article>
-    </main>
+    </div>
   );
 }

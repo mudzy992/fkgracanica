@@ -98,11 +98,11 @@ function MemberPortalInner() {
 
   if (isLoading || !user) {
     return (
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6" aria-busy="true">
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6" aria-busy="true">
         <Skeleton className="h-14 w-64" />
         <Skeleton className="h-52 w-full" />
         <Skeleton className="h-52 w-full" />
-      </main>
+      </div>
     );
   }
 
@@ -124,7 +124,7 @@ function MemberPortalInner() {
   }
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
           <div className="min-w-0">
@@ -401,7 +401,7 @@ function MemberPortalInner() {
           </Card>
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 

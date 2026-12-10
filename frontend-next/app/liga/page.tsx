@@ -30,7 +30,7 @@ export default async function LigaPage() {
   const standings = season ? localizeCmsValue(await getStandings(season.id), 'bs') as StandingRow[] : [];
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Liga" en="League" /></h1>
@@ -73,6 +73,6 @@ export default async function LigaPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

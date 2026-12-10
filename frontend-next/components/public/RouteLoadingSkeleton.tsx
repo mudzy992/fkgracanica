@@ -8,7 +8,7 @@ export function RouteLoadingSkeleton({
   enLabel?: string;
 }) {
   return (
-    <main
+    <div
       role="status"
       aria-live="polite"
       aria-busy="true"
@@ -26,6 +26,6 @@ export function RouteLoadingSkeleton({
           <div className="hidden h-48 rounded-2xl border border-border bg-surface lg:block" />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

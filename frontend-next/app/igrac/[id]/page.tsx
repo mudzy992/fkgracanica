@@ -64,7 +64,7 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
   const photo = data.photoPath ? mediaUrl(data.photoPath, 'medium') : undefined;
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="relative overflow-hidden border-b border-border bg-surface-deep">
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
         <div className="relative mx-auto max-w-3xl px-4 py-12 sm:px-6">
@@ -90,6 +90,6 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

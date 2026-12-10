@@ -179,7 +179,7 @@ function PublicShellContent({ children, pathname }: { children: React.ReactNode;
           </div>
         </div>
       </dialog>}
-      <div id="sadrzaj" tabIndex={-1} className="min-w-0 flex-1 pt-16 focus:outline-none">{children}</div>
+      <main id="sadrzaj" tabIndex={-1} className="min-w-0 flex-1 pt-16 focus:outline-none">{children}</main>
       <footer className="relative border-t border-white/10 bg-surface pt-16 pb-10">
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary-light/40 to-transparent" />
         <div className="mx-auto max-w-6xl px-4 sm:px-6">

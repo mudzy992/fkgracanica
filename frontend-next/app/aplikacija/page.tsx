@@ -26,7 +26,7 @@ export default async function AplikacijaPage() {
   const downloadUrl = '/api/backend/public/app-releases/android/latest/download';
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold"><PublicText bs="Aplikacija" en="App" /></h1>
@@ -54,6 +54,6 @@ export default async function AplikacijaPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

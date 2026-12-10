@@ -24,7 +24,7 @@ export default async function KucaSlavnihPage() {
   const entries = localizeCmsValue(entriesData, 'bs') as HofEntry[];
 
   return (
-    <main className="min-h-screen bg-background pb-16 text-text">
+    <div className="min-h-screen bg-background pb-16 text-text">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <h1 className="font-display text-display font-bold"><PublicText bs="Kuća slavnih" en="Hall of Fame" /></h1>
@@ -61,6 +61,6 @@ export default async function KucaSlavnihPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
