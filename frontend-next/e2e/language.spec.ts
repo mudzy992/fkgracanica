@@ -22,12 +22,15 @@ test('cookie preference selects English for the initial server render', async ({
 test('language choice updates html lang, translates shell labels, and persists after reload', async ({ page }) => {
   await page.goto('/o-klubu');
   await expect(page.locator('html')).toHaveAttribute('lang', 'bs');
+  // Vite keeps CMS labels unchanged when switching language. Capture the
+  // actual CMS/fallback label rather than imposing a Next-only translation.
+  const originalLabel = await page.getByRole('navigation', { name: 'Brze poveznice' }).locator('a[href="/o-klubu"]').first().innerText();
   await switchLanguage(page, 'bs');
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
   // Both main/mobile and footer navigation can contain this link after hydration.
-  await expect(page.getByRole('navigation', { name: 'Quick links' }).getByRole('link', { name: 'About the club', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Quick links' }).getByRole('link', { name: originalLabel, exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('fk_lang'))).toBe('en');
   await expect.poll(() => page.evaluate(() => document.cookie.split('; ').find((cookie) => cookie.startsWith('fk_lang=')))).toBe('fk_lang=en');
 
