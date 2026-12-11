@@ -28,6 +28,7 @@ const page = {
     { id: 'hero-1', widgetType: 'hero', sortOrder: 1, enabled: true, config: { title: { bs: 'Dobro došli u Gračanicu', en: 'Welcome to Gračanica' }, subtitle: 'Stvarni CMS hero', subtitle_en: 'A real CMS hero', buttons: [{ label: 'Vijesti', label_en: 'News', url: '/vijesti' }] } },
     { id: 'html-1', widgetType: 'rich-text', sortOrder: 2, enabled: true, config: { html: { bs: '<h2>Siguran CMS tekst</h2><p>Tekst <strong>ostaje formatiran</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">opasan link</a>', en: '<h2>Safe CMS text</h2><p>English text <strong>keeps formatting</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">unsafe link</a>' } } },
     { id: 'about-1', widgetType: 'club-about-cta', sortOrder: 2.5, enabled: true, config: {} },
+    { id: 'players-1', widgetType: 'featured-players', sortOrder: 2.6, enabled: true, config: { limit: 2 } },
     { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3 } },
     { id: 'gallery-1', widgetType: 'gallery', sortOrder: 4, enabled: true, config: { title: 'Odabrani album', mode: 'single', galleryId: 'album-1', limit: 1 } },
     { id: 'sponsors-1', widgetType: 'sponsors', sortOrder: 5, enabled: true, config: { title: 'Skriveni partneri', title_en: 'Hidden partners' } },
@@ -43,7 +44,8 @@ const backend = http.createServer((request, response) => {
   const pathname = new URL(request.url, `http://127.0.0.1:${backendPort}`).pathname;
   if (pathname === '/api/v1/cms/pages/home') return response.end(JSON.stringify(page));
   if (pathname === '/api/v1/cms/pages/engleska') return response.end(JSON.stringify({ ...page, slug: 'engleska' }));
-  if (pathname === '/api/v1/clubs/own') return response.end(JSON.stringify({ name: 'FK Gračanica' }));
+  if (pathname === '/api/v1/clubs/own') return response.end(JSON.stringify({ id: 'club-1', name: 'FK Gračanica' }));
+  if (pathname === '/api/v1/players') { assert.match(request.url, /activeOnly=true/); assert.match(request.url, /clubId=club-1/); return response.end(JSON.stringify([{ id: 'p1', firstName: 'Asim', lastName: 'Softić', number: 9, position: 'Napadač' }, { id: 'p2', firstName: 'Marko', lastName: 'Hadžić', number: null, photoPath: 'originals/igrac.jpg' }, { id: 'p3', firstName: 'Treći', lastName: 'Igrač' }])); }
   if (pathname === '/api/v1/club-timeline') return response.end(JSON.stringify([{ year: 1968 }, { year: 1945, imagePath: 'originals/story.jpg' }]));
   if (pathname === '/api/v1/hall-of-fame') return response.end(JSON.stringify([{ photoPath: 'originals/legend.jpg' }]));
   if (pathname === '/api/v1/settings/public') return response.end(JSON.stringify({}));
@@ -90,6 +92,12 @@ try {
   assert.match(html, /originals\/story.jpg/);
   assert.match(html, /originals\/legend.jpg/);
   assert.match(html, /Pregledaj O klubu/);
+  assert.match(html, /Asim/);
+  assert.match(html, /Napadač/);
+  assert.match(html, /href="\/igrac\/p1"/);
+  assert.match(html, /medium\/igrac.webp/);
+  assert.doesNotMatch(html, /Treći/);
+  assert.match(html, /text-primary-light">9</);
   assert.match(html, /Siguran CMS tekst/);
   assert.match(html, /ostaje formatiran/);
   assert.match(html, /<title>CMS naslov za SEO<\/title>/);

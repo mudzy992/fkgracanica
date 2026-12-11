@@ -9,3 +9,4 @@
 | Početna/CMS | Vite `AnimatedSection` koristi framer-motion za pojavljivanje na skrol; Next za sada ima iste statične omotače bez animacije | `framer-motion` nije deklarisana direktna zavisnost frontend-next; ne mijenja se lockfile | `CmsPageSections.tsx` |
 | Početna hero | Framer-motion ulazi i paralaks hero pozadine nisu portirani | Animacijska zavisnost nije deklarisana direktno u Nextu | `components/public/cms/HeroWidget.tsx` |
 | Početna news-feed | Kartice nisu još potpuno portirane iz `news-feed-cards.tsx`; framer-motion ulazi nedostaju | Postojeće Next kartice imaju različite klase/sadržaj | `components/news/NewsCards.tsx` |
+| Početna featured-players | Framer-motion ulazi kartica nisu portirani; skeleton se ne prikazuje tokom SSR dohvaćanja | Zavisnost nije deklarisana direktno u Nextu; SSR | `CmsPageSections.tsx` |

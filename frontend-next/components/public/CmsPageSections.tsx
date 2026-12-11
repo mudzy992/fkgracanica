@@ -327,63 +327,14 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
 
   if (widgetType === 'featured-players') {
     const club = await fetchPublic<{ id: string }>('clubs/own');
-    const players = club?.id
-      ? (
-          await fetchList<Player>(`players?clubId=${encodeURIComponent(club.id)}&activeOnly=true`)
-        ).slice(0, configLimit(config, 4, 12))
-      : [];
-    return (
-      <SectionShell id="tim" title={title || 'Istaknuti igrači'}>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {players.map((player) => (
-            <Link
-              key={player.id}
-              href={`/igrac/${player.id}`}
-              className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-border bg-surface"
-            >
-              {player.photoPath && mediaUrl(player.photoPath, 'medium') ? (
-                <Image
-                  src={mediaUrl(player.photoPath, 'medium')!}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  className="object-cover object-top transition group-hover:scale-105"
-                />
-              ) : (
-                <span className="absolute inset-0 grid place-items-center bg-primary/15 font-display text-4xl font-bold text-primary-light">
-                  {player.number ?? '—'}
-                </span>
-              )}
-              <span className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
-              <span className="absolute bottom-0 p-4">
-                <span className="block font-semibold text-white">
-                  {`${player.firstName} ${player.lastName}`}
-                </span>
-                <span className="text-xs text-white/70">
-                  {player.position || (player.number ? `#${player.number}` : '')}
-                </span>
-              </span>
-            </Link>
-          ))}
-        </div>
-        {!players.length ? (
-          <p className="text-center text-sm text-text-muted">
-            <PublicText
-              bs="Sastav trenutno nije dostupan."
-              en="The squad is not available right now."
-            />
-          </p>
-        ) : null}
-        <div className="mt-6 text-right">
-          <SafeLink
-            href={safeCmsHref(configString(config, 'viewAllUrl'), '/tim')}
-            className="text-sm font-semibold text-primary-light hover:underline"
-          >
-            <PublicText bs="Prvi tim →" en="First team →" />
-          </SafeLink>
-        </div>
-      </SectionShell>
-    );
+    const params = new URLSearchParams({ activeOnly: 'true' });
+    if (club?.id) params.set('clubId', club.id);
+    const players = (await fetchList<Player>(`players?${params}`)).slice(0, configLimit(config, 4, 12));
+    return <section id="tim" className="widget-section"><div className="widget-section-bg" /><div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mb-10 md:mb-14"><div className="mb-4 flex items-center gap-4"><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent" /><span className="text-xs font-bold uppercase tracking-[0.3em] text-primary-light">FK Gračanica</span><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent" /></div><h2 className="font-display text-center text-3xl font-bold uppercase tracking-wider text-gradient-club sm:text-4xl md:text-5xl">{title || (language === 'en' ? 'Featured players' : 'Istaknuti igrači')}</h2><p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-text-muted md:text-lg">{language === 'en' ? 'The players behind the badge' : 'Igrači koji nose dres'}</p></div>
+      <div className="mb-6 flex justify-end"><SafeLink href={safeCmsHref(configString(config, 'viewAllUrl'), '/tim')} className="inline-flex items-center justify-center gap-2 rounded-lg text-[15px] sm:text-[16px] lg:text-[16px] xl:text-[15px] font-bold leading-none tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 hover:bg-surface h-9 px-4 sm:h-10 sm:px-5 lg:h-11 lg:px-6 xl:h-10 xl:px-5 text-primary-light hover:text-white">{language === 'en' ? 'View all' : 'Pogledaj sve'}</SafeLink></div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">{players.length ? players.map(player => <div key={player.id}><Link href={`/igrac/${encodeURIComponent(player.id)}`} className="group block"><div className="border-gradient-club relative aspect-[3/4] overflow-hidden rounded-2xl bg-surface">{player.photoPath && mediaUrl(player.photoPath, 'medium') ? <img loading="lazy" decoding="async" src={mediaUrl(player.photoPath, 'medium')} alt="" className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105" /> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-primary/30 to-background font-display text-4xl font-bold text-primary-light">{player.number ?? '?'}</div>}<div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" /><div className="absolute bottom-0 left-0 right-0 p-4">{player.number != null && <span className="font-display text-3xl font-bold text-primary-light/80">{player.number}</span>}<p className="font-display text-sm font-bold uppercase leading-tight text-white">{player.firstName}<br />{player.lastName}</p><p className="mt-1 text-xs uppercase tracking-wider text-white/50">{player.position}</p></div></div></Link></div>) : <p className="col-span-full text-center text-sm text-text-muted">Nema aktivnih igrača.</p>}</div>
+    </div></section>;
   }
 
   if (widgetType === 'league-table') {
