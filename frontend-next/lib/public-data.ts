@@ -1,8 +1,16 @@
 import { getApiUrl } from './media';
 import { applyClientIpHeaders } from './bff-client-ip';
 
+// Per Next process, bounded and URL-keyed. Only this anonymous GET helper uses
+// it: no cookies, authorization or request-dependent data are forwarded.
+const PUBLIC_CACHE_TTL_MS = 30_000;
+const PUBLIC_CACHE_MAX_ENTRIES = 512;
+type CacheEntry = { value: unknown; expiresAt: number };
+const publicCache = new Map<string, CacheEntry>();
+const inFlight = new Map<string, Promise<{ value: unknown; cacheable: boolean }>>();
+
 /** Safe server diagnostics: only an explicit endpoint label and status, never URLs, query strings or response bodies. */
-async function requestPublicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, allow404: boolean, allowEmptyBody = false, forwardClientIp = false): Promise<T | null> {
+async function loadPublicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, allow404: boolean, allowEmptyBody = false, forwardClientIp = false): Promise<{ value: T | null; cacheable: boolean }> {
   let response: Response;
   try {
     let upstreamHeaders: Headers | undefined;
@@ -20,15 +28,15 @@ async function requestPublicData<T>(path: string, endpoint: string, validate: (v
   }
   if (!response.ok) {
     console.error(`[public-data] endpoint=${endpoint} status=${response.status}`);
-    if (allow404 && response.status === 404) return null;
+    if (allow404 && response.status === 404) return { value: null, cacheable: false };
     throw new Error(`Public data unavailable: ${endpoint}`);
   }
-  if (allow404 && response.status === 204) return null;
+  if (allow404 && response.status === 204) return { value: null, cacheable: false };
   let value: unknown;
   try {
     if (allowEmptyBody) {
       const body = await response.text();
-      if (!body.trim()) return null;
+      if (!body.trim()) return { value: null, cacheable: false };
       value = JSON.parse(body);
     } else {
       value = await response.json();
@@ -41,7 +49,37 @@ async function requestPublicData<T>(path: string, endpoint: string, validate: (v
     console.error(`[public-data] endpoint=${endpoint} status=invalid-shape`);
     throw new Error(`Invalid public data: ${endpoint}`);
   }
-  return value;
+  return { value, cacheable: true };
+}
+
+async function requestPublicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, allow404: boolean, allowEmptyBody = false, forwardClientIp = false): Promise<T | null> {
+  const key = `${getApiUrl()}${path}`;
+  const existing = publicCache.get(key);
+  if (existing && existing.expiresAt > Date.now() && validate(existing.value)) return existing.value;
+  let pending = inFlight.get(key);
+  if (!pending) {
+    pending = loadPublicData(path, endpoint, validate, allow404, allowEmptyBody, forwardClientIp);
+    inFlight.set(key, pending);
+  }
+  try {
+    const result = await pending;
+    if (result.cacheable && validate(result.value)) {
+      publicCache.delete(key);
+      publicCache.set(key, { value: result.value, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS });
+      while (publicCache.size > PUBLIC_CACHE_MAX_ENTRIES) publicCache.delete(publicCache.keys().next().value as string);
+      return result.value;
+    }
+    // 404 is an allowed absence, but never overwrites a previous good value.
+    if (existing && validate(existing.value)) return existing.value;
+    if (result.value === null && allow404) return null;
+    throw new Error(`Invalid public data: ${endpoint}`);
+  } catch (error) {
+    // Preserve the last validated success on 429, other HTTP or network errors.
+    if (existing && validate(existing.value)) return existing.value;
+    throw error;
+  } finally {
+    if (inFlight.get(key) === pending) inFlight.delete(key);
+  }
 }
 
 export async function publicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, forwardClientIp = false): Promise<T> {

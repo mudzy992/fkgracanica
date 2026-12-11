@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-function load(fetch, errors) {
+function load(fetch, errors, now = () => Date.now()) {
   const source = readFileSync(new URL('../lib/public-data.ts', import.meta.url), 'utf8');
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   const exports = {};
-  vm.runInNewContext(js, { exports, require: () => ({ getApiUrl: () => 'http://example.invalid/api/v1' }), fetch, console: { error: (message) => errors.push(message) } });
+  vm.runInNewContext(js, { exports, Date: class extends Date { static now() { return now(); } }, require: () => ({ getApiUrl: () => 'http://example.invalid/api/v1' }), fetch, console: { error: (message) => errors.push(message) } });
   return exports;
 }
 
@@ -56,4 +56,42 @@ test('explicitly optional empty 200 club response is absent, while malformed con
   const bad = load(async () => ({ ok: true, status: 200, text: async () => 'not json' }), errors);
   await assert.rejects(bad.publicOptionalData('/clubs/missing', '/clubs/:id', () => true, { allowEmptyBody: true }));
   assert.deepEqual(errors, ['[public-data] endpoint=/clubs/:id status=invalid-json']);
+});
+
+
+test('shared cache coalesces concurrent public requests and serves stale on 429 or network failure', async () => {
+  let clock = 0, calls = 0, mode = 'ok';
+  const errors = [];
+  const api = load(async () => {
+    calls++;
+    if (mode === '429') return { ok: false, status: 429 };
+    if (mode === 'network') throw new Error('offline');
+    return { ok: true, status: 200, json: async () => [{ id: 'good' }] };
+  }, errors, () => clock);
+  const many = await Promise.all(Array.from({ length: 100 }, () => api.publicList('/museum', '/museum')));
+  assert.equal(calls, 1);
+  assert.equal(many[99][0].id, 'good');
+  clock = 30_001;
+  mode = '429';
+  assert.equal((await api.publicList('/museum', '/museum'))[0].id, 'good');
+  assert.equal(calls, 2);
+  mode = 'network';
+  assert.equal((await api.publicList('/museum', '/museum'))[0].id, 'good');
+  assert.equal(calls, 3, 'failure was not cached');
+  mode = 'ok';
+  assert.equal((await api.publicList('/museum', '/museum'))[0].id, 'good');
+  assert.equal(calls, 4);
+  await api.publicList('/museum', '/museum');
+  assert.equal(calls, 4, 'successful refresh is cached');
+  assert.deepEqual(errors, ['[public-data] endpoint=/museum status=429', '[public-data] endpoint=/museum status=network-error']);
+});
+
+test('429 with no last good result is logged and thrown, never cached', async () => {
+  let calls = 0;
+  const errors = [];
+  const api = load(async () => { calls++; return { ok: false, status: 429 }; }, errors);
+  await assert.rejects(api.publicList('/seasons', '/seasons'));
+  await assert.rejects(api.publicList('/seasons', '/seasons'));
+  assert.equal(calls, 2);
+  assert.deepEqual(errors, ['[public-data] endpoint=/seasons status=429', '[public-data] endpoint=/seasons status=429']);
 });

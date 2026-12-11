@@ -9,6 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const serverPath = resolve(root, '.next/standalone/frontend-next/server.js');
 const limits = new Map();
 const requests = [];
+let force429 = false;
 const backend = createServer((req, res) => {
   const ip = req.headers['x-forwarded-for']?.split(',').at(-1)?.trim() || req.socket.remoteAddress;
   const bucket = limits.get(ip) ?? { start: Date.now(), count: 0 };
@@ -16,7 +17,7 @@ const backend = createServer((req, res) => {
   bucket.count++; limits.set(ip, bucket);
   requests.push({ ip, path: req.url });
   res.setHeader('content-type', 'application/json');
-  if (bucket.count > 100) { res.statusCode = 429; return res.end(JSON.stringify({ statusCode: 429 })); }
+  if (force429 || bucket.count > 100) { res.statusCode = 429; return res.end(JSON.stringify({ statusCode: 429 })); }
   if (req.url.startsWith('/api/v1/search?')) return res.end(JSON.stringify({ news: [], players: [], matches: [] }));
   if (req.url === '/api/v1/museum') return res.end(JSON.stringify([{ id: 'exhibit', title: 'Historijski eksponat' }]));
   res.statusCode = 404; res.end('{}');
@@ -53,6 +54,22 @@ try {
   const museumCount = requests.slice(before).filter(r => r.path === '/api/v1/museum').length;
   console.log(`100 museum renders: ${museumCount} backend requests`);
   assert.ok(museumCount <= 2, `Expected at most 2 museum requests, got ${museumCount}`);
+  // Wait past the real 30 second TTL to exercise the deployed SSR path.
+  await new Promise(done => setTimeout(done, 31_000));
+  force429 = true;
+  for (let i = 0; i < 2; i++) {
+    const stale = await fetch(`${origin}/muzej`, { headers: { 'x-forwarded-for': '203.0.113.199' } });
+    assert.match(await stale.text(), /Historijski eksponat/, '429 must serve the last good page content');
+  }
+  assert.equal(requests.slice(before).filter(r => r.path === '/api/v1/museum').length, 3, '429 must not be cached');
+  assert.match(logs, /endpoint=\/museum status=429/);
+  console.log('expired museum cache: 429 served last good content; second 429 retried and logged');
+  const failedPage = await fetch(`${origin}/pretraga?q=uncached-throttle`, { headers: { 'x-forwarded-for': '203.0.113.200' } });
+  const failedHtml = await failedPage.text();
+  assert.doesNotMatch(failedHtml, /Nema rezultata za/, '429 must not masquerade as an empty successful search');
+  assert.match(logs, /endpoint=\/search status=429/, 'server logs endpoint and 429');
+  assert.match(failedHtml, /digest|Došlo je do greške|Something went wrong/, 'Next error boundary handles failed SSR');
+  console.log('uncached 429: error boundary, no empty results, endpoint/status logged');
 } finally {
   child.kill('SIGTERM');
   await new Promise(done => backend.close(done));
