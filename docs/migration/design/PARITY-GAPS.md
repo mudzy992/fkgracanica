@@ -4,3 +4,5 @@
 |---|---|---|---|
 | Shell | Otvoren meni 768: 40,45% pixelmatch, 18 landmarkova bez para (run 48732818710) | Potrebna usporedba Vite strukture i navigacijskog sheeta; uzrok nije dokazan | `frontend-next/components/public/PublicShell.tsx` |
 | Početna | 47–54%, 18 landmarkova bez para, visina 5213 vs 7989 px na 1280 | Nepotpuno portirani CMS widgeti; detalj tek treba utvrditi | `frontend-next/components/public/CmsPageSections.tsx` |
+| Shell | Struktura zaglavlja i `Sheet` odgovara ključnim Vite klasama; razlika 40,45% ostaje neobjašnjena | Otvoreni sheet snima i pozadinsku početnu, koja se bitno razlikuje; doprinos pozadine nije zasebno izmjeren | `PublicShell.tsx`, `scripts/visual-parity/compare.mjs` |
+| Seed | Izolirani seed sadrži LIVE i SCHEDULED meč i dvije CMS legalne stranice; puna popunjenost ostalih domena nije provjerena | Lokalni Docker nije dostupan; dopuna zahtijeva provjeru šeme i izoliranog stacka | `scripts/e2e/seed-e2e.mjs` |
