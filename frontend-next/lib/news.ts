@@ -13,8 +13,10 @@ export type NewsDetail = {
   publishedAt?: string | null;
   createdAt?: string;
   category?: { id: string; name: string; slug: string } | null;
+  galleryId?: string | null;
+  relatedMatches?: { match?: { id: string; homeClub?: { name: string } | null; awayClub?: { name: string } | null; homeScore?: number | null; awayScore?: number | null } | null }[];
   gallery?: { photos?: { id: string; path: string; caption?: string | null }[] } | null;
-  relatedPlayers?: { player: { id: string; firstName: string; lastName: string } }[];
+  relatedPlayers?: { player?: { id: string; firstName: string; lastName: string; number?: number | null; position?: string | null; photoPath?: string | null } | null }[];
 };
 
 export async function getNewsBySlug(slug: string): Promise<NewsDetail | null> {

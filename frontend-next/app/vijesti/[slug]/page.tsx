@@ -1,7 +1,7 @@
-import type { Metadata } from 'next';
 import Image from 'next/image';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, Clock } from 'lucide-react';
+import { ArrowLeft, Clock, ChevronRight } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getPublicEnv } from '@/lib/env';
 import { buildArticleLd, serializeJsonLd } from '@/lib/seo-json-ld';
@@ -13,6 +13,8 @@ import { toSafeVideoEmbedUrl } from '../../../lib/security';
 import { PublicText } from '../../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
+import { NewsSectionTitle } from '../../../components/news/NewsSectionTitle';
+import { NewsGalleryPhotos } from '../../../components/news/NewsGalleryPhotos';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -92,7 +94,7 @@ export default async function NewsDetailPage({
     <article className="pb-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: articleJsonLd }} />
       <header className="relative min-h-[50vh] overflow-hidden md:min-h-[60vh]">
-        {heroCover ? <img src={heroCover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[image:var(--gradient-page-hero)]" />}
+        {heroCover ? <Image src={heroCover} alt="" fill priority sizes="100vw" className="object-cover" /> : <div className="absolute inset-0 bg-[image:var(--gradient-page-hero)]" />}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/20" />
         <div className="absolute inset-0 bg-gradient-to-r from-background/40 to-transparent" />
         <div className="relative mx-auto flex min-h-[50vh] max-w-4xl flex-col justify-end px-4 pb-10 pt-24 sm:px-6 md:min-h-[60vh] md:pb-14">
@@ -110,49 +112,10 @@ export default async function NewsDetailPage({
           <SafeCmsHtml html={data.content} className="rich-content text-base leading-relaxed sm:text-lg" />
         </div>
 
-        {galleryPhotos.length > 0 ? (
-          <div className="mt-10">
-            <h2 className="font-display mb-4 text-h2 font-bold"><PublicText bs="Galerija" en="Gallery" /></h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {galleryPhotos.map((p) => {
-                const url = mediaUrl(p.path, 'medium');
-                return (
-                  <figure key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-                    {url ? (
-                      <div className="relative h-48 w-full">
-                        <Image src={url} alt={p.caption ?? ''} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover" />
-                      </div>
-                    ) : null}
-                    {p.caption ? <figcaption className="p-3 text-xs text-text-muted">{p.caption}</figcaption> : null}
-                  </figure>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
+        <NewsGalleryPhotos embedded={galleryPhotos} galleryId={data.galleryId} />
+        {Boolean(data.relatedMatches?.length) && <section className="mt-12"><NewsSectionTitle>Povezane utakmice</NewsSectionTitle><div className="space-y-3">{data.relatedMatches?.map(({ match }) => match && <Link key={match.id} href={`/utakmice/${match.id}`} className="group block"><div className="glass-premium card-lift flex items-center justify-between rounded-xl px-5 py-4"><div className="min-w-0 flex-1 text-sm font-medium text-text"><span className="truncate">{match.homeClub?.name}</span><span className="mx-2 font-display text-lg font-bold text-primary-light">{match.homeScore}:{match.awayScore}</span><span className="truncate">{match.awayClub?.name}</span></div><ChevronRight size={18} className="shrink-0 text-text-muted transition group-hover:text-primary-light" /></div></Link>)}</div></section>}
+        {Boolean(data.relatedPlayers?.length) && <section className="mt-12"><NewsSectionTitle>Povezani igrači</NewsSectionTitle><div className="grid gap-4 sm:grid-cols-2">{data.relatedPlayers?.map(({ player }) => player && <Link key={player.id} href={`/igrac/${player.id}`} className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-background p-3 shadow-sm transition hover:border-primary/30 hover:shadow-md">{player.photoPath ? <img loading="lazy" decoding="async" src={mediaUrl(player.photoPath, 'thumb')} alt="" className="h-14 w-14 rounded-full object-cover" /> : <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">{player.number ?? '?'}</div>}<div className="min-w-0"><p className="font-semibold text-text">{player.firstName} {player.lastName}</p><p className="text-sm text-text-muted">{player.number != null ? `#${player.number}` : ''}{player.number != null && player.position ? ' · ' : ''}{player.position ? ({ GK: 'Golman', DEF: 'Odbrana', MID: 'Vezni', FWD: 'Napadač' } as Record<string, string>)[player.position] ?? player.position : ''}</p></div></Link>)}</div></section>}
 
-        {data.relatedPlayers?.length ? (
-          <div className="mt-10 rounded-xl border border-border bg-surface p-6">
-            <h3 className="font-display mb-3 text-sm font-bold uppercase tracking-wider"><PublicText bs="Povezani igrači" en="Related players" /></h3>
-            <div className="flex flex-wrap gap-2">
-              {data.relatedPlayers.map(({ player }) => (
-                <Link
-                  key={player.id}
-                  href={`/igrac/${player.id}`}
-                  className="rounded-full border border-border bg-surface-deep px-3 py-1.5 text-sm hover:border-primary/40"
-                >
-                  {player.firstName} {player.lastName}
-                </Link>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="mt-10 rounded-xl border border-border bg-surface-deep p-6 text-center">
-          <Link href="/vijesti" className="inline-block text-sm text-primary-light">
-            ← <PublicText bs="Natrag na sve vijesti" en="Back to all news" />
-          </Link>
-        </div>
       </div>
     </article>
   );
