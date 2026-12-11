@@ -1,0 +1,36 @@
+# Javni sajt — red rada
+
+Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualne vrijednosti su Vite→Next pixelmatch za 375/768/1280; `—` znači nemjereno. Ovaj fajl se ažurira uz svaki segment; zadnji commit je opisan oznakom segmenta jer se hash commita koji sadrži sam fajl ne može unaprijed upisati.
+
+| # | Stranica | Status | Segmenti gotovi | Zadnji commit | Vizualni % | Poznate razlike |
+|---:|---|---|---|---|---|---|
+| 0 | Priprema | U toku | Evidentiran red | priprema | — | Live cache, CI, shell, asseti, seed i matrica mjerenja u radu |
+| 1 | Shell ostaci | Nije početo | — | — | 1,48 / 1,59 / 0,49 | Meni 768: 40,45%; nije prihvaćeno |
+| 2 | Početna i CMS widgeti | Nije početo | — | — | 54,03 / 52,79 / 47,15 | Manjak sadržaja i landmarkova |
+| 3 | Vijesti | Nije početo | — | — | 6,42 / 8,27 / 6,63 | 1 landmark bez para |
+| 4 | Vijest | Nije početo | — | — | 6,59 / 11,00 / 9,62 | 2 landmarka bez para |
+| 5 | Match centar | Nije početo | — | — | — | — |
+| 6 | Live centar | Nije početo | — | — | — | — |
+| 7 | Liga | Nije početo | — | — | — | — |
+| 8 | Tim | Nije početo | — | — | — | — |
+| 9 | Klub | Nije početo | — | — | — | — |
+| 10 | Igrač | Nije početo | — | — | — | — |
+| 11 | Članstvo | Nije početo | — | — | — | — |
+| 12 | Ulaznice | Nije početo | — | — | — | — |
+| 13 | Galerija | Nije početo | — | — | — | — |
+| 14 | Galerija detalj | Nije početo | — | — | — | — |
+| 15 | Muzej | Nije početo | — | — | — | — |
+| 16 | O klubu | Nije početo | — | — | — | — |
+| 17 | Kuća slavnih | Nije početo | — | — | — | — |
+| 18 | Sponzori | Nije početo | — | — | — | — |
+| 19 | Trofeji | Nije početo | — | — | — | — |
+| 20 | Kontakt | Nije početo | — | — | — | — |
+| 21 | Pretraga | Nije početo | — | — | — | — |
+| 22 | Aplikacija | Nije početo | — | — | — | — |
+| 23 | Prijava | Nije početo | — | — | — | — |
+| 24 | Monri povratak | Nije početo | — | — | — | — |
+| 25 | Odjava newslettera | Nije početo | — | — | — | — |
+| 26 | CMS stranica | Nije početo | — | — | — | — |
+| 27 | Platforma/showcase | Nije početo | — | — | — | Radi se posljednja |
+
+Početne vrijednosti: vizualni run 48732818710, treći capture; Vite ponovljeni snimak na nekim redovima nestabilan. Nema korisničkog odobrenja. RED/GREEN cache testovi i CI status ranijih commitova zadržani u historiji.
