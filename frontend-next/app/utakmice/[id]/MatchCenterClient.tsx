@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Radio, Mic2, CheckCircle2 } from 'lucide-react';
 import { computeLiveClock, formatLiveClock } from '../../../lib/live-clock';
-import { liveStatusLabel, type LiveMatchData } from '../../../lib/live-match';
+import { type LiveMatchData } from '../../../lib/live-match';
+import { buttonVariants } from '../../../components/ui/button-variants';
 import type { MatchStatisticsOverview, RelatedMatchNewsItem } from '../../../lib/match-center';
 import { mediaUrl } from '../../../lib/media';
 import { usePublicLanguage } from '../../../components/public/PublicLanguageProvider';
@@ -198,50 +199,10 @@ export function MatchCenterClient({
             </div>
           )}
 
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Link href="/liga" className="rounded-full border border-border px-3.5 py-1.5 text-xs font-medium text-text-muted hover:text-text">
-              ← {language === 'en' ? 'League' : 'Liga'}
-            </Link>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${
-                isLive ? 'bg-red-600 text-white' : 'border border-border bg-surface text-text-muted'
-              }`}
-            >
-              {match.status === 'LIVE' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />}
-              {liveStatusLabel(match.status, language)}
-              {match.status === 'LIVE'
-                ? ` · ${match.matchPeriod === 'PENALTIES' ? 'PEN' : formatLiveClock(clock, match.minute ?? 0)}`
-                : ''}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/live/${encodeURIComponent(match.id)}`}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                isLive
-                  ? 'bg-primary text-white hover:bg-primary/90'
-                  : 'border border-border bg-surface text-text hover:border-primary/50'
-              }`}
-            >
-              <Radio size={14} />
-              {isLive
-                ? (language === 'en' ? 'Live centre' : 'Live centar')
-                : (language === 'en' ? 'Live view' : 'Live prikaz')}
-            </Link>
-            {canCommentate && (
-              <Link
-                href="/admin/live"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-text hover:border-primary/50"
-              >
-                <Mic2 size={14} />
-                {language === 'en' ? 'Commentator' : 'Komentator'}
-              </Link>
-            )}
-          </div>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${match.status === 'LIVE' ? 'bg-danger/10 text-danger' : match.status === 'HALFTIME' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : match.status === 'FINISHED' ? 'bg-success/10 text-success' : 'bg-surface text-text-muted'}`}>{viteStatus}</span>
+          <div className="flex flex-wrap gap-2"><Link href={`/live/${encodeURIComponent(match.id)}`} className={`${buttonVariants({ variant: isLive ? 'default' : 'outline', size: 'sm' })} gap-1.5`}><Radio size={14} />{isLive ? 'Live centar' : 'Live prikaz'}</Link>{canCommentate && <Link href={`/admin/live/${encodeURIComponent(match.id)}`} className={`${buttonVariants({ variant: 'outline', size: 'sm' })} gap-1.5`}><Mic2 size={14} />Komentator</Link>}</div>
         </div>
-
         <section
           aria-live="polite"
           className="relative overflow-hidden rounded-3xl border border-white/10"
@@ -269,7 +230,7 @@ export function MatchCenterClient({
                   {language === 'en' ? 'Penalties' : 'Penali'} {match.penaltyHomeScore ?? 0}:{match.penaltyAwayScore ?? 0}
                 </p>
               )}
-              {clock && <p className="mt-1 text-xs text-white/75">{clock.periodLabel}</p>}
+              {clock && <p className="mt-1 text-xs text-white/75">{clock.periodLabel} · {formatLiveClock(clock, match.minute ?? 0)}</p>}
             </div>
             <ClubSide club={match.awayClub} fallback={language === 'en' ? 'Away' : 'Gost'} align="start" />
           </div>

@@ -208,6 +208,8 @@ try {
   assert.match(matchHtml, /Domaći klub/);
   assert.match(matchHtml, /Gostujući klub/);
   assert.match(matchHtml, /Završena/);
+  assert.match(matchHtml, /href="\/live\/live-test"/);
+  assert.match(matchHtml, /Live prikaz/);
   assert.match(matchHtml, /font-display text-5xl font-bold tabular-nums/);
 
   const englishLiveResponse = await fetch(`${base}/live/live-test`, { headers: { cookie: 'fk_lang=en' } });
