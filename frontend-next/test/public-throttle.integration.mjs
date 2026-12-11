@@ -45,6 +45,14 @@ try {
   assert.equal(searches.length, 101);
   assert.equal(uniqueIps.size, 101, `Expected one forwarded IP per client, got ${[...uniqueIps].join(', ')}`);
   assert.doesNotMatch(logs, /status=429/);
+  const before = requests.length;
+  for (let i = 1; i <= 100; i++) {
+    const response = await fetch(`${origin}/muzej`, { headers: { 'x-forwarded-for': `203.0.113.${i}` } });
+    assert.match(await response.text(), /Historijski eksponat/);
+  }
+  const museumCount = requests.slice(before).filter(r => r.path === '/api/v1/museum').length;
+  console.log(`100 museum renders: ${museumCount} backend requests`);
+  assert.ok(museumCount <= 2, `Expected at most 2 museum requests, got ${museumCount}`);
 } finally {
   child.kill('SIGTERM');
   await new Promise(done => backend.close(done));
