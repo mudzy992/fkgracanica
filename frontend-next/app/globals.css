@@ -152,10 +152,10 @@ html[data-theme='light'] {
 /* Vite premium-landing hero utilities. */
 @layer components {
   :is(#liga, #sponzori, #clanstvo, #trofeji, .museum-hero, .museum-collection, .contact-hero, .contact-content) .glass-premium { background: rgba(10, 21, 37, 0.8); backdrop-filter: blur(16px); border: 1px solid rgb(var(--color-primary-rgb) / 0.15); }
-  :is(#sponzori, #clanstvo, #trofeji, .museum-collection) .card-lift { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-  :is(#sponzori, #clanstvo, #trofeji, .museum-collection) .card-lift:hover { transform: translateY(-8px); box-shadow: 0 24px 48px rgb(var(--color-brand-rgb) / 0.12), 0 0 32px rgb(var(--color-primary-rgb) / 0.08); }
+  :is(#sponzori, #clanstvo, #trofeji, .museum-collection, .hall-collection) .card-lift { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+  :is(#sponzori, #clanstvo, #trofeji, .museum-collection, .hall-collection) .card-lift:hover { transform: translateY(-8px); box-shadow: 0 24px 48px rgb(var(--color-brand-rgb) / 0.12), 0 0 32px rgb(var(--color-primary-rgb) / 0.08); }
   #clanstvo .glass-premium-blue { background: rgb(var(--color-brand-rgb) / 0.05); backdrop-filter: blur(16px); border: 1px solid rgb(var(--color-brand-rgb) / 0.2); }
-  @media (prefers-reduced-motion: reduce) { :is(#sponzori, #clanstvo, #trofeji, .museum-collection) .card-lift:hover { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { :is(#sponzori, #clanstvo, #trofeji, .museum-collection, .hall-collection) .card-lift:hover { transform: none; } }
   #trofeji .glow-blue { box-shadow: 0 0 30px rgb(var(--color-brand-rgb) / 0.25), 0 0 60px rgb(var(--color-brand-rgb) / 0.08); }
   .border-gradient-club { position: relative; }
   .border-gradient-club::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, rgb(var(--color-primary-rgb) / 0.5), rgb(var(--color-brand-rgb) / 0.3), rgb(var(--color-primary-rgb) / 0.5)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }

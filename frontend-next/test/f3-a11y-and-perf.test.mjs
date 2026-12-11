@@ -189,7 +189,6 @@ test('F3-4: key public routes adopt next/image for LCP priority and CLS stabilit
     'app/klub/[slug]/page.tsx',
     'app/trofeji/page.tsx',
     'app/tim/page.tsx',
-    'app/o-klubu/kuca-slavnih/page.tsx',
     'app/sponzori/page.tsx',
   ]) {
     const src = read(file);
@@ -203,4 +202,7 @@ test('F3-4: key public routes adopt next/image for LCP priority and CLS stabilit
   const museum = read('components/public/museum/MuseumCollection.tsx');
   assert.match(museum, /<img loading="lazy" decoding="async"/);
   assert.match(museum, /object-cover/);
+  const hall = read('components/public/hall-of-fame/HofLegendCard.tsx');
+  assert.match(hall, /<img loading="lazy" decoding="async"/);
+  assert.match(hall, /object-cover/);
 });

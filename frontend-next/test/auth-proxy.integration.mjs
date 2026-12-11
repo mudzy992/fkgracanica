@@ -705,6 +705,10 @@ try {
   assert.match(hallHtml, /Lica koja su zauvijek ucrtana u historiju/);
   assert.match(hallHtml, /Legendi/);
   assert.match(hallHtml, /Legenda kluba/);
+  assert.match(hallHtml, /Ekskluzivno poglavlje/);
+  assert.match(hallHtml, /Nazad na O klubu/);
+  assert.match(hallHtml, /Završna nota/);
+  assert.match(hallHtml, /1984/);
   sponsorItems.push({ id: 'fixture-main', name: 'Generalni partner', tier: 'GENERAL', logoPath: 'originals/partner.png', url: 'https://example.test' }, { id: 'fixture-other', name: 'Zlatni partner', tier: 'GOLD', url: 'javascript:alert(1)' }, { id: 'fixture-extra', name: 'Treći partner', tier: 'SILVER' });
   trophyItems.push({ id: 'fixture-t1', name: 'Prvi kup', year: 1999, featured: false }, { id: 'fixture-t2', name: 'Istaknuti pehar', year: 2021, featured: true, description: '<p>Veliki uspjeh</p><script>evilTrophy()</script>', imagePath: 'originals/pehar.png' }, { id: 'fixture-t3', name: 'Treći kup', year: 2022 });
   const heroPage = await fetch(`${base}/`);
