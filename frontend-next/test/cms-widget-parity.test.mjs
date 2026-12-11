@@ -31,3 +31,12 @@ test('mediaUrl rejects javascript:, data:, vbscript:, protocol-relative, and dir
   assert.equal(mediaUrl('originals/ok.jpg', 'medium'), '/api/backend/uploads/files/medium/ok.webp');
   assert.equal(mediaUrl('https://cdn.example.ba/img.webp'), 'https://cdn.example.ba/img.webp');
 });
+
+
+test('PageRenderer preserves Vite section wrappers, CTA surface and dividers', () => {
+  assert.match(nextRenderer, /ordered\.map\(async \(section, index\)/);
+  assert.match(nextRenderer, /index > 0 && section\.widgetType !== 'hero'/);
+  assert.match(nextRenderer, /h-px bg-gradient-to-r from-transparent via-primary\/25 to-transparent/);
+  assert.match(nextRenderer, /relative scroll-mt-20/);
+  assert.match(nextRenderer, /section\.widgetType\.includes\('cta'\)/);
+});

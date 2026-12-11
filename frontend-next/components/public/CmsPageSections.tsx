@@ -655,8 +655,17 @@ export async function CmsPageSections({
     .filter((section) => section.enabled && isCmsWidgetEnabled(flags, section.widgetType))
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const rendered = await Promise.all(
-    ordered.map(async (section) => (
-      <Widget key={section.id} section={section} language={language} />
+    ordered.map(async (section, index) => (
+      <div key={section.id}>
+        {index > 0 && section.widgetType !== 'hero' && (
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6" aria-hidden="true">
+            <div className="h-px bg-gradient-to-r from-transparent via-primary/25 to-transparent" />
+          </div>
+        )}
+        <section className={`relative scroll-mt-20${section.widgetType.includes('cta') ? ' bg-surface/50' : ''}`}>
+          <Widget section={section} language={language} />
+        </section>
+      </div>
     )),
   );
   return <>{rendered}</>;

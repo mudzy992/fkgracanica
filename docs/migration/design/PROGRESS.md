@@ -6,7 +6,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 |---:|---|---|---|---|---|---|
 | 0 | Priprema | U toku | Red; live cache, CI landmark test, inventar statičkih asseta | asseti | — | Shell, seed i matrica mjerenja u radu |
 | 1 | Shell ostaci | Nije početo | — | — | 1,48 / 1,59 / 0,49 | Meni 768: 40,45%; nije prihvaćeno |
-| 2 | Početna i CMS widgeti | Nije početo | — | — | 54,03 / 52,79 / 47,15 | Manjak sadržaja i landmarkova |
+| 2 | Početna i CMS widgeti | U toku | PageRenderer: omotači, razdjelnici, CTA površina | home-renderer | 54,03 / 52,79 / 47,15 | Manjak sadržaja i landmarkova |
 | 3 | Vijesti | Nije početo | — | — | 6,42 / 8,27 / 6,63 | 1 landmark bez para |
 | 4 | Vijest | Nije početo | — | — | 6,59 / 11,00 / 9,62 | 2 landmarka bez para |
 | 5 | Match centar | Nije početo | — | — | — | — |
