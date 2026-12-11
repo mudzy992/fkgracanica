@@ -4,6 +4,7 @@ import { staticPublicMetadata } from '@/lib/public-metadata';
 import { mediaUrl } from '../../../lib/media';
 import { PublicText } from '../../../components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
+import { HallOfFameCinematicHero } from '@/components/public/hall-of-fame/HallOfFameCinematicHero';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,13 +25,8 @@ export default async function KucaSlavnihPage() {
   const entries = localizeCmsValue(entriesData, 'bs') as HofEntry[];
 
   return (
-    <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <h1 className="font-display text-display font-bold"><PublicText bs="Kuća slavnih" en="Hall of Fame" /></h1>
-          <p className="mt-2 text-text-muted"><PublicText bs="Legende kluba." en="Club legends." /></p>
-        </div>
-      </div>
+    <div className="overflow-hidden bg-[linear-gradient(180deg,#030712_0%,#0b1220_42%,#161006_100%)] pb-16 sm:pb-20">
+      <HallOfFameCinematicHero totalCount={entries.length} yearCount={new Set(entries.map(entry => entry.years?.match(/\d{4}/)?.[0] ?? '')).size} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {!entries.length ? (
           <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">

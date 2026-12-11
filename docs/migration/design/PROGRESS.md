@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Kuća slavnih — ugovor i cinematic hero, zatim kartice i dijalog; poslije preostali widgeti početne.**
+**SLJEDEĆI SEGMENT: Kuća slavnih — kartice, grupisanje i dijalog; poslije preostali widgeti početne.**
 
 # Javni sajt — red rada
 
@@ -22,7 +22,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 14 | Galerija detalj | — | Nije početo | — | — | — |
 | 15 | Muzej | Ugovor; cinematic hero; filteri i kartice | U toku | museum-collection | — | Animacije, ponašanje u browseru i vizual još nisu verificirani |
 | 16 | O klubu | — | Nije početo | — | — | — |
-| 17 | Kuća slavnih | — | Nije početo | — | — | — |
+| 17 | Kuća slavnih | Ugovor i cinematic hero | U toku | hof-hero | — | Kartice, dijalog i vizual nisu još portirani/provjereni |
 | 18 | Sponzori | — | Nije početo | — | — | — |
 | 19 | Trofeji | — | Nije početo | — | — | — |
 | 20 | Kontakt | Ugovor; cinematic hero; informacije i forma | U toku | contact-form | — | Browser, validacije i vizual još nisu verificirani |

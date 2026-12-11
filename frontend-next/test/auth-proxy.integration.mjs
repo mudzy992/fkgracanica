@@ -401,6 +401,7 @@ const backend = createServer(async (request, response) => {
     roundItems[0]._count.matches = 0;
     return send(200, { id: 'match-1' });
   }
+  if (request.url === '/api/v1/hall-of-fame' && request.method === 'GET') return send(200, [{ id: 'legend-1', name: 'Legenda kluba', years: '1984–1990' }]);
   if (request.url === '/api/v1/sponsors' && request.method === 'GET') return send(200, sponsorItems);
   if (request.url === '/api/v1/sponsors' && request.method === 'POST') {
     if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
@@ -698,6 +699,12 @@ try {
   assert.match(shellHtml, /opcionalno/);
   assert.match(shellHtml, /Poruka/);
   assert.match(shellHtml, /Pošalji poruku/);
+  const hallPage = await fetch(`${base}/o-klubu/kuca-slavnih`);
+  assert.equal(hallPage.status, 200);
+  const hallHtml = await hallPage.text();
+  assert.match(hallHtml, /Lica koja su zauvijek ucrtana u historiju/);
+  assert.match(hallHtml, /Legendi/);
+  assert.match(hallHtml, /Legenda kluba/);
   sponsorItems.push({ id: 'fixture-main', name: 'Generalni partner', tier: 'GENERAL', logoPath: 'originals/partner.png', url: 'https://example.test' }, { id: 'fixture-other', name: 'Zlatni partner', tier: 'GOLD', url: 'javascript:alert(1)' }, { id: 'fixture-extra', name: 'Treći partner', tier: 'SILVER' });
   trophyItems.push({ id: 'fixture-t1', name: 'Prvi kup', year: 1999, featured: false }, { id: 'fixture-t2', name: 'Istaknuti pehar', year: 2021, featured: true, description: '<p>Veliki uspjeh</p><script>evilTrophy()</script>', imagePath: 'originals/pehar.png' }, { id: 'fixture-t3', name: 'Treći kup', year: 2022 });
   const heroPage = await fetch(`${base}/`);

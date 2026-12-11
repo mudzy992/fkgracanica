@@ -20,3 +20,4 @@
 | Muzej zbirka | Framer-motion Reveal ulazi/skeleton i browser validacija filtera nedostaju; vizual nije izmjeren | SSR; animacijska zavisnost nije direktna | `MuseumCollection.tsx` |
 | Kontakt hero | Framer-motion ulaz i browser/vizualna provjera nedostaju | Nema direktne animacijske zavisnosti | `ContactCinematicHero.tsx` |
 | Kontakt forma | Reveal animacije, browser validacija i vizual nisu verificirani; hero i informacije zasebno dohvataju javne postavke | Nema direktne animacijske zavisnosti; klijentski dohvat | `KontaktClient.tsx` |
+| Kuća slavnih hero | Framer-motion ulaz i browser/vizualna provjera nedostaju | Nema direktne animacijske zavisnosti | `HallOfFameCinematicHero.tsx` |
