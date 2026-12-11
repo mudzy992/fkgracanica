@@ -35,39 +35,17 @@ function pitchCoordinates(row: LiveMatchLineup) {
   return squadLayout ? { left: x, top: y } : { left: 100 - y, top: x };
 }
 
-function TeamLineup({ name, rows, loading, language }: { name: string; rows: LiveMatchLineup[]; loading: boolean; language: 'bs' | 'en' }) {
+function TeamLineup({ name, rows, crest }: { name: string; rows: LiveMatchLineup[]; crest?: string | null }) {
   const starters = rows.filter((row) => row.isStarter && row.player);
-  const onPitch = starters.flatMap((row, index) => {
-    const point = pitchCoordinates(row);
-    return point ? [{ row, point, index }] : [];
-  });
-  return (
-    <section className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
-      <h3 className="text-center font-display text-lg font-semibold">{name}</h3>
-      {loading ? <div className="mt-4 aspect-[3/4] animate-pulse rounded-xl bg-white/5" aria-label={`${language === 'en' ? 'Loading lineup' : 'Učitavanje postave'}: ${name}`} /> : starters.length ? (
-        <>
-          {onPitch.length >= 7 && <div aria-label={`${language === 'en' ? 'Team formation' : 'Formacija ekipe'} ${name}`} className="relative mx-auto mt-4 aspect-[3/4] w-full max-w-xs overflow-hidden rounded-xl border-2 border-white/35 bg-gradient-to-b from-emerald-800 to-emerald-950">
-            <div aria-hidden="true" className="absolute inset-[5%] border border-white/30" />
-            <div aria-hidden="true" className="absolute inset-x-[5%] top-1/2 border-t border-white/30" />
-            <div aria-hidden="true" className="absolute left-1/2 top-1/2 h-[22%] aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30" />
-            <div aria-hidden="true" className="absolute left-[25%] top-[5%] h-[12%] w-1/2 border-x border-b border-white/30" />
-            <div aria-hidden="true" className="absolute bottom-[5%] left-[25%] h-[12%] w-1/2 border-x border-t border-white/30" />
-            {onPitch.map(({ row, point, index }) => <div key={row.id} className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${point.left}%`, top: `${point.top}%` }}>
-              <span className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-slate-950/90 text-[10px] font-bold text-amber-200 shadow">{row.player?.number ?? index + 1}</span>
-              <span className="mt-0.5 max-w-[5rem] truncate rounded bg-black/65 px-1 text-[8px] leading-3 text-white">{row.player?.lastName ?? playerName(row.player, language)}</span>
-            </div>)}
-          </div>}
-          <ol className="mt-4 grid gap-2 sm:grid-cols-2">
-            {starters.map((row, index) => <li key={row.id} className="flex items-center gap-3 rounded-xl bg-black/15 px-3 py-2 text-sm">
-              <span className="w-6 shrink-0 text-right font-mono text-xs text-amber-300">{row.player?.number ?? index + 1}</span>
-              <span className="min-w-0 flex-1 truncate">{playerName(row.player, language)}</span>
-              {row.player?.position && <span className="shrink-0 text-[10px] uppercase text-white/75">{row.player.position}</span>}
-            </li>)}
-          </ol>
-        </>
-      ) : <p className="mt-4 text-center text-sm text-white/75">{language === 'en' ? 'The lineup has not been announced yet.' : 'Postava još nije objavljena.'}</p>}
-    </section>
-  );
+  const defaults = [{ left: 10, top: 50 }, { left: 30, top: 20 }, { left: 28, top: 40 }, { left: 28, top: 60 }, { left: 30, top: 80 }, { left: 50, top: 30 }, { left: 52, top: 50 }, { left: 50, top: 70 }, { left: 72, top: 25 }, { left: 78, top: 50 }, { left: 72, top: 75 }];
+  const onPitch = starters.slice(0, 11).map((row, index) => ({ row, point: pitchCoordinates(row) ?? defaults[index] }));
+  const extras = starters.slice(11);
+  if (!onPitch.length) return null;
+  const pitch = (horizontal: boolean) => <div className={`relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-b from-emerald-900/95 via-emerald-800/85 to-emerald-950 shadow-[0_0_48px_rgba(0,102,255,0.12)] ${horizontal ? 'aspect-[16/9] w-full' : 'aspect-[3/4] w-full mx-auto max-w-lg'}`}>
+    <div className="absolute inset-3 rounded-lg border-2 border-white/30 md:inset-4" /><div className={`absolute bg-white/30 ${horizontal ? 'left-1/2 top-3 bottom-3 w-0.5 -translate-x-1/2 md:top-4 md:bottom-4' : 'left-3 right-3 top-1/2 h-0.5 -translate-y-1/2 md:left-4 md:right-4'}`} /><div className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/30 ${horizontal ? 'h-20 w-20 md:h-28 md:w-28' : 'h-24 w-24'}`} />
+    {onPitch.map(({ row, point }) => <div key={row.id} className="absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: `${horizontal ? point.left : point.top}%`, top: `${horizontal ? point.top : 100 - point.left}%` }}><div className="flex flex-col items-center gap-0.5" aria-label={playerName(row.player)}>{row.player?.photoPath ? <img loading="lazy" decoding="async" src={mediaUrl(row.player.photoPath, 'thumb')} alt="" className="h-7 w-7 rounded-full border-2 border-white object-cover md:h-8 md:w-8" /> : crest ? <img loading="lazy" decoding="async" src={mediaUrl(crest, 'thumb')} alt="" className="h-7 w-7 rounded-full border-2 border-white bg-white/95 object-contain p-0.5 md:h-8 md:w-8" /> : <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[8px] font-bold text-white md:h-8 md:w-8 md:text-[9px]">{row.player?.number ?? '?'}</div>}<span className="max-w-[3.75rem] truncate text-center text-[8px] font-medium leading-tight text-white md:max-w-[4.25rem] md:text-[9px]">{row.player?.firstName?.[0]}. {row.player?.lastName}</span></div></div>)}
+  </div>;
+  return <div className="border-gradient-club glass-premium overflow-hidden rounded-3xl p-4 sm:p-6 md:p-7"><h2 className="mb-4 text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-white/75 sm:text-[11px]">Postava — {name}</h2><div className="hidden lg:block">{pitch(true)}</div><div className="lg:hidden">{pitch(false)}</div>{extras.length > 0 && <p className="mt-3 text-center text-xs text-white/75">Ostali spremljeni starteri: {extras.map((row) => playerName(row.player)).join(', ')}</p>}</div>;
 }
 
 export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
@@ -112,10 +90,9 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
         return response.ok ? await response.json() as T : fallback;
       } catch { return fallback; }
     };
-    const needsSquads = !match.lineupConfigured && savedLineups.filter((row) => row.isStarter && row.player).length === 0;
     Promise.all([
-      needsSquads ? loadSquad(match.homeClubId) : Promise.resolve([]),
-      needsSquads ? loadSquad(match.awayClubId) : Promise.resolve([]),
+      loadSquad(match.homeClubId),
+      loadSquad(match.awayClubId),
       loadPublicJson<Sponsor[]>('/sponsors', []),
       loadPublicJson<PublicSettings>('/settings/public', {}),
       loadPublicJson<TicketingPublicConfig | null>('/ticketing/config', null),
@@ -134,8 +111,6 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
   const lineup = useMemo(() => resolvePrematchLineup(match, homeSquad, awaySquad), [awaySquad, homeSquad, match]);
   const homeRows = lineup.filter((row) => row.clubId === match.homeClubId);
   const awayRows = lineup.filter((row) => row.clubId === match.awayClubId);
-  const homeLoading = loading && !homeRows.length && !match.lineupConfigured;
-  const awayLoading = loading && !awayRows.length && !match.lineupConfigured;
   const showTicketCta = canShowMatchTicketCta({
     status: match.status,
     ownHomeClub: match.homeClub?.isOwnClub,
@@ -170,15 +145,7 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
         </div>
       </div>
 
-      {(homeRows.some((row) => row.isStarter) || awayRows.some((row) => row.isStarter)) && <div className="relative mx-auto mt-8 w-full max-w-xl sm:max-w-2xl">
-        <div className="mb-4 flex items-center justify-center gap-3">
-          <h3 className="text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/75">{copy.lineups}</h3>
-          {homeRows.some((row) => row.isStarter) && awayRows.some((row) => row.isStarter) && <button type="button" onClick={() => setShowAway((value) => !value)} className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/70 hover:bg-white/10">{copy.show} {displayAway ? match.homeClub?.name ?? copy.home : match.awayClub?.name ?? copy.away}</button>}
-        </div>
-        <div className="mx-auto max-w-xl">
-          <TeamLineup name={displayAway ? match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gost') : match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaćin')} rows={displayAway ? awayRows : homeRows} loading={displayAway ? awayLoading : homeLoading} language={language} />
-        </div>
-      </div>}
+      {(displayAway ? awayRows : homeRows).some((row) => row.isStarter && row.player) && <section className="relative mx-auto mt-8 w-full max-w-xl sm:max-w-2xl"><TeamLineup name={(displayAway ? match.awayClub?.name : match.homeClub?.name) ?? ''} rows={displayAway ? awayRows : homeRows} crest={displayAway ? (match.awayClub?.crestPath ?? match.awayClub?.logoPath) : (match.homeClub?.crestPath ?? match.homeClub?.logoPath)} /></section>}
 
       <section className="relative mx-auto mt-8 w-full max-w-3xl flex-1">
         <h2 className="mb-4 text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-amber-300/80">Naši partneri</h2>

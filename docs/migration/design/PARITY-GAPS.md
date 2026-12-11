@@ -33,3 +33,4 @@
 | Match centar snimci/odobrenje | Sigurni sandbox/no-cookie video ostaje; Reveal animacija i browser/axe/odobrenje nisu verificirani | Sigurnosni ugovor i nedostaje browser integracija | `app/utakmice/[id]/MatchCenterSections.tsx`, `MatchCenterClient.tsx` |
 | Live predutakmica | Countdown prilikom SSR koristi placeholder; postojeći audio kontrole, pitch i sponzori se razlikuju; browser/axe/vizual neprovjereni | Klijentski sat i naredni segment | `app/live/[id]/LivePrematchPanel.tsx` |
 | Live predutakmični sponzori | Animacija i reduced-motion nisu testirani u browseru; sigurni URL i kontrast umjesto Vite white/40 | Provjeriti u vizualnom runu i axe | `LivePrematchPanel.tsx`, `globals.css` |
+| Live predutakmični teren | Fallback formacija za nedostajuće koordinate ne koristi pun Vite assignment po ulozi; pitch i izmjena timova nisu browser/axe/vizual verificirani | Postojeći model postave prilagođen | `app/live/[id]/LivePrematchPanel.tsx` |

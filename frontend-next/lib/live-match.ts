@@ -7,7 +7,7 @@ export interface LiveMatchLineup {
   isStarter: boolean;
   positionX?: number | null;
   positionY?: number | null;
-  player?: { id?: string; firstName?: string; lastName?: string; number?: number | null; position?: string | null; clubId?: string | null } | null;
+  player?: { id?: string; firstName?: string; lastName?: string; number?: number | null; position?: string | null; photoPath?: string | null; clubId?: string | null } | null;
 }
 
 export interface LiveSquadSlot {
