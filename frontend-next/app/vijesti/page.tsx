@@ -39,41 +39,10 @@ export default async function VijestiPage() {
   const categories = localizeCmsValue(categoriesData, language) as NewsCategory[];
   const news = localizeCmsValue(newsData, language) as NewsItem[];
 
-  // Uspješan odgovor može sadržavati prazne liste.
-  if (categories.length === 0 && news.length === 0) {
-    return (
-      <div className="min-h-screen bg-background text-text">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-          <header className="mb-8 rounded-2xl border border-border bg-surface p-8 shadow-sm">
-            <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Vijesti" en="News" /></h1>
-            <p className="mt-3 max-w-3xl text-body text-text-muted">
-              <PublicText bs="Najnovije vijesti FK Gračanica." en="The latest news from FK Gračanica." />
-            </p>
-          </header>
-          <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">
-            <PublicText bs="Vijesti trenutno nisu dostupne. Pokušaj ponovo kasnije." en="News are temporarily unavailable. Please try again later." />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-background text-text">
-      <div className="pb-16">
-        <div className="border-b border-border bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-            <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Vijesti" en="News" /></h1>
-            <p className="mt-3 max-w-3xl text-text-muted">
-              <PublicText bs="Najnovije vijesti, izvještaji i obavještenja kluba." en="The latest club news, reports and announcements." />
-            </p>
-          </div>
-        </div>
-
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <VijestiClient initialNews={news} categories={categories} />
-        </div>
-      </div>
+    <div className="pb-16">
+      <header className="border-b border-[var(--border-subtle)] bg-[image:var(--gradient-page-hero)]"><div className="mx-auto max-w-6xl px-4 text-center sm:px-6 py-12 sm:py-16 md:py-20"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent sm:text-sm"><PublicText bs="Mediji" en="Media" /></p><h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-text sm:mt-3 sm:text-4xl md:text-5xl"><PublicText bs="Vijesti" en="News" /></h1><p className="mx-auto mt-3 max-w-2xl text-base text-text-muted sm:mt-4 sm:text-lg"><PublicText bs="Najnovije vijesti iz kluba i sa terena." en="Latest news from the club and the pitch." /></p></div></header>
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-10 sm:py-12"><VijestiClient initialNews={news} categories={categories} /></div>
     </div>
   );
 }

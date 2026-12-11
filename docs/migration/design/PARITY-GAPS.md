@@ -23,3 +23,4 @@
 | Kuća slavnih hero | Framer-motion ulaz i browser/vizualna provjera nedostaju | Nema direktne animacijske zavisnosti | `HallOfFameCinematicHero.tsx` |
 | Kuća slavnih zbirka | Reveal animacije i Vite prilagođeni dialog su zamijenjeni statičnim omotačima i nativnim modalom; browser/vizual nije izmjeren | Framer-motion nije direktna Next zavisnost | `HallCollection.tsx`, `NativeDialog.tsx` |
 | Početna završni presjek | Hero animacije/paralaks, widget animacije, svjetlosni efekti i vizualne metrike nisu potvrđeni; početna nije prihvaćena | Framer-motion nije direktna Next zavisnost; mjerenje u grupi stranica | `HeroWidget.tsx`, CMS widgeti |
+| Vijesti lista hero | SEO tekst i browser/vizual nisu još izmjereni | Metapodaci postojeći Next; mjerenje u grupi | `app/vijesti/page.tsx` |
