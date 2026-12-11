@@ -64,6 +64,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }, { id: 'album-2', slug: 'trening', title: 'Album treninga', photos: [{ id: 'cover', path: 'originals/trening.jpg' }] }, { id: 'album-3', slug: 'treci', title: 'Treći album', photos: [] }]));
   if (pathname === '/api/v1/gallery/slug/hero-album') return response.end(JSON.stringify({ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [{ id: 'photo-1', path: 'originals/kapiten.webp', caption: 'Kapiten' }] }));
   if (pathname === '/api/v1/statistics/matches/live-test/overview') return response.end(JSON.stringify({ team: { home: { goals: 1, shots: 2 }, away: { goals: 0, shots: 1 } }, players: { home: [], away: [] } }));
+  if (pathname === '/api/v1/matches/scheduled-test') return response.end(JSON.stringify({ id: 'scheduled-test', status: 'SCHEDULED', scheduledAt: '2099-01-01T12:00:00Z', homeClub: { name: 'Domaći klub' }, awayClub: { name: 'Gostujući klub' } }));
   if (pathname === '/api/v1/matches/live-test') return response.end(JSON.stringify({ id: 'live-test', status: 'FINISHED', youtubeUrl: 'javascript:alert(1)', highlights: [{ id: 'clip-1', title: 'Sažetak utakmice', youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', startSeconds: 75 }], homeScore: 1, awayScore: 0, scheduledAt: '2026-01-01T12:00:00Z', homeClubId: 'home', awayClubId: 'away', lineup: [{ id: 'lineup-1', clubId: 'home', isStarter: true, player: { id: 'player-1', firstName: 'Test', lastName: 'Igrač' } }], homeClub: { id: 'home', name: 'Domaći klub', name_en: 'Home Town FC' }, awayClub: { id: 'away', name: 'Gostujući klub', name_en: 'Away FC' }, events: [{ id: 'event-1', type: 'GOAL', minute: 42, description: 'Opis pogotka', description_en: 'English goal description' }] }));
   response.statusCode = 404;
   response.end(JSON.stringify({ message: 'not found' }));
@@ -223,6 +224,15 @@ try {
   assert.doesNotMatch(matchHtml, /src="javascript:/);
   assert.match(matchHtml, /42/);
   assert.match(matchHtml, /font-display text-5xl font-bold tabular-nums/);
+
+  const scheduledResponse = await fetch(`${base}/live/scheduled-test`);
+  const scheduledHtml = await scheduledResponse.text();
+  assert.equal(scheduledResponse.status, 200);
+  assert.match(scheduledHtml, /Uskoro uživo/);
+  assert.match(scheduledHtml, /Domaći klub/);
+  assert.match(scheduledHtml, /Gostujući klub/);
+  assert.match(scheduledHtml, /href="\/utakmice\/scheduled-test"/);
+  assert.doesNotMatch(scheduledHtml, /Rezultat/);
 
   const englishLiveResponse = await fetch(`${base}/live/live-test`, { headers: { cookie: 'fk_lang=en' } });
   const englishLiveHtml = await englishLiveResponse.text();

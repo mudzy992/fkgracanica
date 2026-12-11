@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { canShowMatchTicketCta, formatKickoffCountdown, resolvePrematchLineup, type LiveMatchData, type LiveMatchLineup, type LiveSquadSlot } from '../../../lib/live-match';
+import { canShowMatchTicketCta, resolvePrematchLineup, type LiveMatchData, type LiveMatchLineup, type LiveSquadSlot } from '../../../lib/live-match';
 import { mediaUrl } from '../../../lib/media';
 import { LivePrematchAudio } from './LivePrematchAudio';
 import { usePublicLanguage } from '../../../components/public/PublicLanguageProvider';
 import { localizeCmsValue } from '../../../lib/cms-localization';
+import { prematchCountdown } from '../../../lib/prematch-countdown';
 
 type Sponsor = { id: string; name: string; logoPath?: string | null; url?: string | null };
 type PublicSettings = Record<string, string>;
@@ -151,17 +152,25 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
     return () => window.clearInterval(timer);
   }, [homeRows.length, awayRows.length]);
 
+  const remaining = now ? prematchCountdown(kickoff - now) : null;
+  const crest = (club: LiveMatchData['homeClub']) => {
+    const path = club?.crestPath ?? club?.logoPath;
+    return path ? <img loading="lazy" decoding="async" src={mediaUrl(path, 'medium')} alt={club?.name ?? ''} className="h-16 w-16 object-contain" /> : <div aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{club?.name?.slice(0, 2).toUpperCase() ?? 'FK'}</div>;
+  };
   return (
-    <section aria-labelledby="prematch-heading" className="mt-8 space-y-8">
-      <header className="rounded-3xl border border-amber-300/15 bg-gradient-to-br from-amber-400/10 to-white/[0.03] px-5 py-7 text-center sm:py-9">
-        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/75">{copy.liveSoon}</p>
-        <h2 id="prematch-heading" className="mt-2 font-display text-xl font-semibold">{copy.kickoff}</h2>
-        <p className="mt-3 font-mono text-4xl font-bold tabular-nums text-amber-200 sm:text-5xl" aria-live="off">{formatKickoffCountdown(now ? kickoff - now : Number.NaN, language)}</p>
-        <p className="mt-3 text-sm text-white/75">{Number.isNaN(kickoff) ? copy.unavailableTime : new Intl.DateTimeFormat(language === 'bs' ? 'bs-BA' : 'en-GB', { dateStyle: 'full', timeStyle: 'short' }).format(kickoff)}</p>
-        <LivePrematchAudio url={settings['live.prematchAudioUrl']} />
-      </header>
+    <div className="relative flex min-h-dvh flex-col overflow-y-auto bg-gradient-to-b from-slate-950 via-slate-900 to-black px-4 py-6 text-white sm:px-8 sm:py-10">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(0,102,255,0.14),transparent_55%)]" />
+      <LivePrematchAudio url={settings['live.prematchAudioUrl']} />
+      <div className="relative mx-auto w-full max-w-3xl text-center">
+        <h1 className="sr-only">{match.homeClub?.name} — {match.awayClub?.name}</h1>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Uskoro uživo</span>
+        <div className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/5 px-4 py-8 backdrop-blur-sm sm:px-8 sm:py-10">
+          <div className="flex items-center justify-center gap-4 sm:gap-8"><div className="flex min-w-0 flex-1 flex-col items-center gap-2">{crest(match.homeClub)}<span className="truncate text-sm font-semibold">{match.homeClub?.name}</span></div><div className="font-display text-2xl font-bold text-white/75 sm:text-3xl">vs</div><div className="flex min-w-0 flex-1 flex-col items-center gap-2">{crest(match.awayClub)}<span className="truncate text-sm font-semibold">{match.awayClub?.name}</span></div></div>
+          {remaining?.started ? <p className="mt-8 text-sm font-medium text-amber-300">Utakmica uskoro počinje…</p> : <div className="mt-8 font-mono text-4xl font-bold tabular-nums tracking-tight text-amber-300 sm:text-5xl" aria-live="off">{remaining?.text ?? '--:--:--'}</div>}
+        </div>
+      </div>
 
-      <div>
+      {(homeRows.some((row) => row.isStarter) || awayRows.some((row) => row.isStarter)) && <div className="relative mx-auto mt-8 w-full max-w-xl sm:max-w-2xl">
         <div className="mb-4 flex items-center justify-center gap-3">
           <h3 className="text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/75">{copy.lineups}</h3>
           {homeRows.some((row) => row.isStarter) && awayRows.some((row) => row.isStarter) && <button type="button" onClick={() => setShowAway((value) => !value)} className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/70 hover:bg-white/10">{copy.show} {displayAway ? match.homeClub?.name ?? copy.home : match.awayClub?.name ?? copy.away}</button>}
@@ -169,9 +178,9 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
         <div className="mx-auto max-w-xl">
           <TeamLineup name={displayAway ? match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gost') : match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaćin')} rows={displayAway ? awayRows : homeRows} loading={displayAway ? awayLoading : homeLoading} language={language} />
         </div>
-      </div>
+      </div>}
 
-      <div>
+      <div className="relative mx-auto mt-8 w-full max-w-3xl flex-1">
         <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-amber-200/70">{copy.partners}</h3>
         {loading ? <div className="h-16 animate-pulse rounded-2xl bg-white/5" /> : sponsors.length ? <ul className="flex flex-wrap items-center justify-center gap-3">
           {sponsors.map((sponsor) => {
@@ -184,12 +193,12 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
         </ul> : <p className="text-center text-sm text-white/75">{copy.noSponsors}</p>}
       </div>
 
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="relative mx-auto mt-8 flex flex-wrap justify-center gap-3">
         {showTicketCta && <LinkButton href={`/ulaznice?matchId=${encodeURIComponent(match.id)}`} primary>{copy.buyTickets}</LinkButton>}
         <LinkButton href={`/utakmice/${encodeURIComponent(match.id)}`}>{copy.matchDetails}</LinkButton>
         <LinkButton href="/liga">{copy.league}</LinkButton>
       </div>
-    </section>
+    </div>
   );
 }
 

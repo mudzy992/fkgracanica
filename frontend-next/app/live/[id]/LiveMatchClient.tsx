@@ -74,6 +74,7 @@ export function LiveMatchClient({ initialMatch }: { initialMatch: LiveMatchData 
   }, [isLive, match.status, realtimeConnected, refresh]);
 
   const events = [...(match.events ?? [])].reverse();
+  if (match.status === 'SCHEDULED') return <main><LivePrematchPanel match={match} /></main>;
   if (showStream) return <LiveBroadcastStage match={match} refreshError={refreshError} />;
   return (
     <main className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-black px-4 py-8 text-white sm:px-6 sm:py-12">
@@ -116,7 +117,6 @@ export function LiveMatchClient({ initialMatch }: { initialMatch: LiveMatchData 
           </div>
         </section>
 
-        {match.status === 'SCHEDULED' && <LivePrematchPanel match={match} />}
         {match.status === 'HALFTIME' && <LiveHalftimePanel match={match} />}
 
         {(isLive || events.length > 0) && (
