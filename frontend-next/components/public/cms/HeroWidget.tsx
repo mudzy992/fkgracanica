@@ -1,10 +1,20 @@
 import { ChevronRight } from 'lucide-react';
 import { mediaUrl } from '@/lib/media';
-import { configString, fetchPublic, SafeLink } from './cms-section-helpers';
+import { configString, fetchList, fetchPublic, SafeLink } from './cms-section-helpers';
+import { pickHeroMatches, type HeroMatch } from '@/lib/hero-match';
+import { HeroMatchDock } from './HeroMatchDock';
 
 /** Vite HeroWidget / HeroBackground / HeroMobileCrest, rendered on the server. */
 export async function HeroWidget({ config }: { config: Record<string, unknown> }) {
-  const settings = await fetchPublic<Record<string, string>>('settings/public');
+  const [settings, matches] = await Promise.all([
+    fetchPublic<Record<string, string>>('settings/public'),
+    fetchList<HeroMatch>('matches'),
+  ]);
+  const { next, last } = pickHeroMatches(matches);
+  const showMatches = config.showMatches !== false;
+  const showLast = config.showLastResult !== false;
+  const dockLast = showLast ? last : undefined;
+  const dockVisible = showMatches && !!(next || dockLast);
   const bgUrl = mediaUrl(configString(config, 'backgroundImage'), 'original');
   const crest = mediaUrl(settings?.['club.crestUrl'], 'original');
   const display = configString(config, 'backgroundDisplay', 'all');
@@ -37,7 +47,7 @@ export async function HeroWidget({ config }: { config: Record<string, unknown> }
             {crest && <div className="relative flex min-h-0 h-full flex-col p-6 lg:hidden"><div className="relative flex min-h-0 flex-1 items-center justify-center">
               <div className="pointer-events-none absolute bottom-[18%] left-1/2 h-10 w-32 -translate-x-1/2 rounded-full bg-brand/50 blur-2xl sm:h-12 sm:w-40" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-[20%] left-1/2 h-6 w-24 -translate-x-1/2 rounded-full bg-primary-light/35 blur-xl" aria-hidden="true" />
-              <img src={crest} alt={settings?.['club.name'] ?? 'FK Gračanica'} className="relative z-10 object-contain max-h-[70%] max-w-[70%]" />
+              <img src={crest} alt={settings?.['club.name'] ?? 'FK Gračanica'} className={`relative z-10 object-contain ${dockVisible ? 'max-h-[55%] max-w-[55%]' : 'max-h-[70%] max-w-[70%]'}`} />
             </div></div>}
             <div className="mx-auto w-full max-w-6xl shrink-0 px-4 pb-4 sm:px-6 sm:pb-6 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:justify-center lg:py-10">
               {year && <div className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 sm:mb-4"><span className="h-2 w-2 animate-pulse rounded-full bg-primary-light" /><span className="text-xs font-semibold uppercase tracking-wider text-white/80">Osnovan {year}. godine</span></div>}
@@ -51,6 +61,7 @@ export async function HeroWidget({ config }: { config: Record<string, unknown> }
                 return <div key={`${btn.url}:${i}`}><SafeLink href={btn.url} className={outline ? 'btn-hero-outline !px-5 !py-2.5 text-sm sm:!px-6 sm:!py-3' : 'btn-hero-primary group !px-5 !py-2.5 text-sm sm:!px-6 sm:!py-3'}>{btn.label}{!outline && <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}</SafeLink></div>;
               })}</div>}
             </div>
+            {showMatches && <HeroMatchDock next={next} last={dockLast} />}
           </div>
         </section>
       </div>
