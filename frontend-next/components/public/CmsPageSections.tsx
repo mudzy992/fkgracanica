@@ -36,49 +36,14 @@ import {
   type Trophy,
 } from '@/components/public/cms/cms-section-helpers';
 import { NewsletterInlineForm } from '@/components/public/cms/NewsletterInlineForm';
+import { HeroWidget } from '@/components/public/cms/HeroWidget';
 
 async function Widget({ section, language }: { section: CmsSection; language: PublicLanguage }) {
   const { widgetType, config } = section;
   const title = configString(config, 'title', configString(config, 'heading'));
   if (widgetType === 'footer-about' || !section.enabled) return null;
 
-  if (widgetType === 'hero') {
-    const background = mediaUrl(configString(config, 'backgroundImage'), 'original');
-    return (
-      <section className="relative isolate flex min-h-[70svh] items-center overflow-hidden bg-slate-950 text-white sm:min-h-[78svh]">
-        {background ? (
-          <Image
-            src={background}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="-z-10 object-cover"
-          />
-        ) : null}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-primary/40" />
-        <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          {configString(config, 'foundedYear') ? (
-            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary-light">
-              <PublicText
-                bs={`Osnovan ${configString(config, 'foundedYear')}. godine`}
-                en={`Founded in ${configString(config, 'foundedYear')}`}
-              />
-            </p>
-          ) : null}
-          <h1 className="max-w-4xl font-display text-4xl font-black uppercase leading-[0.98] tracking-tight sm:text-6xl lg:text-7xl">
-            {configString(config, 'title', 'FK Gračanica')}
-          </h1>
-          {configString(config, 'subtitle') ? (
-            <p className="mt-5 max-w-2xl text-base text-white/80 sm:text-xl">
-              {configString(config, 'subtitle')}
-            </p>
-          ) : null}
-          <Buttons value={config.buttons} />
-        </div>
-      </section>
-    );
-  }
+  if (widgetType === 'hero') return <HeroWidget config={config} />;
 
   if (widgetType === 'rich-text' || widgetType === 'custom-html') {
     return (

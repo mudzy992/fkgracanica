@@ -249,10 +249,10 @@ const backend = createServer(async (request, response) => {
     return send(200, cmsPages);
   }
   if (request.url?.startsWith('/api/v1/cms/pages/') && request.method === 'GET') {
-    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
+    if (request.url.includes('admin=1') && auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
     const slug = request.url.split('/')[5]?.split('?')[0];
     const page = cmsPages.find(item => item.slug === slug);
-    return page ? send(200, page) : send(404, { message: 'Stranica nije pronađena' });
+    return page && (request.url.includes('admin=1') || page.status === 'PUBLISHED') ? send(200, page) : send(404, { message: 'Stranica nije pronađena' });
   }
   if (request.url === '/api/v1/cms/pages' && request.method === 'POST') {
     if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'cms.manage required' });
@@ -691,6 +691,12 @@ try {
   assert.equal((shellHtml.match(/<main(?:\s|>)/gi) ?? []).length, 1, 'PublicShell + /kontakt renders exactly one main');
   assert.match(shellHtml, /<main\b[^>]*id="sadrzaj"/);
   assert.match(shellHtml, /href="#sadrzaj"/);
+  const heroPage = await fetch(`${base}/`);
+  assert.equal(heroPage.status, 200);
+  const heroHtml = (await heroPage.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  assert.match(heroHtml, /min-h-\[100dvh\]/, 'Vite hero fills the viewport');
+  assert.match(heroHtml, /text-gradient-club/, 'Vite hero title styling');
+  assert.match(heroHtml, /FK Gračanica/, 'CMS hero title is rendered');
   const routeAliases = [
     ['/admin/analytics', '/admin/analitika'],
     ['/admin/newsletter', '/admin/komunikacije?tab=newsletter'],

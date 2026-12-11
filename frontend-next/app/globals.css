@@ -148,3 +148,16 @@ html[data-theme='light'] {
    these utility overrides affect foreground only, never matching background utilities. */
 .text-amber-700 { color: var(--warning-foreground); }
 .text-emerald-500 { color: var(--success-foreground); }
+
+/* Vite premium-landing hero utilities. */
+@layer components {
+  .bg-gradient-hero { background: var(--gradient-hero); }
+  .text-gradient-club {
+    background: linear-gradient(135deg, var(--color-text, #ffffff) 0%, var(--color-primary-light, #60a5fa) 50%, var(--color-text, #ffffff) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .btn-hero-primary { @apply inline-flex items-center gap-3 rounded-xl bg-white px-8 py-4 font-bold uppercase tracking-wider text-primary transition-all hover:bg-white/90; }
+  .btn-hero-outline { @apply inline-flex items-center gap-3 rounded-xl border border-white/20 bg-white/5 px-8 py-4 font-semibold uppercase tracking-wider text-white transition-all hover:bg-white/10; }
+}
