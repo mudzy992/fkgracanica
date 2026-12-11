@@ -42,6 +42,8 @@ const backend = http.createServer((request, response) => {
   const pathname = new URL(request.url, `http://127.0.0.1:${backendPort}`).pathname;
   if (pathname === '/api/v1/cms/pages/home') return response.end(JSON.stringify(page));
   if (pathname === '/api/v1/cms/pages/engleska') return response.end(JSON.stringify({ ...page, slug: 'engleska' }));
+  if (pathname === '/api/v1/settings/public') return response.end(JSON.stringify({}));
+  if (pathname === '/api/v1/matches') return response.end(JSON.stringify([]));
   if (pathname === '/api/v1/settings/module-flags') return response.end(JSON.stringify({ 'modules.gallery': 'true', 'modules.sponsors': 'false', 'modules.news': 'true' }));
   if (pathname === '/api/v1/news-categories') return response.end(JSON.stringify([{ id: 'category-1', slug: 'klub', name: 'Klub', name_en: 'Club news' }]));
   if (pathname === '/api/v1/news/published') return response.end(JSON.stringify([{ id: 'news-1', slug: 'testna-vijest', title: 'Naslov stvarne vijesti', title_en: 'English listing headline', excerpt: 'Sažetak', excerpt_en: 'English listing summary', publishedAt: '2026-01-01T12:00:00Z' }]));
