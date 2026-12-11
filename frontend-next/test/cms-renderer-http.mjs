@@ -26,10 +26,11 @@ const page = {
   id: 'cms-home', slug: 'home', title: 'Pocetna iz CMS-a', title_en: 'CMS home page', seoTitle: 'CMS naslov za SEO', seoTitle_en: 'CMS SEO title in English', seoDesc: 'CMS SEO opis', seoDesc_en: 'CMS SEO description in English',
   sections: [
     { id: 'hero-1', widgetType: 'hero', sortOrder: 1, enabled: true, config: { title: { bs: 'Dobro došli u Gračanicu', en: 'Welcome to Gračanica' }, subtitle: 'Stvarni CMS hero', subtitle_en: 'A real CMS hero', buttons: [{ label: 'Vijesti', label_en: 'News', url: '/vijesti' }] } },
-    { id: 'html-1', widgetType: 'rich-text', sortOrder: 2, enabled: true, config: { html: { bs: '<h2>Siguran CMS tekst</h2><p>Tekst <strong>ostaje formatiran</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">opasan link</a>', en: '<h2>Safe CMS text</h2><p>English text <strong>keeps formatting</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">unsafe link</a>' } } },
+    { id: 'html-1', widgetType: 'rich-text', sortOrder: 2, enabled: true, config: { html: { bs: '<h2>Siguran CMS tekst</h2><p>Tekst <strong>ostaje formatiran</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">opasan link</a><img src="/safe.webp" onerror="richUnsafe()">', en: '<h2>Safe CMS text</h2><p>English text <strong>keeps formatting</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">unsafe link</a>' } } },
     { id: 'about-1', widgetType: 'club-about-cta', sortOrder: 2.5, enabled: true, config: {} },
     { id: 'players-1', widgetType: 'featured-players', sortOrder: 2.6, enabled: true, config: { limit: 2 } },
     { id: 'league-1', widgetType: 'league-table', sortOrder: 2.7, enabled: true, config: {} },
+    { id: 'custom-1', widgetType: 'custom-html', sortOrder: 2.9, enabled: true, config: { html: '<p>Prilagođeni tekst</p><script>customUnsafe()</script><a href="javascript:alert(2)">link</a><img src="/safe-custom.webp" onerror="customUnsafe()">' } },
     { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3 } },
     { id: 'gallery-list', widgetType: 'gallery', sortOrder: 3.5, enabled: true, config: { title: 'Naši albumi', limit: 2 } },
     { id: 'gallery-1', widgetType: 'gallery', sortOrder: 4, enabled: true, config: { title: 'Odabrani album', mode: 'single', galleryId: 'album-1', limit: 1 } },
@@ -116,6 +117,9 @@ try {
   assert.match(html, /<title>CMS naslov za SEO<\/title>/);
   assert.match(html, /name="description" content="CMS SEO opis"/);
   assert.doesNotMatch(html, /cmsInjected|javascript:alert/);
+  assert.match(html, /Prilagođeni tekst/);
+  assert.match(html, /safe-custom.webp/);
+  assert.doesNotMatch(html, /richUnsafe|customUnsafe|onerror|javascript:alert/);
   const renderedHtml = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
   const newsletterInputs = [...renderedHtml.matchAll(/<input[^>]*id="([^"]+)"[^>]*type="email"/g)];
   assert.ok(newsletterInputs.length >= 2, 'each action widget renders the newsletter form');

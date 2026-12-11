@@ -44,12 +44,16 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
 
   if (widgetType === 'hero') return <HeroWidget config={config} />;
 
-  if (widgetType === 'rich-text' || widgetType === 'custom-html') {
-    return (
-      <SectionShell>
-        <SafeCmsHtml html={configString(config, 'html')} />
-      </SectionShell>
-    );
+  if (widgetType === 'rich-text') {
+    const html = configString(config, 'html');
+    if (!html) return null;
+    return <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16"><section className="py-10 sm:py-12 md:py-16"><div className="glass-card rounded-2xl border border-[var(--border-subtle)] shadow-sm p-6 sm:p-8"><SafeCmsHtml html={html} className="rich-content" /></div></section></section>;
+  }
+
+  if (widgetType === 'custom-html') {
+    const html = configString(config, 'html');
+    if (!html.trim()) return null;
+    return <section className="mx-auto max-w-6xl px-4 py-12"><SafeCmsHtml html={html} className="rich-content" /></section>;
   }
 
   if (widgetType === 'cta-band') {

@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Početna — rich-text, custom-html i cta-band widgeti.**
+**SLJEDEĆI SEGMENT: Početna — cta-band widget, zatim Muzej → Kontakt → Kuća slavnih.**
 
 # Javni sajt — red rada
 
@@ -7,7 +7,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
 | 1 | Shell ostaci | — | Nije početo | — | 1,48 / 1,59 / 0,49 | Meni 768: 40,45%; nije prihvaćeno |
-| 2 | Početna i CMS widgeti | PageRenderer; hero i match dock; news-feed (port započet); deprecated next-match/last-result; club-about-cta; featured-players; league-table; gallery; sponsors; ClubActions (membership/tickets/newsletter); trophies | U toku | home-trophies | 54,03 / 52,79 / 47,15 | Hero animacije i news kartice nisu potpuno portirane; manjak sadržaja i landmarkova; axe/overflow/console za nove segmente i vizualni rezultati još nisu provjereni; SSR smoke fixture dopunjen za hero |
+| 2 | Početna i CMS widgeti | PageRenderer; hero i match dock; news-feed (port započet); deprecated next-match/last-result; club-about-cta; featured-players; league-table; gallery; sponsors; ClubActions (membership/tickets/newsletter); trophies; rich-text/custom-html | U toku | home-rich-custom | 54,03 / 52,79 / 47,15 | Hero animacije i news kartice nisu potpuno portirane; manjak sadržaja i landmarkova; axe/overflow/console za nove segmente i vizualni rezultati još nisu provjereni; SSR smoke fixture dopunjen za hero |
 | 3 | Vijesti | — | Nije početo | — | 6,42 / 8,27 / 6,63 | 1 landmark bez para |
 | 4 | Vijest | — | Nije početo | — | 6,59 / 11,00 / 9,62 | 2 landmarka bez para |
 | 5 | Match centar | — | Nije početo | — | — | — |
@@ -37,3 +37,5 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 Početne vrijednosti: vizualni run 48732818710, treći capture; Vite ponovljeni snimak na nekim redovima nestabilan. Nema korisničkog odobrenja. RED/GREEN cache testovi i CI status ranijih commitova zadržani u historiji.
 
 CI 48843711673 uspješan; vizual 48843711646 uspješan; E2E 48843711665: 56 očekivanih, 6 neuspjelih, 1 flaky; prethodni 48840452821: 56/6/1, slični timeouti i kontrast, bez potvrđene regresije iz zadnjih segmenata.
+
+CI 48848580296 uspješan; vizual 48848580293 uspješan; E2E 48848580303: 58 prošlo, 5 palo, 0 flaky (kontrast, ISR i RBAC timeouti iz ranijih runova).
