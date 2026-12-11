@@ -36,6 +36,7 @@ import {
 } from '@/components/public/cms/cms-section-helpers';
 import { NewsletterInlineForm } from '@/components/public/cms/NewsletterInlineForm';
 import { HeroWidget } from '@/components/public/cms/HeroWidget';
+import { ClubAboutCtaWidget } from '@/components/public/cms/ClubAboutCtaWidget';
 
 async function Widget({ section, language }: { section: CmsSection; language: PublicLanguage }) {
   const { widgetType, config } = section;
@@ -132,45 +133,7 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
     );
   }
 
-  if (widgetType === 'club-about-cta') {
-    return (
-      <SectionShell>
-        <div className="grid gap-5 rounded-3xl border border-white/10 bg-surface-deep p-7 sm:grid-cols-[1fr_auto] sm:items-center sm:p-10">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-light">
-              <PublicText bs="Dokumentar kluba" en="Club documentary" />
-            </p>
-            <h2 className="mt-3 font-display text-2xl font-bold text-text sm:text-3xl">
-              <PublicText
-                bs="Upoznaj priču i ljude koji su gradili klub."
-                en="Meet the story and people who built the club."
-              />
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted">
-              <PublicText
-                bs="Prođi kroz historiju FK Gračanica i otkrij imena upisana u Kuću slavnih."
-                en="Explore the history of FK Gračanica and discover the names in the Hall of Fame."
-              />
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <SafeLink
-              href="/o-klubu"
-              className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-950"
-            >
-              <PublicText bs="O klubu" en="About the club" />
-            </SafeLink>
-            <SafeLink
-              href="/o-klubu/kuca-slavnih"
-              className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold text-text"
-            >
-              <PublicText bs="Kuća slavnih" en="Hall of Fame" />
-            </SafeLink>
-          </div>
-        </div>
-      </SectionShell>
-    );
-  }
+  if (widgetType === 'club-about-cta') return <ClubAboutCtaWidget />;
 
   if (widgetType === 'news-feed') {
     const limit = configLimit(config, 3, 12);
