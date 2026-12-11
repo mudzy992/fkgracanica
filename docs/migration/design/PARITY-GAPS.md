@@ -17,3 +17,4 @@
 | Početna trophies | Browser i vizual nisu izmjereni; SSR ne prikazuje Vite loading skeleton tokom dohvata | Server-render podaci | `CmsPageSections.tsx` |
 | Početna cta-band | Vite Reveal/framer-motion animacije nisu portirane; browser i vizual nisu izmjereni | Zavisnost nije direktno dostupna | `CmsPageSections.tsx` |
 | Muzej hero | Framer-motion animacija nije portirana; browser i vizual nisu izmjereni | Nema direktne Next zavisnosti | `MuseumCinematicHero.tsx` |
+| Muzej zbirka | Framer-motion Reveal ulazi/skeleton i browser validacija filtera nedostaju; vizual nije izmjeren | SSR; animacijska zavisnost nije direktna | `MuseumCollection.tsx` |
