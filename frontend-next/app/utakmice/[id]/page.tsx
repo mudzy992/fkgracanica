@@ -7,7 +7,6 @@ import type { LiveMatchData } from '../../../lib/live-match';
 import { matchDateLabels } from '../../../lib/match-date-server';
 import {
   filterRelatedNewsForMatch,
-  highlightEmbedUrl,
   matchCenterShareMeta,
   type MatchStatisticsOverview,
   type RelatedMatchNewsItem,
@@ -17,18 +16,9 @@ import { MatchCenterClient } from './MatchCenterClient';
 export const revalidate = 60;
 export const dynamicParams = true;
 
-function sanitizeMatchMedia(match: LiveMatchData): LiveMatchData {
-  return {
-    ...match,
-    youtubeUrl: highlightEmbedUrl(match.youtubeUrl),
-    liveStreamUrl: highlightEmbedUrl(match.liveStreamUrl),
-    highlights: (match.highlights ?? []).filter((clip) => Boolean(highlightEmbedUrl(clip.youtubeUrl, clip.startSeconds))),
-  };
-}
-
 async function getMatch(id: string, language: 'bs' | 'en'): Promise<LiveMatchData | null> {
   const value = await publicOptionalData(`/matches/${encodeURIComponent(id)}`, '/matches/:id', (v): v is LiveMatchData => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string');
-  return value ? sanitizeMatchMedia(localizeCmsValue(value, language) as LiveMatchData) : null;
+  return value ? localizeCmsValue(value, language) as LiveMatchData : null;
 }
 
 async function getMatchStatistics(id: string): Promise<MatchStatisticsOverview | null> {

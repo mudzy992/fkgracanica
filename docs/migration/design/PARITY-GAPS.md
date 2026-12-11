@@ -30,3 +30,4 @@
 | Vijest detalj komentari | Interakcije, greške i moderiranje nisu testirani u browseru; ISR/404/error granice nisu isti Vite skeleton | Potrebna provjera realnog backenda, axe i vizual | `components/news/NewsCommentsSection.tsx` |
 | Match centar hero | Nema Vite motion ulaza; dodatni live sat/veza i postojeći toolbar; metadata datum/kontrast odstupaju; browser/vizual neprovjereni | Očuvan postojeći realtime i kontrast | `app/utakmice/[id]/MatchCenterClient.tsx` |
 | Match centar sekcije | Nedostaje Reveal animacija; Next zadržava live komentare i neke EN oznake, browser/axe/vizual nisu provjereni | Očuvana postojeća funkcionalnost; vizualna verifikacija potrebna | `app/utakmice/[id]/MatchCenterSections.tsx` |
+| Match centar snimci/odobrenje | Sigurni sandbox/no-cookie video ostaje; Reveal animacija i browser/axe/odobrenje nisu verificirani | Sigurnosni ugovor i nedostaje browser integracija | `app/utakmice/[id]/MatchCenterSections.tsx`, `MatchCenterClient.tsx` |

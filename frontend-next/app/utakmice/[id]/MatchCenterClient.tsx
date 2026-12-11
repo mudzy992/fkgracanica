@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Radio, Mic2, CheckCircle2 } from 'lucide-react';
+import { Radio, Mic2 } from 'lucide-react';
 import { computeLiveClock, formatLiveClock } from '../../../lib/live-clock';
 import { type LiveMatchData } from '../../../lib/live-match';
 import { buttonVariants } from '../../../components/ui/button-variants';
+import { Button } from '../../../components/ui/button';
 import type { MatchStatisticsOverview, RelatedMatchNewsItem } from '../../../lib/match-center';
 import { mediaUrl } from '../../../lib/media';
 import { usePublicLanguage } from '../../../components/public/PublicLanguageProvider';
@@ -161,40 +162,24 @@ export function MatchCenterClient({
     <div className="pb-16 sm:pb-20">
       <div className="mx-auto w-full px-4 sm:px-6 max-w-4xl py-8 sm:py-10 md:py-12">
         {canApprove && match.reportStatus === 'PENDING_APPROVAL' && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
-            <div className="flex items-center gap-2 text-amber-200">
-              <CheckCircle2 size={16} />
-              <span>
-                {language === 'en'
-                  ? 'Live match report is awaiting moderator approval.'
-                  : 'Live izvještaj čeka moderatorsko odobrenje.'}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => void handleApproveReport()}
-              disabled={approving}
-              className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary/90 disabled:opacity-60"
-            >
-              {approving
-                ? (language === 'en' ? 'Approving…' : 'Odobravam…')
-                : (language === 'en' ? 'Approve report' : 'Odobri izvještaj')}
-            </button>
-            {approvalError && <p className="w-full text-xs text-red-400">{approvalError}</p>}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
+            <div className="flex items-center gap-2"><span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">Čeka odobrenje</span><span className="text-sm">Live izvještaj čeka moderatorsko odobrenje.</span></div>
+            <Button size="sm" onClick={() => void handleApproveReport()} disabled={approving}>Odobri izvještaj</Button>
+            {approvalError && <p role="alert" className="w-full text-xs text-red-700">{approvalError}</p>}
           </div>
         )}
 
         {canCommentate &&
           match.status === 'FINISHED' &&
           (!match.reportStatus || match.reportStatus === 'DRAFT' || match.reportStatus === 'PENDING_APPROVAL') && (
-            <div className="mb-4 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm">
+            <div className="mb-4 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
               <span className="text-text-muted">
-                {language === 'en' ? 'Match report: ' : 'Izvještaj utakmice: '}
+                {language === 'en' ? 'Match report — ' : 'Izvještaj utakmice — '}
               </span>
-              <Link href="/admin/live" className="font-semibold text-primary-light hover:underline">
+              <Link href={`/admin/matches/${encodeURIComponent(match.id)}/report`} className="font-medium text-primary hover:underline">
                 {match.reportStatus === 'PENDING_APPROVAL'
-                  ? (language === 'en' ? 'Edit report in live desk' : 'Uredi izvještaj u live pultu')
-                  : (language === 'en' ? 'Open live desk report' : 'Kreiraj izvještaj u live pultu')}
+                  ? (language === 'en' ? 'Edit report' : 'Uredi izvještaj')
+                  : (language === 'en' ? 'Create / edit report' : 'Kreiraj / uredi izvještaj')}
               </Link>
             </div>
           )}
@@ -245,7 +230,7 @@ export function MatchCenterClient({
         </section>
 
         <MatchHighlightsSection
-          streamUrl={match.youtubeUrl ?? match.liveStreamUrl}
+          streamUrl={match.youtubeUrl}
           highlights={match.highlights}
           language={language}
         />
@@ -256,7 +241,7 @@ export function MatchCenterClient({
           comments={match.liveComments ?? []}
           language={language}
         />
-        <MatchRelatedNewsSection items={relatedNews} language={language} />
+        <MatchRelatedNewsSection items={relatedNews} />
       </div>
     </div>
   );

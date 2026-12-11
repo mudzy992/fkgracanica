@@ -29,65 +29,17 @@ function SectionHeading({ children }: { children: string }) {
   );
 }
 
-export function MatchHighlightsSection({
-  streamUrl,
-  highlights,
-  language,
-}: {
-  streamUrl?: string | null;
-  highlights?: LiveMatchHighlight[] | null;
-  language: PublicLanguage;
-}) {
-  const safeStream = highlightEmbedUrl(streamUrl);
-  const safeClips = (highlights ?? [])
-    .map((clip) => ({ ...clip, embedUrl: highlightEmbedUrl(clip.youtubeUrl, clip.startSeconds) }))
-    .filter((clip): clip is LiveMatchHighlight & { embedUrl: string } => Boolean(clip.embedUrl));
+function MatchVideo({ url, title, startSeconds, language }: { url: string; title: string; startSeconds?: number | null; language: PublicLanguage }) {
+  const safeUrl = highlightEmbedUrl(url, startSeconds);
+  if (!safeUrl) return <p role="status" className="p-4 text-sm text-text-muted">{language === 'en' ? 'Video unavailable. Please check the YouTube link.' : 'Video nije dostupan. Provjerite YouTube link.'}</p>;
+  return <div className="aspect-video w-full overflow-hidden rounded-xl"><iframe title={title} src={safeUrl} className="h-full w-full border-0" sandbox="allow-scripts allow-same-origin allow-presentation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>;
+}
 
-  if (!safeStream && safeClips.length === 0) return null;
-
-  return (
-    <section className="mt-10 space-y-8">
-      {safeStream && (
-        <div>
-          <SectionHeading>{language === 'en' ? 'Match stream' : 'Prijenos utakmice'}</SectionHeading>
-          <div className="mt-3 aspect-video overflow-hidden rounded-2xl border border-border bg-black">
-            <iframe
-              title={language === 'en' ? 'Match stream' : 'Prijenos utakmice'}
-              src={safeStream}
-              className="h-full w-full"
-              sandbox="allow-scripts allow-same-origin allow-presentation"
-              allow="encrypted-media; picture-in-picture"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          </div>
-        </div>
-      )}
-      {safeClips.length > 0 && (
-        <div>
-          <SectionHeading>{language === 'en' ? 'Highlights' : 'Sažeci i ključni trenuci'}</SectionHeading>
-          <ul className="mt-3 grid gap-6">
-            {safeClips.map((clip) => (
-              <li key={clip.id}>
-                <p className="mb-2 text-sm font-semibold text-text">{clip.title}</p>
-                <div className="aspect-video overflow-hidden rounded-2xl border border-border bg-black">
-                  <iframe
-                    title={clip.title}
-                    src={clip.embedUrl}
-                    className="h-full w-full"
-                    sandbox="allow-scripts allow-same-origin allow-presentation"
-                    allow="encrypted-media; picture-in-picture"
-                    allowFullScreen
-                    referrerPolicy="strict-origin-when-cross-origin"
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
-  );
+export function MatchHighlightsSection({ streamUrl, highlights, language }: { streamUrl?: string | null; highlights?: LiveMatchHighlight[] | null; language: PublicLanguage }) {
+  const clips = highlights ?? [];
+  if (!streamUrl && !clips.length) return null;
+  const fullStream = language === 'en' ? 'Full match' : 'Snimak';
+  return <section className="mt-10 space-y-8 sm:mt-12">{streamUrl && <div><NewsSectionTitle>{fullStream}</NewsSectionTitle><div className="mt-2 overflow-hidden rounded-2xl border border-white/10"><MatchVideo url={streamUrl} title={fullStream} language={language} /></div></div>}{clips.length > 0 && <div><NewsSectionTitle>{language === 'en' ? 'Video highlights' : 'Video sažeci'}</NewsSectionTitle><ul className="mt-4 grid gap-6">{clips.map((clip) => <li key={clip.id}><p className="mb-2 text-sm font-medium">{clip.title}</p><div className="overflow-hidden rounded-2xl border border-white/10"><MatchVideo url={clip.youtubeUrl} title={clip.title} startSeconds={clip.startSeconds} language={language} /></div></li>)}</ul></div>}</section>;
 }
 
 function LineupGroup({ title, rows }: { title: string; rows: LiveMatchLineup[] }) {
@@ -326,21 +278,19 @@ export function MatchEventsAndCommentarySection({
 
 export function MatchRelatedNewsSection({
   items,
-  language,
 }: {
   items: RelatedMatchNewsItem[];
-  language: PublicLanguage;
 }) {
   if (!items.length) return null;
   return (
-    <section className="mt-10">
-      <SectionHeading>{language === 'en' ? 'Related news' : 'Povezane vijesti'}</SectionHeading>
-      <div className="mt-3 space-y-2">
+    <section className="mt-10 sm:mt-12">
+      <NewsSectionTitle>Povezane vijesti</NewsSectionTitle>
+      <div className="mt-2 space-y-2">
         {items.map((item) => (
           <Link
             key={item.id}
             href={`/vijesti/${encodeURIComponent(item.slug)}`}
-            className="block rounded-xl border border-border bg-surface px-4 py-3 text-sm font-medium text-text transition hover:border-primary/40 hover:text-primary-light"
+            className="border-gradient-club glass-premium card-lift block rounded-xl px-4 py-3 text-sm font-medium text-text transition hover:text-primary"
           >
             {item.title}
           </Link>

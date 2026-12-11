@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Match centar — snimci, povezane vijesti i odobrenje izvještaja.**
+**SLJEDEĆI SEGMENT: Live centar — ugovor, predutakmica i audio.**
 
 # Javni sajt — red rada
 
@@ -10,7 +10,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 2 | Početna i CMS widgeti | PageRenderer; hero i match dock; news-feed i kartice (bez animacija); deprecated next-match/last-result; club-about-cta; featured-players; league-table; gallery; sponsors; ClubActions (membership/tickets/newsletter); trophies; rich-text/custom-html; cta-band; news-feed kategorija i hero datum | U toku | home-news-category-date | 54,03 / 52,79 / 47,15 | Hero i news animacije nisu portirane; manjak sadržaja i landmarkova; axe/overflow/console za nove segmente i vizualni rezultati još nisu provjereni; SSR smoke fixture dopunjen za hero |
 | 3 | Vijesti | Hero, filter, kartice i stanja | Implementirano (neverifikovano) | news-list-filter | 6,42 / 8,27 / 6,63 | Stari baseline; browser, animacija, filter izgled i vizual nisu provjereni |
 | 4 | Vijest | Ugovor, hero, članak, galerija, povezani sadržaj i komentari | Implementirano (neverifikovano) | news-detail-comments | 6,59 / 11,00 / 9,62 | Stari baseline; lightbox, browser, axe i vizual nisu verificirani |
-| 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi i statistika | U toku | match-sections | — | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
+| 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi, statistika, snimci, vijesti i odobrenje | Implementirano (neverifikovano) | match-related | — | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
 | 6 | Live centar | — | Nije početo | — | — | — |
 | 7 | Liga | — | Nije početo | — | — | — |
 | 8 | Tim | — | Nije početo | — | — | — |
