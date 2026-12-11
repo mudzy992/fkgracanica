@@ -183,7 +183,6 @@ test('F3-4: mobile responsive tables & light-mode-safe detail headers prevent ov
 test('F3-4: key public routes adopt next/image for LCP priority and CLS stability', () => {
   for (const file of [
     'components/public/PublicShell.tsx',
-    'components/public/CmsPageSections.tsx',
     'app/vijesti/[slug]/page.tsx',
     'app/galerija/[slug]/page.tsx',
     'app/igrac/[id]/page.tsx',
@@ -198,4 +197,8 @@ test('F3-4: key public routes adopt next/image for LCP priority and CLS stabilit
     assert.match(src, /from 'next\/image'/, `${file} should import next/image`);
     assert.match(src, /<Image\b/, `${file} should render next/image <Image />`);
   }
+  // CMS widgets preserve the Vite image sizing and use native lazy images rather than next/image transformations.
+  const cms = read('components/public/CmsPageSections.tsx');
+  assert.match(cms, /<img loading="lazy" decoding="async"/);
+  assert.match(cms, /object-contain/);
 });

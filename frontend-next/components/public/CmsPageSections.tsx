@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Ticket, Users } from 'lucide-react';
 import { mediaUrl } from '@/lib/media';
@@ -11,7 +10,6 @@ import {
   type NewsItem,
 } from '@/components/news/NewsCards';
 import { GalleryPhotoGrid } from '@/components/public/GalleryPhotoGrid';
-import { PublicText } from '@/components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
 import type { PublicLanguage } from '@/lib/public-language';
 import {
@@ -136,44 +134,14 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
   }
 
   if (widgetType === 'trophies') {
-    const data = (await fetchList<Trophy>('trophies')).slice(0, configLimit(config, 6, 12));
-    return (
-      <SectionShell id="trofeji" title={title || 'Trofeji i uspjesi'}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.map((item) => (
-            <article key={item.id} className="rounded-2xl border border-border bg-surface p-5">
-              {item.imagePath && mediaUrl(item.imagePath, 'thumb') ? (
-                <Image
-                  src={mediaUrl(item.imagePath, 'thumb')!}
-                  alt=""
-                  width={80}
-                  height={80}
-                  className="mb-4 h-20 w-20 object-contain"
-                />
-              ) : null}
-              <p className="text-sm font-semibold text-primary-light">{item.year}</p>
-              <h3 className="mt-1 font-semibold text-text">{item.name}</h3>
-              {item.competition ? (
-                <p className="mt-1 text-sm text-text-muted">{item.competition}</p>
-              ) : null}
-            </article>
-          ))}
-        </div>
-        {!data.length ? (
-          <p className="text-center text-sm text-text-muted">
-            <PublicText bs="Nema unosa trofeja." en="There are no trophies yet." />
-          </p>
-        ) : null}
-        <div className="mt-6 text-right">
-          <SafeLink
-            href={safeCmsHref(configString(config, 'viewAllUrl'), '/trofeji')}
-            className="text-sm font-semibold text-primary-light hover:underline"
-          >
-            <PublicText bs="Svi trofeji →" en="All trophies →" />
-          </SafeLink>
-        </div>
-      </SectionShell>
-    );
+    const data = await fetchList<Trophy>('trophies');
+    const featured = data.find(t => t.featured) ?? data.find(t => t.imagePath && t.description) ?? data[0];
+    const items = data.filter(t => t.id !== featured?.id).slice(0, Math.max(0, configLimit(config, 6, 12) - 1));
+    return <section id="trofeji" className="widget-section"><div className="widget-section-bg"/><div className="relative mx-auto max-w-6xl px-4 sm:px-6"><div className="mb-10 md:mb-14"><div className="mb-4 flex items-center gap-4"><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent"/><span className="text-xs font-bold uppercase tracking-[0.3em] text-primary-light">Ponos kluba</span><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent"/></div><h2 className="font-display text-center text-3xl font-bold uppercase tracking-wider text-gradient-club sm:text-4xl md:text-5xl">{title || (language === 'en' ? 'Trophies' : 'Trofeji')}</h2><p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-text-muted md:text-lg">{language === 'en' ? 'Trophies through club history' : 'Trofeji kroz historiju kluba'}</p></div>
+      <div className="mb-8 flex justify-end"><SafeLink href={safeCmsHref(configString(config, 'viewAllUrl'), '/trofeji')} className="text-sm font-medium text-primary-light hover:underline">{language === 'en' ? 'View all' : 'Pogledaj sve'}</SafeLink></div>
+      {featured ? <div className="space-y-8"><article className="border-gradient-club glass-premium glow-blue relative overflow-hidden rounded-3xl p-6 md:p-8"><div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary-light/5"/><div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-primary-light/10 blur-3xl"/><div className="relative grid items-center gap-8 md:grid-cols-[1fr_1.2fr]"><div className="flex justify-center">{featured.imagePath ? <img loading="lazy" decoding="async" src={mediaUrl(featured.imagePath, 'medium')} alt={featured.name} className="object-contain drop-shadow-2xl max-h-48"/> : <div className="flex items-center justify-center rounded-full bg-gradient-to-br from-primary-light to-primary font-bold text-white shadow-xl h-36 w-36 text-4xl">{featured.year}</div>}</div><div className="text-center md:text-left"><p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary-light">Najveći uspjeh</p><p className="mt-2 font-display text-5xl font-bold tracking-tight text-gradient-club md:text-6xl">{featured.year}</p><h2 className="mt-3 text-2xl font-bold text-white md:text-3xl">{featured.name}</h2>{featured.competition && <p className="mt-2 text-lg font-medium text-primary-light">{featured.competition}</p>}{featured.description && <SafeCmsHtml html={featured.description} className="rich-content mt-5 text-base text-text-muted"/>}</div></div></article>
+      {items.length > 0 && <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">{items.map(trophy => <div key={trophy.id} className="glass-premium card-lift h-full overflow-hidden rounded-2xl p-5"><div className="flex gap-4">{trophy.imagePath ? <img loading="lazy" decoding="async" src={mediaUrl(trophy.imagePath, 'thumb')} alt="" className="h-16 w-16 shrink-0 object-contain"/> : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/30 font-display text-lg font-bold text-primary-light">{trophy.year}</div>}<div className="min-w-0"><p className="font-display text-xl font-bold text-primary-light">{trophy.year}</p><p className="font-semibold text-white">{trophy.name}</p>{trophy.competition && <p className="text-sm text-text-muted">{trophy.competition}</p>}</div></div></div>)}</div>}</div> : <p className="text-center text-sm text-text-muted">Nema trofeja.</p>}
+    </div></section>;
   }
 
   if (widgetType === 'featured-players') {

@@ -14,3 +14,4 @@
 | Početna gallery | Framer-motion animacije i lightbox nisu 1:1; browser ponašanje i vizual nisu mjereni | Korišten postojeći Next lightbox i SSR | `CmsPageSections.tsx`, `GalleryPhotoGrid.tsx` |
 | Početna sponsors | Animirani ulazi nisu portirani; browser i vizual nisu izmjereni | Framer-motion nije direktna Next zavisnost | `CmsPageSections.tsx` |
 | Početna ClubActions | Nedostaje framer-motion ulaz; newsletter interakcija i vizual nisu browserom provjereni | Framer-motion nije direktna Next zavisnost | `ClubNewsletterForm.tsx`, `CmsPageSections.tsx` |
+| Početna trophies | Browser i vizual nisu izmjereni; SSR ne prikazuje Vite loading skeleton tokom dohvata | Server-render podaci | `CmsPageSections.tsx` |
