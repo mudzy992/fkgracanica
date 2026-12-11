@@ -192,6 +192,8 @@ try {
   assert.match(englishArticleHtml, /Povezane utakmice/);
   assert.match(englishArticleHtml, /href="\/utakmice\/match-1"/);
   assert.match(englishArticleHtml, /Povezani igrači/);
+  assert.match(englishArticleHtml, /Komentari/);
+  assert.match(englishArticleHtml, /Prijavite se/);
   assert.match(englishArticleHtml, /href="\/igrac\/player-1"/);
   assert.match(englishArticleHtml, /<title>[^<]*English article SEO/);
   assert.match(englishArticleHtml, /name="description" content="English article SEO description"/);

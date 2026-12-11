@@ -6,13 +6,14 @@ import { notFound } from 'next/navigation';
 import { getPublicEnv } from '@/lib/env';
 import { buildArticleLd, serializeJsonLd } from '@/lib/seo-json-ld';
 import { mediaUrl } from '../../../lib/media';
-import { formatDate } from '../../../lib/utils';
+import { formatSarajevoDate } from '../../../lib/public-date';
 import { getNewsBySlug } from '../../../lib/news';
 import { SafeCmsHtml } from '../../../lib/safe-cms-html';
 import { toSafeVideoEmbedUrl } from '../../../lib/security';
 import { PublicText } from '../../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
+import { NewsCommentsSection } from '../../../components/news/NewsCommentsSection';
 import { NewsSectionTitle } from '../../../components/news/NewsSectionTitle';
 import { NewsGalleryPhotos } from '../../../components/news/NewsGalleryPhotos';
 
@@ -71,7 +72,7 @@ export default async function NewsDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [data, language] = await Promise.all([getLocalizedNews(slug), getRequestPublicLanguage()]);
+  const data = await getLocalizedNews(slug);
 
   if (!data) notFound();
 
@@ -102,7 +103,7 @@ export default async function NewsDetailPage({
           <div className="space-y-4">
             {data.category?.name && <span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary-light">{data.category.name}</span>}
             <h1 className="font-display text-3xl font-bold uppercase leading-tight tracking-tight text-text sm:text-4xl md:text-5xl">{data.title}</h1>
-            {data.publishedAt && <p className="flex items-center gap-2 text-sm text-text-muted"><Clock size={14} />{formatDate(data.publishedAt, language)}</p>}
+            {data.publishedAt && <p className="flex items-center gap-2 text-sm text-text-muted"><Clock size={14} />{formatSarajevoDate(data.publishedAt)}</p>}
           </div>
         </div>
       </header>
@@ -116,6 +117,7 @@ export default async function NewsDetailPage({
         {Boolean(data.relatedMatches?.length) && <section className="mt-12"><NewsSectionTitle>Povezane utakmice</NewsSectionTitle><div className="space-y-3">{data.relatedMatches?.map(({ match }) => match && <Link key={match.id} href={`/utakmice/${match.id}`} className="group block"><div className="glass-premium card-lift flex items-center justify-between rounded-xl px-5 py-4"><div className="min-w-0 flex-1 text-sm font-medium text-text"><span className="truncate">{match.homeClub?.name}</span><span className="mx-2 font-display text-lg font-bold text-primary-light">{match.homeScore}:{match.awayScore}</span><span className="truncate">{match.awayClub?.name}</span></div><ChevronRight size={18} className="shrink-0 text-text-muted transition group-hover:text-primary-light" /></div></Link>)}</div></section>}
         {Boolean(data.relatedPlayers?.length) && <section className="mt-12"><NewsSectionTitle>Povezani igrači</NewsSectionTitle><div className="grid gap-4 sm:grid-cols-2">{data.relatedPlayers?.map(({ player }) => player && <Link key={player.id} href={`/igrac/${player.id}`} className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-background p-3 shadow-sm transition hover:border-primary/30 hover:shadow-md">{player.photoPath ? <img loading="lazy" decoding="async" src={mediaUrl(player.photoPath, 'thumb')} alt="" className="h-14 w-14 rounded-full object-cover" /> : <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">{player.number ?? '?'}</div>}<div className="min-w-0"><p className="font-semibold text-text">{player.firstName} {player.lastName}</p><p className="text-sm text-text-muted">{player.number != null ? `#${player.number}` : ''}{player.number != null && player.position ? ' · ' : ''}{player.position ? ({ GK: 'Golman', DEF: 'Odbrana', MID: 'Vezni', FWD: 'Napadač' } as Record<string, string>)[player.position] ?? player.position : ''}</p></div></Link>)}</div></section>}
 
+        <NewsCommentsSection newsId={data.id} />
       </div>
     </article>
   );
