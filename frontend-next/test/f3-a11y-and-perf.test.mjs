@@ -114,6 +114,7 @@ test('F3-4: globals.css enforces prefers-reduced-motion and accessible :focus-vi
 
 test('F3-4: public shell & key pages provide semantic <main>, <h1>, focusable skip target, and keyboard Escape', () => {
   const shell = read('components/public/PublicShell.tsx');
+  assert.match(shell, /<main\s+id="sadrzaj"/);
   assert.match(shell, /href="#sadrzaj"/);
   assert.match(shell, /id="sadrzaj"[^>]*tabIndex=\{-1\}/);
   assert.match(shell, /event\.key === 'Escape'/);
@@ -129,7 +130,11 @@ test('F3-4: public shell & key pages provide semantic <main>, <h1>, focusable sk
     'app/utakmice/[id]/MatchCenterClient.tsx',
   ]) {
     const src = read(file);
-    assert.match(src, /<main[\s>]/, `${file} must render a <main> landmark`);
+    if (file === 'app/prijava/PrijavaClient.tsx' || file === 'app/live/[id]/LiveMatchClient.tsx') {
+      assert.match(src, /<main[\s>]/, `${file} is outside PublicShell and needs its own landmark`);
+    } else {
+      assert.doesNotMatch(src, /<main[\s>]/, `${file} must use the PublicShell landmark`);
+    }
     assert.match(src, /<h1[\s>]/, `${file} must render an <h1> heading`);
   }
 
