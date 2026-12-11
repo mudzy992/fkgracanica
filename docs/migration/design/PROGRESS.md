@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Live centar — predutakmični audio, postave i sponzori.**
+**SLJEDEĆI SEGMENT: Live centar — predutakmični audio i postave.**
 
 # Javni sajt — red rada
 
@@ -11,7 +11,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 3 | Vijesti | Hero, filter, kartice i stanja | Implementirano (neverifikovano) | news-list-filter | 6,42 / 8,27 / 6,63 | Stari baseline; browser, animacija, filter izgled i vizual nisu provjereni |
 | 4 | Vijest | Ugovor, hero, članak, galerija, povezani sadržaj i komentari | Implementirano (neverifikovano) | news-detail-comments | 6,59 / 11,00 / 9,62 | Stari baseline; lightbox, browser, axe i vizual nisu verificirani |
 | 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi, statistika, snimci, vijesti i odobrenje | Implementirano (neverifikovano) | match-related | — | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
-| 6 | Live centar | Ugovor i predutakmični hero | U toku | live-prematch-hero | — | Audio, postave/sponzori, broadcast i vizual nisu završeni |
+| 6 | Live centar | Ugovor, predutakmični hero i sponzori | U toku | live-prematch-sponsors | — | Audio, postave, broadcast i vizual nisu završeni |
 | 7 | Liga | — | Nije početo | — | — | — |
 | 8 | Tim | — | Nije početo | — | — | — |
 | 9 | Klub | — | Nije početo | — | — | — |

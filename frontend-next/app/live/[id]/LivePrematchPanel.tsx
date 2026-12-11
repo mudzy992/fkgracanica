@@ -180,18 +180,10 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
         </div>
       </div>}
 
-      <div className="relative mx-auto mt-8 w-full max-w-3xl flex-1">
-        <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-amber-200/70">{copy.partners}</h3>
-        {loading ? <div className="h-16 animate-pulse rounded-2xl bg-white/5" /> : sponsors.length ? <ul className="flex flex-wrap items-center justify-center gap-3">
-          {sponsors.map((sponsor) => {
-            const logo = mediaUrl(sponsor.logoPath, 'medium');
-            const href = safeSponsorUrl(sponsor.url);
-            return <li key={sponsor.id} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-              {href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={sponsor.name} className="flex min-h-8 items-center justify-center">{logo ? <img src={logo} alt={sponsor.name} className="max-h-10 max-w-36 object-contain" /> : sponsor.name}</a> : <span className="flex min-h-8 items-center justify-center">{logo ? <img src={logo} alt={sponsor.name} className="max-h-10 max-w-36 object-contain" /> : sponsor.name}</span>}
-            </li>;
-          })}
-        </ul> : <p className="text-center text-sm text-white/75">{copy.noSponsors}</p>}
-      </div>
+      <section className="relative mx-auto mt-8 w-full max-w-3xl flex-1">
+        <h2 className="mb-4 text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-amber-300/80">Naši partneri</h2>
+        {loading ? <div className="h-24 animate-pulse rounded-xl bg-white/5" /> : sponsors.length ? <div className="space-y-3"><SponsorMarquee sponsors={sponsors.slice(0, Math.ceil(sponsors.length / 2))} /><SponsorMarquee sponsors={sponsors.slice(Math.ceil(sponsors.length / 2))} reverse /></div> : <p className="text-center text-sm text-white/75">Nema sponzora.</p>}
+      </section>
 
       <div className="relative mx-auto mt-8 flex flex-wrap justify-center gap-3">
         {showTicketCta && <LinkButton href={`/ulaznice?matchId=${encodeURIComponent(match.id)}`} primary>{copy.buyTickets}</LinkButton>}
@@ -200,6 +192,15 @@ export function LivePrematchPanel({ match }: { match: LiveMatchData }) {
       </div>
     </div>
   );
+}
+
+function SponsorMarquee({ sponsors, reverse = false }: { sponsors: Sponsor[]; reverse?: boolean }) {
+  if (!sponsors.length) return null;
+  return <div className="sponsors-marquee-mask relative overflow-hidden py-2"><div className={`sponsors-marquee-track flex w-max gap-6 ${reverse ? 'sponsors-marquee-reverse' : ''}`}>{[...sponsors, ...sponsors].map((sponsor, index) => {
+    const href = safeSponsorUrl(sponsor.url);
+    const content = <div className="flex h-20 w-44 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-background px-6 shadow-sm transition hover:border-accent/30 hover:shadow-md">{sponsor.logoPath ? <img loading="lazy" decoding="async" src={mediaUrl(sponsor.logoPath, 'thumb')} alt={sponsor.name} className="max-h-12 max-w-full object-contain" /> : <span className="text-center text-sm font-semibold text-text-muted">{sponsor.name}</span>}</div>;
+    return href ? <a key={`${sponsor.id}-${index}`} href={href} target="_blank" rel="noopener noreferrer" title={sponsor.name} className="shrink-0" aria-hidden={index >= sponsors.length ? true : undefined} tabIndex={index >= sponsors.length ? -1 : undefined}>{content}</a> : <div key={`${sponsor.id}-${index}`} aria-hidden={index >= sponsors.length ? true : undefined}>{content}</div>;
+  })}</div></div>;
 }
 
 function LinkButton({ href, children, primary }: { href: string; children: ReactNode; primary?: boolean }) {

@@ -32,3 +32,4 @@
 | Match centar sekcije | Nedostaje Reveal animacija; Next zadržava live komentare i neke EN oznake, browser/axe/vizual nisu provjereni | Očuvana postojeća funkcionalnost; vizualna verifikacija potrebna | `app/utakmice/[id]/MatchCenterSections.tsx` |
 | Match centar snimci/odobrenje | Sigurni sandbox/no-cookie video ostaje; Reveal animacija i browser/axe/odobrenje nisu verificirani | Sigurnosni ugovor i nedostaje browser integracija | `app/utakmice/[id]/MatchCenterSections.tsx`, `MatchCenterClient.tsx` |
 | Live predutakmica | Countdown prilikom SSR koristi placeholder; postojeći audio kontrole, pitch i sponzori se razlikuju; browser/axe/vizual neprovjereni | Klijentski sat i naredni segment | `app/live/[id]/LivePrematchPanel.tsx` |
+| Live predutakmični sponzori | Animacija i reduced-motion nisu testirani u browseru; sigurni URL i kontrast umjesto Vite white/40 | Provjeriti u vizualnom runu i axe | `LivePrematchPanel.tsx`, `globals.css` |
