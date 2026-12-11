@@ -1,89 +1,38 @@
 'use client';
+import { useEffect, useId, useState } from 'react';
+import { CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
+import { useAuth } from '@/lib/auth';
 
-import { useState } from 'react';
-import { getApiUrl } from '../../lib/media';
-import { PublicText } from '../../components/public/PublicText';
-import { usePublicLanguage } from '../../components/public/PublicLanguageProvider';
-
+type Form = { name: string; email: string; subject: string; message: string };
+type Errors = Partial<Record<'name' | 'email' | 'message', string>>;
+const inputClass = 'flex h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-background px-3 py-2 text-[16px] text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 md:text-sm';
+const labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted';
+function Title({ children }: { children: React.ReactNode }) { return <div className="mb-5 flex items-center gap-3"><div className="h-px flex-1 bg-gradient-to-r from-primary-light/30 to-transparent"/><h2 className="font-display shrink-0 text-sm font-bold uppercase tracking-[0.2em] text-primary-light">{children}</h2><div className="h-px flex-1 bg-gradient-to-l from-primary-light/30 to-transparent"/></div>; }
 export default function KontaktClient() {
-  const { language } = usePublicLanguage();
+  const id = useId();
+  const { user } = useAuth();
+  const [settings, setSettings] = useState<Record<string, string>>({});
+  const [form, setForm] = useState<Form>({ name: '', email: '', subject: '', message: '' });
+  const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
-
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPending(true);
-    setError(null);
-    try {
-      const res = await fetch(`${getApiUrl()}/contact`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) throw new Error(language === 'en' ? 'Message could not be sent.' : 'Slanje nije uspjelo.');
-      setSent(true);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : (language === 'en' ? 'An error occurred.' : 'Došlo je do greške.'));
-    } finally {
-      setPending(false);
-    }
-  };
-
-  if (sent) {
-    return (
-      <div className="glass-premium rounded-2xl border border-border bg-surface p-8 text-center">
-        <p className="font-display text-h2 font-bold"><PublicText bs="Hvala!" en="Thank you!" /></p>
-        <p className="mt-2 text-text-muted"><PublicText bs="Poruka je poslana. Odgovorit ćemo uskoro." en="Your message has been sent. We will reply soon." /></p>
-      </div>
-    );
+  useEffect(() => { if (user) setForm(previous => ({ ...previous, name: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || previous.name, email: user.email || previous.email })); }, [user]);
+  useEffect(() => { const controller = new AbortController(); fetch('/api/backend/settings/public', { signal: controller.signal }).then(r => { if (!r.ok) throw new Error(`settings/public status=${r.status}`); return r.json() as Promise<Record<string, string>>; }).then(setSettings).catch(e => { if (!controller.signal.aborted) console.error('[contact] public settings unavailable', e); }); return () => controller.abort(); }, []);
+  const entries = [settings['contact.email'] && { icon: Mail, label: 'Email', value: settings['contact.email'], href: `mailto:${settings['contact.email']}` }, settings['contact.phone'] && { icon: Phone, label: 'Telefon', value: settings['contact.phone'], href: `tel:${settings['contact.phone'].replace(/\s/g, '')}` }, settings['contact.address'] && { icon: MapPin, label: 'Adresa', value: settings['contact.address'], href: undefined }].filter((x): x is { icon: typeof Mail; label: string; value: string; href: string | undefined } => !!x);
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const next: Errors = {};
+    if (form.name.length < 2) next.name = 'Unesite ime (min. 2 znaka)';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = 'Unesite ispravan email';
+    if (form.message.length < 10) next.message = 'Poruka mora imati najmanje 10 znakova';
+    setErrors(next); if (Object.keys(next).length) return;
+    setPending(true); setError(null);
+    try { const response = await fetch('/api/backend/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) }); if (!response.ok) throw new Error('Slanje nije uspjelo.'); setSent(true); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Došlo je do greške.'); }
+    finally { setPending(false); }
   }
-
-  return (
-    <div className="grid gap-10 lg:grid-cols-2">
-      <div className="rounded-2xl border border-border bg-surface p-6">
-        <h3 className="font-display font-bold">FK Gračanica</h3>
-        <p className="mt-2 text-sm text-text-muted"><PublicText bs="Stadion Luke, Gračanica" en="Luke Stadium, Gračanica" /></p>
-        <p className="text-sm text-text-muted">kontakt@fkgracanica.ba</p>
-      </div>
-      <form onSubmit={onSubmit} className="glass-premium space-y-4 rounded-2xl border border-border bg-surface p-6">
-        <input
-          placeholder={language === 'en' ? 'Name' : 'Ime'}
-          aria-label={language === 'en' ? 'Name' : 'Ime'}
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="w-full rounded-lg border border-border bg-surface-deep px-4 py-3 text-sm"
-          required
-        />
-        <input
-          type="email"
-          placeholder="Email"
-          aria-label="Email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          className="w-full rounded-lg border border-border bg-surface-deep px-4 py-3 text-sm"
-          required
-        />
-        <textarea
-          placeholder={language === 'en' ? 'Message' : 'Poruka'}
-          aria-label={language === 'en' ? 'Message' : 'Poruka'}
-          value={form.message}
-          onChange={(e) => setForm({ ...form, message: e.target.value })}
-          className="min-h-[120px] w-full rounded-lg border border-border bg-surface-deep px-4 py-3 text-sm"
-          required
-        />
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-lg bg-primary py-3 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          {pending
-            ? (language === 'en' ? 'Sending...' : 'Šaljem...')
-            : (language === 'en' ? 'Send message' : 'Pošalji poruku')}
-        </button>
-      </form>
-    </div>
-  );
+  return <div className="contact-content grid gap-10 lg:grid-cols-2 lg:gap-14"><div><Title>Informacije</Title>{entries.length === 0 ? <p className="mt-2 text-sm text-text-muted">Kontakt podaci nisu objavljeni. Pošaljite poruku putem forme.</p> : <ul className="mt-2 space-y-3">{entries.map(entry => { const inner = <><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><entry.icon size={18}/></span><span className="min-w-0"><span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-text-muted">{entry.label}</span><span className="mt-0.5 block truncate text-sm font-medium text-text">{entry.value}</span></span></>; const cls = 'border-gradient-club glass-premium flex items-center gap-4 rounded-2xl px-4 py-4 transition hover:border-primary/30'; return <li key={entry.label}>{entry.href ? <a href={entry.href} className={cls}>{inner}</a> : <div className={cls}>{inner}</div>}</li>; })}</ul>}<p className="mt-6 text-sm leading-relaxed text-text-muted">Imate pitanje, prijedlog ili želite suradnju? Popunite formu — javit ćemo se čim prije.</p></div>
+    <div><Title>Pišite nam</Title><div className="border-gradient-club glass-premium mt-2 rounded-2xl p-6 sm:p-8">{sent ? <div className="flex flex-col items-center gap-3 py-8 text-center"><CheckCircle2 className="text-success" size={40}/><p className="font-display text-lg font-semibold text-text">Poruka je uspješno poslana</p><p className="text-sm text-text-muted">Hvala — odgovorit ćemo u najkraćem roku.</p></div> : <form onSubmit={submit} noValidate className="space-y-4">{(['name', 'email', 'subject', 'message'] as const).map(field => { const labels = { name: 'Ime', email: 'Email', subject: 'Naslov', message: 'Poruka' }; const placeholders = { name: 'Vaše ime', email: 'vas@email.com', subject: 'Naslov poruke', message: 'Vaša poruka…' }; const props = { id: `${id}-${field}`, placeholder: placeholders[field], value: form[field], onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [field]: event.target.value }) }; const validation = field === 'subject' ? undefined : errors[field]; return <div key={field}><label htmlFor={props.id} className={labelClass}>{labels[field]} {field === 'subject' && <span className="font-normal normal-case tracking-normal">(opcionalno)</span>}</label>{field === 'message' ? <textarea {...props} className="flex min-h-36 w-full rounded-lg border border-[var(--border-subtle)] bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"/> : <input {...props} type={field === 'email' ? 'email' : 'text'} className={inputClass}/ >}{validation && <p className="mt-1 text-xs text-danger">{validation}</p>}</div>; })}{error && <p role="alert" className="text-sm text-danger">{error}</p>}<button type="submit" disabled={pending} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-[15px] font-bold leading-none tracking-[-0.01em] text-white transition-colors hover:bg-primary-light hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-50 sm:h-10 sm:w-auto sm:px-5 w-full">{pending ? 'Šaljem…' : 'Pošalji poruku'}</button></form>}</div></div>
+  </div>;
 }
