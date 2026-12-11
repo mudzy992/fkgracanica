@@ -32,7 +32,7 @@ import {
   type Sponsor,
   type Trophy,
 } from '@/components/public/cms/cms-section-helpers';
-import { NewsletterInlineForm } from '@/components/public/cms/NewsletterInlineForm';
+import { ClubNewsletterForm } from '@/components/public/cms/ClubNewsletterForm';
 import { HeroWidget } from '@/components/public/cms/HeroWidget';
 import { LeagueTableClient } from '@/components/public/cms/league/LeagueTableClient';
 import type { StandingRow } from '@/components/public/cms/league/shared';
@@ -68,70 +68,14 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
     );
   }
 
-  if (
-    widgetType === 'membership-cta' ||
-    widgetType === 'tickets-cta' ||
-    widgetType === 'newsletter'
-  ) {
-    const isTickets = widgetType === 'tickets-cta';
-    const isNewsletter = widgetType === 'newsletter';
-    const defaultHref = isTickets ? '/ulaznice' : isNewsletter ? '/kontakt' : '/clanstvo';
-    const href = safeCmsHref(configString(config, 'buttonUrl'), defaultHref);
-    const Icon = isTickets ? Ticket : Users;
-    return (
-      <SectionShell>
-        <div className="grid gap-5 rounded-3xl border border-border bg-surface p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-8">
-          <div className="flex gap-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/15 text-primary-light">
-              <Icon aria-hidden className="h-6 w-6" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-display text-xl font-bold">
-                {title ||
-                  (isTickets ? (
-                    <PublicText bs="Ulaznice" en="Tickets" />
-                  ) : isNewsletter ? (
-                    'Newsletter'
-                  ) : (
-                    <PublicText bs="Budi dio kluba" en="Join the club" />
-                  ))}
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm text-text-muted">
-                {configString(config, isNewsletter ? 'description' : 'text') ||
-                  (isTickets ? (
-                    <PublicText
-                      bs="Osiguraj svoje mjesto na tribinama."
-                      en="Secure your place in the stands."
-                    />
-                  ) : isNewsletter ? (
-                    <PublicText bs="Prijavi se za novosti iz kluba." en="Sign up for club news." />
-                  ) : (
-                    <PublicText
-                      bs="Budi dio priče FK Gračanica."
-                      en="Become part of the FK Gračanica story."
-                    />
-                  ))}
-              </p>
-              {isNewsletter ? <NewsletterInlineForm /> : null}
-            </div>
-          </div>
-          <SafeLink
-            href={href}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-light"
-          >
-            {configString(config, 'buttonLabel') ||
-              (isTickets ? (
-                <PublicText bs="Ulaznice" en="Tickets" />
-              ) : isNewsletter ? (
-                <PublicText bs="Kontaktiraj klub" en="Contact the club" />
-              ) : (
-                <PublicText bs="Postani član" en="Become a member" />
-              ))}
-            <ArrowRight aria-hidden className="ml-2 h-4 w-4" />
-          </SafeLink>
-        </div>
-      </SectionShell>
-    );
+  if (widgetType === 'membership-cta' || widgetType === 'tickets-cta' || widgetType === 'newsletter') {
+    const membership = language === 'en' ? 'Become a member' : 'Postani član';
+    const membershipText = configString(config, 'text', language === 'en' ? 'Join the FK Gračanica family and enjoy exclusive benefits.' : 'Pridruži se obitelji FK Gračanica i uživaj u ekskluzivnim pogodnostima.');
+    const tickets = language === 'en' ? 'Tickets' : 'Ulaznice';
+    const cards = [{ icon: Users, heading: membership, text: membershipText, href: safeCmsHref(configString(config, 'buttonUrl'), '/clanstvo'), label: configString(config, 'buttonLabel', membership) }, { icon: Ticket, heading: tickets, text: language === 'en' ? 'Secure your seat at the stadium.' : 'Osiguraj svoje mjesto na stadionu.', href: '/ulaznice', label: tickets }];
+    return <section id="clanstvo" className="widget-section"><div className="widget-section-bg"/><div className="relative mx-auto max-w-6xl px-4 sm:px-6"><div className="mb-10 md:mb-14"><div className="mb-4 flex items-center gap-4"><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent"/><span className="text-xs font-bold uppercase tracking-[0.3em] text-primary-light">FK Gračanica</span><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent"/></div><h2 className="font-display text-center text-3xl font-bold uppercase tracking-wider text-gradient-club sm:text-4xl md:text-5xl">{title || 'Budi dio kluba'}</h2><p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-text-muted md:text-lg">Članstvo, ulaznice i novosti</p></div>
+      <div className="grid gap-4 lg:grid-cols-3">{cards.map(({ icon: Icon, heading, text, href, label }, index) => <div key={index} className="border-gradient-club glass-premium-blue card-lift flex flex-col justify-between rounded-2xl p-6"><div><div className="mb-3 text-primary-light"><Icon className="h-5 w-5"/></div><h3 className="font-display text-lg font-bold uppercase text-white">{heading}</h3><p className="mt-2 text-sm text-text-muted">{text}</p></div><SafeLink href={href} className="btn-hero-outline group mt-6 inline-flex w-fit text-sm">{label}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5"/></SafeLink></div>)}<div className="border-gradient-club glass-premium flex flex-col justify-between rounded-2xl p-6"><div><h3 className="font-display text-lg font-bold uppercase text-white">Newsletter</h3><p className="mt-2 text-sm text-text-muted">{configString(config, 'description', language === 'en' ? 'Get the latest news in your inbox.' : 'Primaj najnovije vijesti direktno u inbox.')}</p></div><ClubNewsletterForm language={language}/></div></div>
+    </div></section>;
   }
 
   if (widgetType === 'club-about-cta') return <ClubAboutCtaWidget />;

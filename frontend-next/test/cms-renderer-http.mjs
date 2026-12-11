@@ -116,6 +116,12 @@ try {
   assert.match(html, /<title>CMS naslov za SEO<\/title>/);
   assert.match(html, /name="description" content="CMS SEO opis"/);
   assert.doesNotMatch(html, /cmsInjected|javascript:alert/);
+  const renderedHtml = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const newsletterInputs = [...renderedHtml.matchAll(/<input[^>]*id="([^"]+)"[^>]*type="email"/g)];
+  assert.ok(newsletterInputs.length >= 2, 'each action widget renders the newsletter form');
+  assert.equal(new Set(newsletterInputs.map(match => match[1])).size, 2, 'newsletter labels have unique targets');
+  assert.match(renderedHtml, /Članstvo, ulaznice i novosti/);
+  assert.match(renderedHtml, /Osiguraj svoje mjesto na stadionu/);
   assert.match(html, /Kupite ulaznice/);
   assert.match(html, /Vidimo se na stadionu\./);
   assert.match(html, />Ulaznice</);
