@@ -8,7 +8,7 @@
 | Seed | Izolirani seed sadrži LIVE i SCHEDULED meč i dvije CMS legalne stranice; puna popunjenost ostalih domena nije provjerena | Lokalni Docker nije dostupan; dopuna zahtijeva provjeru šeme i izoliranog stacka | `scripts/e2e/seed-e2e.mjs` |
 | Početna/CMS | Vite `AnimatedSection` koristi framer-motion za pojavljivanje na skrol; Next za sada ima iste statične omotače bez animacije | `framer-motion` nije deklarisana direktna zavisnost frontend-next; ne mijenja se lockfile | `CmsPageSections.tsx` |
 | Početna hero | Framer-motion ulazi i paralaks hero pozadine nisu portirani | Animacijska zavisnost nije deklarisana direktno u Nextu | `components/public/cms/HeroWidget.tsx` |
-| Početna news-feed | Kartice nisu još potpuno portirane iz `news-feed-cards.tsx`; framer-motion ulazi nedostaju | Postojeće Next kartice imaju različite klase/sadržaj | `components/news/NewsCards.tsx` |
+| Početna news-feed | Framer-motion ulazi nedostaju; browser i vizual nisu izmjereni | Nema direktne animacijske zavisnosti | `components/news/NewsCards.tsx` |
 | Početna featured-players | Framer-motion ulazi kartica nisu portirani; skeleton se ne prikazuje tokom SSR dohvaćanja | Zavisnost nije deklarisana direktno u Nextu; SSR | `CmsPageSections.tsx` |
 | Početna league-table | Animirani ulaz naslova nije portiran; dostupnost, klik i vizual nisu browserom izmjereni | Framer-motion nije direktna Next zavisnost; SSR podaci | `cms/league/LeagueTableClient.tsx` |
 | Početna gallery | Framer-motion animacije i lightbox nisu 1:1; browser ponašanje i vizual nisu mjereni | Korišten postojeći Next lightbox i SSR | `CmsPageSections.tsx`, `GalleryPhotoGrid.tsx` |

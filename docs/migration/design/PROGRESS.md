@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Početna — news-feed kartice prema Vite, zatim preostali widgeti.**
+**SLJEDEĆI SEGMENT: Početna — preostala paritetna ponašanja hero i news-feed; nakon toga Vijesti lista.**
 
 # Javni sajt — red rada
 
@@ -7,7 +7,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
 | 1 | Shell ostaci | — | Nije početo | — | 1,48 / 1,59 / 0,49 | Meni 768: 40,45%; nije prihvaćeno |
-| 2 | Početna i CMS widgeti | PageRenderer; hero i match dock; news-feed (port započet); deprecated next-match/last-result; club-about-cta; featured-players; league-table; gallery; sponsors; ClubActions (membership/tickets/newsletter); trophies; rich-text/custom-html; cta-band | U toku | home-cta-band | 54,03 / 52,79 / 47,15 | Hero animacije i news kartice nisu potpuno portirane; manjak sadržaja i landmarkova; axe/overflow/console za nove segmente i vizualni rezultati još nisu provjereni; SSR smoke fixture dopunjen za hero |
+| 2 | Početna i CMS widgeti | PageRenderer; hero i match dock; news-feed i kartice (bez animacija); deprecated next-match/last-result; club-about-cta; featured-players; league-table; gallery; sponsors; ClubActions (membership/tickets/newsletter); trophies; rich-text/custom-html; cta-band | U toku | home-news-cards | 54,03 / 52,79 / 47,15 | Hero i news animacije nisu portirane; manjak sadržaja i landmarkova; axe/overflow/console za nove segmente i vizualni rezultati još nisu provjereni; SSR smoke fixture dopunjen za hero |
 | 3 | Vijesti | — | Nije početo | — | 6,42 / 8,27 / 6,63 | 1 landmark bez para |
 | 4 | Vijest | — | Nije početo | — | 6,59 / 11,00 / 9,62 | 2 landmarka bez para |
 | 5 | Match centar | — | Nije početo | — | — | — |

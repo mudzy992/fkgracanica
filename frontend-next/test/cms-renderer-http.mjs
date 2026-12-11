@@ -91,6 +91,9 @@ try {
   assert.match(html, /<html lang="bs"/);
   assert.match(html, /Dobro došli u Gračanicu/);
   assert.match(html, /Naslov stvarne vijesti/);
+  assert.match(html, /card-lift relative min-h-\[400px\]/);
+  assert.match(html, /href="\/vijesti\/testna-vijest"/);
+  assert.match(html, /Pročitaj više/);
   assert.match(html, /Naši albumi/);
   assert.match(html, /Album treninga/);
   assert.match(html, /medium\/trening.webp/);
