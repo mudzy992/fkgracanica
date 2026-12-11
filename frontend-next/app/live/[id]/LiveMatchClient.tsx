@@ -46,7 +46,7 @@ export function LiveMatchClient({ initialMatch }: { initialMatch: LiveMatchData 
   const realtimeConnected = useLiveMatchRealtime(initialMatch.id, setMatch, language);
   const isLive = match.status === 'LIVE' || match.status === 'HALFTIME';
   const streamUrl = liveStreamEmbedUrl(match.liveStreamUrl ?? match.youtubeUrl);
-  const showStream = match.status === 'LIVE' && !!streamUrl;
+  const showStream = isLive && Boolean(match.liveStreamUrl);
   useEffect(() => {
     if (match.status !== 'LIVE') return;
     setNow(Date.now());

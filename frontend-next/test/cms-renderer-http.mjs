@@ -64,6 +64,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }, { id: 'album-2', slug: 'trening', title: 'Album treninga', photos: [{ id: 'cover', path: 'originals/trening.jpg' }] }, { id: 'album-3', slug: 'treci', title: 'Treći album', photos: [] }]));
   if (pathname === '/api/v1/gallery/slug/hero-album') return response.end(JSON.stringify({ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [{ id: 'photo-1', path: 'originals/kapiten.webp', caption: 'Kapiten' }] }));
   if (pathname === '/api/v1/statistics/matches/live-test/overview') return response.end(JSON.stringify({ team: { home: { goals: 1, shots: 2 }, away: { goals: 0, shots: 1 } }, players: { home: [], away: [] } }));
+  if (pathname === '/api/v1/matches/broadcast-test' || pathname === '/api/v1/matches/halftime-test') return response.end(JSON.stringify({ id: pathname.endsWith('broadcast-test') ? 'broadcast-test' : 'halftime-test', status: pathname.endsWith('broadcast-test') ? 'LIVE' : 'HALFTIME', liveStreamUrl: 'javascript:alert(1)', scheduledAt: '2026-01-01T12:00:00Z', homeScore: 2, awayScore: 1, homeClub: { name: 'Domaći klub' }, awayClub: { name: 'Gostujući klub' }, events: [] }));
   if (pathname === '/api/v1/matches/scheduled-test') return response.end(JSON.stringify({ id: 'scheduled-test', status: 'SCHEDULED', scheduledAt: '2099-01-01T12:00:00Z', homeClub: { name: 'Domaći klub' }, awayClub: { name: 'Gostujući klub' } }));
   if (pathname === '/api/v1/matches/live-test') return response.end(JSON.stringify({ id: 'live-test', status: 'FINISHED', youtubeUrl: 'javascript:alert(1)', highlights: [{ id: 'clip-1', title: 'Sažetak utakmice', youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', startSeconds: 75 }], homeScore: 1, awayScore: 0, scheduledAt: '2026-01-01T12:00:00Z', homeClubId: 'home', awayClubId: 'away', lineup: [{ id: 'lineup-1', clubId: 'home', isStarter: true, player: { id: 'player-1', firstName: 'Test', lastName: 'Igrač' } }], homeClub: { id: 'home', name: 'Domaći klub', name_en: 'Home Town FC' }, awayClub: { id: 'away', name: 'Gostujući klub', name_en: 'Away FC' }, events: [{ id: 'event-1', type: 'GOAL', minute: 42, description: 'Opis pogotka', description_en: 'English goal description' }] }));
   response.statusCode = 404;
@@ -233,6 +234,19 @@ try {
   assert.match(scheduledHtml, /Gostujući klub/);
   assert.match(scheduledHtml, /href="\/utakmice\/scheduled-test"/);
   assert.doesNotMatch(scheduledHtml, /Rezultat/);
+
+  const broadcastResponse = await fetch(`${base}/live/broadcast-test`);
+  const broadcastHtml = await broadcastResponse.text();
+  assert.equal(broadcastResponse.status, 200);
+  assert.match(broadcastHtml, /Prijenos nije dostupan/);
+  assert.match(broadcastHtml, /aria-expanded="false"/);
+  assert.match(broadcastHtml, /Gostujući klub/);
+  assert.doesNotMatch(broadcastHtml, /src="javascript:/);
+  const halftimeResponse = await fetch(`${base}/live/halftime-test`);
+  const halftimeHtml = await halftimeResponse.text();
+  assert.equal(halftimeResponse.status, 200);
+  assert.match(halftimeHtml, /Poluvrijeme/);
+  assert.doesNotMatch(halftimeHtml, /aria-expanded="false"/);
 
   const englishLiveResponse = await fetch(`${base}/live/live-test`, { headers: { cookie: 'fk_lang=en' } });
   const englishLiveHtml = await englishLiveResponse.text();
