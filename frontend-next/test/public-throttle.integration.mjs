@@ -70,6 +70,14 @@ try {
   assert.match(logs, /endpoint=\/search status=429/, 'server logs endpoint and 429');
   assert.match(failedHtml, /digest|Došlo je do greške|Something went wrong/, 'Next error boundary handles failed SSR');
   console.log('uncached 429: error boundary, no empty results, endpoint/status logged');
+  for (const [route, endpoint] of [['/live/uncached-live', '/matches/:id'], ['/platforma', '/public/showcase']]) {
+    const response = await fetch(`${origin}${route}`, { headers: { 'x-forwarded-for': '203.0.113.201' } });
+    const html = await response.text();
+    assert.notEqual(response.status, 404, `${route}: 429 is not a missing resource`);
+    assert.match(html, /digest|Došlo je do greške|Something went wrong/, `${route}: error boundary`);
+    assert.ok(logs.includes(`endpoint=${endpoint} status=429`), `${route}: endpoint/status logged`);
+  }
+  console.log('live and showcase: uncached 429 reaches error boundary, not 404');
 } finally {
   child.kill('SIGTERM');
   await new Promise(done => backend.close(done));

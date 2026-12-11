@@ -1,7 +1,7 @@
 import { publicMetadata } from '@/lib/public-metadata';
 import { ShowcaseClient } from './ShowcaseClient';
 import type { ShowcasePayload } from '../../lib/showcase';
-import { getApiUrl } from '../../lib/media';
+import { dynamicPublicOptionalData } from '@/lib/public-data';
 import { PublicText } from '../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../lib/public-language-server';
 import { localizeCmsValue } from '../../lib/cms-localization';
@@ -12,13 +12,8 @@ export async function generateMetadata() {
 }
 
 async function getShowcase(): Promise<ShowcasePayload | null> {
-  try {
-    const response = await fetch(`${getApiUrl()}/public/showcase`, { cache: 'no-store' });
-    if (!response.ok) return null;
-    return await response.json() as ShowcasePayload;
-  } catch {
-    return null;
-  }
+  return dynamicPublicOptionalData('/public/showcase', '/public/showcase',
+    (v): v is ShowcasePayload => !!v && typeof v === 'object' && 'club' in v && 'modules' in v && Array.isArray(v.modules));
 }
 
 export default async function ShowcasePage() {

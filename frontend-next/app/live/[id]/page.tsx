@@ -2,20 +2,16 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LiveMatchClient } from './LiveMatchClient';
 import type { LiveMatchData } from '../../../lib/live-match';
-import { getApiUrl } from '../../../lib/media';
+import { dynamicPublicOptionalData } from '@/lib/public-data';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const dynamic = 'force-dynamic';
 
 async function getMatch(id: string): Promise<LiveMatchData | null> {
-  try {
-    const response = await fetch(`${getApiUrl()}/matches/${encodeURIComponent(id)}`, { cache: 'no-store' });
-    if (!response.ok) return null;
-    return localizeCmsValue(await response.json(), await getRequestPublicLanguage()) as LiveMatchData;
-  } catch {
-    return null;
-  }
+  const value = await dynamicPublicOptionalData(`/matches/${encodeURIComponent(id)}`, '/matches/:id',
+    (v): v is LiveMatchData => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string');
+  return value ? localizeCmsValue(value, await getRequestPublicLanguage()) as LiveMatchData : null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
