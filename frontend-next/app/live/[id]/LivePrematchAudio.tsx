@@ -9,7 +9,7 @@ export function LivePrematchAudio({ url }: { url?: string | null }) {
   const [open, setOpen] = useState(false);
   const videoId = liveYouTubeVideoId(url);
   if (!url) return null;
-  if (!videoId) return <p role="status" className="mt-4 text-center text-xs text-white/75">{language === 'en' ? 'Pre-match audio is currently unavailable.' : 'Predutakmični audio trenutno nije dostupan.'}</p>;
+  if (!videoId) return <p role="status" className="relative mx-auto w-full max-w-3xl p-3 text-center text-sm text-white">{language === 'en' ? 'Prematch audio unavailable. Please check the YouTube link.' : 'Muzika prije utakmice nije dostupna. Provjerite YouTube link.'}</p>;
   const playerUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&controls=1&playsinline=1&rel=0`;
   return (
     <div className="mx-auto mt-6 w-full max-w-md">
