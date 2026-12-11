@@ -1,6 +1,6 @@
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import KontaktClient from './KontaktClient';
-import { PublicText } from '../../components/public/PublicText';
+import { ContactCinematicHero } from '@/components/public/contact/ContactCinematicHero';
 
 export const revalidate = 60;
 
@@ -12,13 +12,8 @@ export const metadata = staticPublicMetadata(
 
 export default function KontaktPage() {
   return (
-    <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <h1 className="font-display text-display font-bold"><PublicText bs="Kontakt" en="Contact" /></h1>
-          <p className="mt-2 text-text-muted"><PublicText bs="Pošalji poruku klubu." en="Send the club a message." /></p>
-        </div>
-      </div>
+    <div className="pb-16 sm:pb-20">
+      <ContactCinematicHero />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <KontaktClient />
       </div>
