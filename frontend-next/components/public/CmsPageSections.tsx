@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, Ticket, Users } from 'lucide-react';
+import { ArrowRight, Ticket, Users } from 'lucide-react';
 import { mediaUrl } from '@/lib/media';
 import { isCmsWidgetEnabled } from '@/lib/public-site';
 import { SafeCmsHtml } from '@/lib/safe-cms-html';
@@ -27,7 +27,6 @@ import {
   SectionShell,
   type CmsSection,
   type Gallery,
-  type Match,
   type Player,
   type Season,
   type Section,
@@ -488,88 +487,8 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
     );
   }
 
-  if (widgetType === 'next-match' || widgetType === 'last-result') {
-    const matches = await fetchList<Match>('matches');
-    const now = Date.now();
-    const next = widgetType === 'next-match';
-    const background = next ? mediaUrl(configString(config, 'backgroundImage'), 'original') : undefined;
-    const candidates = matches
-      .filter((match) => (next ? match.status === 'SCHEDULED' : match.status === 'FINISHED'))
-      .sort((a, b) =>
-        next
-          ? Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)
-          : Date.parse(b.scheduledAt) - Date.parse(a.scheduledAt),
-      );
-    const match = candidates.find((candidate) =>
-      next ? Date.parse(candidate.scheduledAt) >= now : true,
-    );
-    const date = match ? new Date(match.scheduledAt) : null;
-    return (
-      <SectionShell
-        id="utakmice"
-        title={
-          title ||
-          (next ? (
-            <PublicText bs="Sljedeća utakmica" en="Next match" />
-          ) : (
-            <PublicText bs="Posljednji rezultat" en="Latest result" />
-          ))
-        }
-      >
-        {match ? (
-          <Link
-            href={`/utakmice/${match.id}`}
-            className="relative block overflow-hidden rounded-3xl border border-border bg-surface p-6 text-center transition hover:border-primary/50 sm:p-9"
-          >
-            {background ? (
-              <Image
-                src={background}
-                alt=""
-                fill
-                sizes="100vw"
-                className="pointer-events-none object-cover opacity-15"
-              />
-            ) : null}
-            <div className="relative">
-              <p className="mb-5 inline-flex items-center gap-2 text-xs uppercase tracking-wider text-text-muted">
-                <CalendarDays aria-hidden className="h-4 w-4" />
-                {date && !Number.isNaN(date.getTime()) ? (
-                  new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'bs-BA', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }).format(date)
-                ) : (
-                  <PublicText bs="Termin nije dostupan" en="Time not available" />
-                )}
-              </p>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                <span className="font-display text-lg font-bold sm:text-2xl">
-                  {match.homeClub?.name || <PublicText bs="Domaćin" en="Home" />}
-                </span>
-                <span className="text-2xl font-black text-primary-light">
-                  {next ? 'VS' : `${match.homeScore ?? 0} : ${match.awayScore ?? 0}`}
-                </span>
-                <span className="font-display text-lg font-bold sm:text-2xl">
-                  {match.awayClub?.name || <PublicText bs="Gost" en="Away" />}
-                </span>
-              </div>
-            </div>
-          </Link>
-        ) : (
-          <p className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-text-muted">
-            {next ? (
-              <PublicText
-                bs="Nema najavljene utakmice."
-                en="No upcoming match has been announced."
-              />
-            ) : (
-              <PublicText bs="Nema posljednjih rezultata." en="There are no recent results." />
-            )}
-          </p>
-        )}
-      </SectionShell>
-    );
-  }
+  // Vite retains these deprecated widgets in the registry but renders no content.
+  if (widgetType === 'next-match' || widgetType === 'last-result') return null;
 
   // Unsupported widget types are intentionally omitted rather than rendering
   // a debug/config card as if that were production content.

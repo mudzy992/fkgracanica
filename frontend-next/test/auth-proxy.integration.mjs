@@ -36,7 +36,7 @@ const timelineItems = [];
 const contactMessages = [{ id: 'contact-1', name: 'Test Navijač', email: 'fan@example.test', subject: 'Utakmica', message: 'Pitanje za klub.', isRead: false, createdAt: '2026-11-27T12:00:00.000Z' }];
 const newsletterSubscribers = [{ id: 'subscriber-1', email: 'fan@example.test', isActive: true, createdAt: '2026-11-27T12:00:00.000Z' }];
 const newsletterCampaigns = [];
-const cmsPages = [{ id: 'cms-home', slug: 'home', title: 'Početna', status: 'PUBLISHED', isSystem: true, seoTitle: 'FK', seoDesc: 'Dom', sections: [{ id: 'sec-home', pageId: 'cms-home', widgetType: 'hero', sortOrder: 0, config: { title: 'FK Gračanica' }, enabled: true }] }];
+const cmsPages = [{ id: 'cms-home', slug: 'home', title: 'Početna', status: 'PUBLISHED', isSystem: true, seoTitle: 'FK', seoDesc: 'Dom', sections: [{ id: 'sec-home', pageId: 'cms-home', widgetType: 'hero', sortOrder: 0, config: { title: 'FK Gračanica' }, enabled: true }, { id: 'sec-deprecated-next', pageId: 'cms-home', widgetType: 'next-match', sortOrder: 1, config: { title: 'Deprecated next widget marker' }, enabled: true }, { id: 'sec-deprecated-last', pageId: 'cms-home', widgetType: 'last-result', sortOrder: 2, config: { title: 'Deprecated last widget marker' }, enabled: true }] }];
 const cmsWidgets = [{ type: 'hero', label: 'Hero', category: 'layout' }, { type: 'news-grid', label: 'Vijesti', category: 'module' }];
 const cmsMenu = { id: 'menu-main', key: 'main', items: [{ id: 'menu-home', label: 'Početna', sortOrder: 0, pageId: 'cms-home', path: '/', externalUrl: null, isSystem: true, enabled: true, children: [], page: { slug: 'home' } }] };
 const appReleases = [{ id: 'release-1', version: '1.0.0', versionCode: 1, minSupportedVersionCode: 1, forceUpdate: false, status: 'PUBLISHED', publishedAt: '2026-11-20T12:00:00.000Z', apkSizeBytes: 1024 }];
@@ -697,6 +697,8 @@ try {
   assert.match(heroHtml, /min-h-\[100dvh\]/, 'Vite hero fills the viewport');
   assert.match(heroHtml, /text-gradient-club/, 'Vite hero title styling');
   assert.match(heroHtml, /FK Gračanica/, 'CMS hero title is rendered');
+  assert.doesNotMatch(heroHtml, /Deprecated (next|last) widget marker/, 'deprecated Vite match widgets render no content');
+  assert.doesNotMatch(heroHtml, /Nema najavljene utakmice|Nema posljednjih rezultata/, 'deprecated widgets render no empty state');
   const routeAliases = [
     ['/admin/analytics', '/admin/analitika'],
     ['/admin/newsletter', '/admin/komunikacije?tab=newsletter'],
