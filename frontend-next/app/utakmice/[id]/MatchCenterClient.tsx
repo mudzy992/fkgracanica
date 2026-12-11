@@ -45,24 +45,24 @@ function ClubSide({
       }`}
     >
       {crest ? (
-        <img src={crest} alt="" className="h-14 w-14 rounded-full object-contain sm:h-16 sm:w-16" />
+        <img src={crest} alt={name} loading="lazy" decoding="async" className="h-24 w-24 object-contain" />
       ) : (
         <div
           aria-hidden="true"
-          className="grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-white/5 text-lg font-bold text-white/75 sm:h-16 sm:w-16"
+          className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary"
         >
-          {name.slice(0, 1)}
+          {name.slice(0, 2).toUpperCase()}
         </div>
       )}
       {club?.slug ? (
         <Link
           href={`/klub/${encodeURIComponent(club.slug)}`}
-          className="max-w-full truncate text-base font-bold text-white hover:text-primary-light hover:underline sm:text-lg"
+          className="max-w-full truncate text-center text-base font-bold text-white hover:text-primary-light sm:text-lg"
         >
           {name}
         </Link>
       ) : (
-        <p className="max-w-full truncate text-base font-bold text-white sm:text-lg">{name}</p>
+        <p className="max-w-full truncate text-center text-base font-bold text-white sm:text-lg">{name}</p>
       )}
     </div>
   );
@@ -153,16 +153,12 @@ export function MatchCenterClient({
   }
 
   const clock = now && match.status === 'LIVE' ? computeLiveClock(match, now, language) : null;
-  const metaParts = [
-    match.edition?.competition?.name,
-    match.roundRel?.name ?? (match.roundRel?.number ? `${language === 'en' ? 'Round' : 'Kolo'} ${match.roundRel.number}` : null),
-    dateLabels[language],
-    match.venue,
-  ].filter(Boolean);
+  const viteStatus = ({ SCHEDULED: 'Zakazana', LIVE: 'Uživo', HALFTIME: 'Pauza', FINISHED: 'Završena', POSTPONED: 'Odgođena', CANCELLED: 'Otkazana' } as Record<string, string>)[match.status] ?? match.status;
+  const meta = [dateLabels[language], match.venue].filter(Boolean).join(' · ');
 
   return (
-    <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="pb-16 sm:pb-20">
+      <div className="mx-auto w-full px-4 sm:px-6 max-w-4xl py-8 sm:py-10 md:py-12">
         {canApprove && match.reportStatus === 'PENDING_APPROVAL' && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
             <div className="flex items-center gap-2 text-amber-200">
@@ -248,18 +244,24 @@ export function MatchCenterClient({
 
         <section
           aria-live="polite"
-          className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 px-5 py-8 text-center text-white shadow-xl sm:px-10 sm:py-12"
+          className="relative overflow-hidden rounded-3xl border border-white/10"
         >
+          <div className="absolute inset-0 bg-[image:var(--gradient-page-hero)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,102,255,0.2),transparent_60%)]" />
+          <div className="pointer-events-none absolute -left-16 top-0 h-48 w-48 rounded-full bg-primary/15 blur-3xl" />
+          <div className="pointer-events-none absolute -right-16 bottom-0 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
+          <div className="relative px-5 py-8 text-center sm:px-10 sm:py-12">
           <h1 className="sr-only">
             {`${match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaćin')} vs ${match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gost')}`}
           </h1>
-          {metaParts.length > 0 && <p className="text-xs text-white/75 sm:text-sm">{metaParts.join(' · ')}</p>}
-          <div className="mt-5 flex flex-col items-center gap-5 sm:mt-6 sm:flex-row sm:justify-center sm:gap-8">
+          <div className="mb-5 flex flex-wrap items-center justify-center gap-2">{isLive ? <span className="inline-flex items-center gap-1.5 rounded-full bg-danger/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white animate-pulse-soft"><span className="h-1.5 w-1.5 rounded-full bg-white" />Uživo</span> : <span className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">{viteStatus}</span>}</div>
+          {meta && <p className="text-sm text-white/75">{meta}</p>}
+          <div className="mt-5 flex flex-col items-center gap-5 sm:mt-6 sm:flex-row sm:justify-center sm:gap-6 lg:gap-10">
             <ClubSide club={match.homeClub} fallback={language === 'en' ? 'Home' : 'Domaćin'} align="end" />
             <div className="shrink-0">
-              <p className="font-display text-5xl font-bold tabular-nums sm:text-6xl">
+              <p className="font-display text-5xl font-bold tabular-nums text-white sm:text-6xl md:text-7xl">
                 {match.homeScore ?? 0}
-                <span className="mx-1.5 text-white/35">:</span>
+                <span className="mx-1 text-white/35 sm:mx-2">:</span>
                 {match.awayScore ?? 0}
               </p>
               {match.matchPeriod === 'PENALTIES' && (
@@ -278,6 +280,7 @@ export function MatchCenterClient({
                 : (language === 'en' ? 'Waiting for live updates…' : 'Povezivanje na prijenos uživo…')}
             </p>
           )}
+          </div>
         </section>
 
         <MatchHighlightsSection

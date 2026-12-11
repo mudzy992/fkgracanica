@@ -28,3 +28,4 @@
 | Vijest detalj hero | Theme tokeni umjesto Vite white/50 i white/80 radi postojećeg kontrastnog testa; vizual/browser/axe još nisu mjereni | Ne slabiti test | `app/vijesti/[slug]/page.tsx` |
 | Vijest detalj galerija | Bento portiran, dijeljeni lightbox se razlikuje od Vite (wrap, fokus i izgled); galerija na ID dohvata se klijentski; browser/axe/vizual nisu verificirani | Ponovna upotreba postojećeg sigurnog pregleda; provjeriti | `NewsGalleryPhotos.tsx`, `GalleryPhotoGrid.tsx` |
 | Vijest detalj komentari | Interakcije, greške i moderiranje nisu testirani u browseru; ISR/404/error granice nisu isti Vite skeleton | Potrebna provjera realnog backenda, axe i vizual | `components/news/NewsCommentsSection.tsx` |
+| Match centar hero | Nema Vite motion ulaza; dodatni live sat/veza i postojeći toolbar; metadata datum/kontrast odstupaju; browser/vizual neprovjereni | Očuvan postojeći realtime i kontrast | `app/utakmice/[id]/MatchCenterClient.tsx` |

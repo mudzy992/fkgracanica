@@ -63,6 +63,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/news/slug/testna-vijest') return response.end(JSON.stringify({ id: 'news-1', slug: 'testna-vijest', title: 'Naslov vijesti', title_en: 'English headline', excerpt: 'Bosanski sažetak', excerpt_en: 'English article summary', content: '<p>Tekst vijesti.</p>', content_en: '<p>English story body.</p>', gallery: { photos: [{ id: 'photo-1', path: '/uploads/photo.jpg', caption: 'Trening' }] }, relatedMatches: [{ match: { id: 'match-1', homeClub: { name: 'Gračanica' }, awayClub: { name: 'Gosti' }, homeScore: 2, awayScore: 1 } }], relatedPlayers: [{ player: { id: 'player-1', firstName: 'Test', lastName: 'Igrač', number: 7, position: 'MID' } }], seoTitle: 'SEO naslov vijesti', seoTitle_en: 'English article SEO', seoDesc: 'SEO opis vijesti', seoDesc_en: 'English article SEO description', publishedAt: '2026-01-01T12:00:00Z' }));
   if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }, { id: 'album-2', slug: 'trening', title: 'Album treninga', photos: [{ id: 'cover', path: 'originals/trening.jpg' }] }, { id: 'album-3', slug: 'treci', title: 'Treći album', photos: [] }]));
   if (pathname === '/api/v1/gallery/slug/hero-album') return response.end(JSON.stringify({ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [{ id: 'photo-1', path: 'originals/kapiten.webp', caption: 'Kapiten' }] }));
+  if (pathname === '/api/v1/statistics/matches/live-test/overview') return response.end(JSON.stringify({ team: { home: {}, away: {} }, players: { home: [], away: [] } }));
   if (pathname === '/api/v1/matches/live-test') return response.end(JSON.stringify({ id: 'live-test', status: 'FINISHED', homeScore: 1, awayScore: 0, scheduledAt: '2026-01-01T12:00:00Z', homeClub: { id: 'home', name: 'Domaći klub', name_en: 'Home Town FC' }, awayClub: { id: 'away', name: 'Gostujući klub', name_en: 'Away FC' }, events: [{ id: 'event-1', type: 'GOAL', minute: 42, description: 'Opis pogotka', description_en: 'English goal description' }] }));
   response.statusCode = 404;
   response.end(JSON.stringify({ message: 'not found' }));
@@ -199,6 +200,15 @@ try {
   assert.match(englishArticleHtml, /name="description" content="English article SEO description"/);
   assert.match(englishArticleHtml, /English headline/);
   assert.match(englishArticleHtml, /English story body/);
+
+  const matchResponse = await fetch(`${base}/utakmice/live-test`);
+  const matchHtml = await matchResponse.text();
+  assert.equal(matchResponse.status, 200);
+  assert.match(matchHtml, /bg-\[image:var\(--gradient-page-hero\)\]/);
+  assert.match(matchHtml, /Domaći klub/);
+  assert.match(matchHtml, /Gostujući klub/);
+  assert.match(matchHtml, /Završena/);
+  assert.match(matchHtml, /font-display text-5xl font-bold tabular-nums/);
 
   const englishLiveResponse = await fetch(`${base}/live/live-test`, { headers: { cookie: 'fk_lang=en' } });
   const englishLiveHtml = await englishLiveResponse.text();
