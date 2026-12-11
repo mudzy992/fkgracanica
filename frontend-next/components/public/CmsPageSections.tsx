@@ -180,57 +180,15 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
   }
 
   if (widgetType === 'sponsors') {
-    const data = (await fetchList<Sponsor>('sponsors')).slice(0, configLimit(config, 6, 24));
-    return (
-      <SectionShell id="sponzori" title={title || 'Partneri kluba'}>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {data.map((sponsor) => {
-            const logoSrc = sponsor.logoPath ? mediaUrl(sponsor.logoPath, 'medium') : undefined;
-            const cardInner = logoSrc ? (
-              <Image
-                src={logoSrc}
-                alt={sponsor.name}
-                width={160}
-                height={64}
-                className="max-h-16 w-auto max-w-full object-contain"
-              />
-            ) : (
-              <span className="text-center text-sm font-semibold">{sponsor.name}</span>
-            );
-            const hasSafeUrl = typeof sponsor.url === 'string' && isSafeCmsHref(sponsor.url);
-            return hasSafeUrl ? (
-              <SafeLink
-                key={sponsor.id}
-                href={sponsor.url!}
-                className="flex min-h-28 items-center justify-center rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/50"
-              >
-                {cardInner}
-              </SafeLink>
-            ) : (
-              <div
-                key={sponsor.id}
-                className="flex min-h-28 items-center justify-center rounded-2xl border border-border bg-surface p-5"
-              >
-                {cardInner}
-              </div>
-            );
-          })}
-        </div>
-        {!data.length ? (
-          <p className="text-center text-sm text-text-muted">
-            <PublicText bs="Nema objavljenih partnera." en="There are no published partners yet." />
-          </p>
-        ) : null}
-        <div className="mt-6 text-right">
-          <SafeLink
-            href={safeCmsHref(configString(config, 'viewAllUrl'), '/sponzori')}
-            className="text-sm font-semibold text-primary-light hover:underline"
-          >
-            <PublicText bs="Svi partneri →" en="All partners →" />
-          </SafeLink>
-        </div>
-      </SectionShell>
-    );
+    const items = (await fetchList<Sponsor>('sponsors')).slice(0, configLimit(config, 6, 24));
+    const general = items.find(item => item.tier === 'GENERAL');
+    const rest = items.filter(item => item.id !== general?.id);
+    const hero = general && <div className="border-gradient-club glass-premium relative overflow-hidden rounded-3xl p-8 text-center md:p-12"><div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary-light/5"/><div className="relative z-10"><span className="mb-6 inline-block rounded-full bg-white/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.3em] text-primary-light">Glavni sponzor</span>{general.logoPath ? <img loading="lazy" decoding="async" src={mediaUrl(general.logoPath, 'medium')} alt={general.name} className="mx-auto max-h-24 object-contain" /> : <p className="font-display text-3xl font-bold uppercase text-white">{general.name}</p>}{general.logoPath && <h3 className="font-display mt-4 text-2xl font-bold uppercase text-white">{general.name}</h3>}</div></div>;
+    return <section id="sponzori" className="widget-section"><div className="widget-section-bg"/><div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mb-10 md:mb-14"><div className="mb-4 flex items-center gap-4"><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent"/><span className="text-xs font-bold uppercase tracking-[0.3em] text-primary-light">FK Gračanica</span><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent"/></div><h2 className="font-display text-center text-3xl font-bold uppercase tracking-wider text-gradient-club sm:text-4xl md:text-5xl">{title || (language === 'en' ? 'Sponsors' : 'Sponzori')}</h2><p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-text-muted md:text-lg">{language === 'en' ? 'Partners who support us' : 'Partneri koji nas podržavaju'}</p></div>
+      <div className="mb-8 flex justify-end"><SafeLink href={safeCmsHref(configString(config, 'viewAllUrl'), '/sponzori')} className="text-sm font-medium text-primary-light hover:underline">{language === 'en' ? 'View all' : 'Pogledaj sve'}</SafeLink></div>
+      {items.length ? <div className="space-y-8">{general && <div className="mx-auto max-w-2xl">{general.url && isSafeCmsHref(general.url) ? <a href={general.url} target="_blank" rel="noreferrer" className="block card-lift">{hero}</a> : <div className="block card-lift">{hero}</div>}</div>}{rest.length > 0 && <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">{rest.map(sponsor => { const inner = <div className="flex shrink-0 items-center justify-center border border-[var(--border-subtle)] bg-background shadow-sm transition hover:border-accent/30 hover:shadow-md glass-premium card-lift h-full w-full rounded-xl p-4">{sponsor.logoPath ? <img loading="lazy" decoding="async" src={mediaUrl(sponsor.logoPath, 'thumb')} alt={sponsor.name} className="max-h-12 max-w-full object-contain"/> : <span className="text-center text-sm font-semibold text-text-muted">{sponsor.name}</span>}</div>; return <div key={sponsor.id}>{sponsor.url && isSafeCmsHref(sponsor.url) ? <a href={sponsor.url} target="_blank" rel="noreferrer" title={sponsor.name} className="shrink-0">{inner}</a> : inner}</div>; })}</div>}</div> : <p className="text-center text-sm text-text-muted">Nema sponzora.</p>}
+    </div></section>;
   }
 
   if (widgetType === 'trophies') {
