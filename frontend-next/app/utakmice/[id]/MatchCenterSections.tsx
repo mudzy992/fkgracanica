@@ -19,6 +19,7 @@ import {
   type RelatedMatchNewsItem,
 } from '../../../lib/match-center';
 import type { PublicLanguage } from '../../../lib/public-language';
+import { NewsSectionTitle } from '../../../components/news/NewsSectionTitle';
 
 function SectionHeading({ children }: { children: string }) {
   return (
@@ -93,25 +94,14 @@ function LineupGroup({ title, rows }: { title: string; rows: LiveMatchLineup[] }
   if (!rows.length) return null;
   return (
     <div>
-      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">{title}</h3>
+      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-text-muted">{title}</h3>
       <ul className="space-y-1.5 text-sm">
         {rows.map((row) => {
           const fullName = [row.player?.firstName, row.player?.lastName].filter(Boolean).join(' ');
           const playerId = row.player?.id ?? row.playerId;
           return (
-            <li key={row.id} className="flex items-center gap-2 text-text">
-              {row.player?.number != null && (
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-bold text-primary-light">
-                  {row.player.number}
-                </span>
-              )}
-              {playerId && fullName ? (
-                <Link href={`/igrac/${encodeURIComponent(playerId)}`} className="truncate hover:text-primary-light hover:underline">
-                  {fullName}
-                </Link>
-              ) : (
-                <span className="truncate">{fullName || '—'}</span>
-              )}
+            <li key={row.id}>
+              {row.player && playerId && fullName ? <Link href={`/igrac/${encodeURIComponent(playerId)}`} className="font-medium text-primary hover:underline">{fullName}</Link> : null}
             </li>
           );
         })}
@@ -124,19 +114,19 @@ export function MatchLineupSection({ match, language }: { match: LiveMatchData; 
   const split = splitMatchLineup(match);
   if (split.total === 0) return null;
 
-  const startersLabel = language === 'en' ? 'Starting XI' : 'Startna postava';
-  const subsLabel = language === 'en' ? 'Substitutes' : 'Rezerve';
+  const startersLabel = 'Startna postava';
+  const subsLabel = 'Rezerve';
 
   return (
-    <section className="mt-10">
-      <SectionHeading>{language === 'en' ? 'Lineups' : 'Postave'}</SectionHeading>
-      <div className="mt-3 grid gap-4 md:grid-cols-2">
+    <section className="mt-10 sm:mt-12">
+      <NewsSectionTitle>Postave</NewsSectionTitle>
+      <div className="mt-2 grid gap-4 md:grid-cols-2">
         {[
           { name: match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaći'), group: split.home },
           { name: match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gosti'), group: split.away },
         ].map((side) =>
           side.group.starters.length || side.group.subs.length ? (
-            <div key={side.name} className="rounded-2xl border border-border bg-surface p-5">
+            <div key={side.name} className="border-gradient-club glass-premium rounded-2xl p-5 sm:p-6">
               <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider text-text">{side.name}</p>
               <div className="space-y-4">
                 <LineupGroup title={startersLabel} rows={side.group.starters} />
@@ -153,31 +143,19 @@ export function MatchLineupSection({ match, language }: { match: LiveMatchData; 
 function StatBar({ label, home, away, suffix = '' }: { label: string; home: number; away: number; suffix?: string }) {
   const total = home + away;
   const homePct = total > 0 ? Math.round((home / total) * 100) : 50;
-  return (
-    <div className="space-y-1.5">
-      <div className="grid grid-cols-3 text-xs sm:text-sm">
-        <span className="font-mono font-semibold tabular-nums text-text">{home}{suffix}</span>
-        <span className="text-center text-text-muted">{label}</span>
-        <span className="text-right font-mono font-semibold tabular-nums text-text">{away}{suffix}</span>
-      </div>
-      <div className="flex h-2 overflow-hidden rounded-full bg-surface-deep">
-        <div className="bg-primary transition-all" style={{ width: `${homePct}%` }} />
-        <div className="bg-text-muted/35 transition-all" style={{ width: `${100 - homePct}%` }} />
-      </div>
-    </div>
-  );
+  return <div className="space-y-1.5"><div className="grid grid-cols-3 text-sm"><span className="text-right font-semibold tabular-nums">{home}{suffix}</span><span className="text-center text-text-muted">{label}</span><span className="font-semibold tabular-nums">{away}{suffix}</span></div><div className="flex h-2 overflow-hidden rounded-full bg-slate-100"><div className="bg-primary transition-all" style={{ width: `${homePct}%` }} /><div className="bg-slate-300 transition-all" style={{ width: `${100 - homePct}%` }} /></div></div>;
 }
 
 function PlayerStatsTable({ title, players, language }: { title: string; players: PlayerMatchStat[]; language: PublicLanguage }) {
   if (!players.length) return null;
   const hasDetail = players.some((p) => p.goals || p.ownGoals || p.assists || p.yellowCards || p.redCards || p.shots || p.shotsOn);
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-      <p className="border-b border-border px-4 py-3 font-display text-sm font-bold uppercase tracking-wider text-text">{title}</p>
+    <div className="border-gradient-club glass-premium overflow-hidden rounded-2xl">
+      <p className="border-b border-white/10 px-4 py-3 font-display text-sm font-bold uppercase tracking-wider text-text">{title}</p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border bg-surface-deep text-left text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+            <tr className="border-b border-white/5 bg-black/[0.03] text-left text-[10px] font-semibold uppercase tracking-wider text-text-muted">
               <th className="p-3">{language === 'en' ? 'Player' : 'Igrač'}</th>
               {hasDetail && (
                 <>
@@ -193,7 +171,7 @@ function PlayerStatsTable({ title, players, language }: { title: string; players
           </thead>
           <tbody>
             {players.map((p) => (
-              <tr key={p.playerId} className="border-b border-border/60 last:border-0">
+              <tr key={p.playerId} className="border-b border-white/5 last:border-0">
                 <td className="p-3">
                   <Link href={`/igrac/${encodeURIComponent(p.playerId)}`} className="font-medium text-text hover:text-primary-light hover:underline">
                     {p.firstName} {p.lastName}
@@ -202,12 +180,12 @@ function PlayerStatsTable({ title, players, language }: { title: string; players
                 </td>
                 {hasDetail && (
                   <>
-                    <td className="p-3 text-center font-mono tabular-nums">{p.goals || '—'}</td>
-                    <td className="p-3 text-center font-mono tabular-nums">{p.ownGoals || '—'}</td>
-                    <td className="p-3 text-center font-mono tabular-nums">{p.assists || '—'}</td>
-                    <td className="p-3 text-center font-mono tabular-nums">{p.shots || '—'}</td>
-                    <td className="p-3 text-center font-mono tabular-nums">{p.shotsOn || '—'}</td>
-                    <td className="p-3 text-center font-mono tabular-nums">
+                    <td className="p-3 text-center tabular-nums">{p.goals || '—'}</td>
+                    <td className="p-3 text-center tabular-nums">{p.ownGoals || '—'}</td>
+                    <td className="p-3 text-center tabular-nums">{p.assists || '—'}</td>
+                    <td className="p-3 text-center tabular-nums">{p.shots || '—'}</td>
+                    <td className="p-3 text-center tabular-nums">{p.shotsOn || '—'}</td>
+                    <td className="p-3 text-center tabular-nums">
                       {p.yellowCards || p.redCards ? `${p.yellowCards}/${p.redCards}` : '—'}
                     </td>
                   </>
@@ -241,14 +219,14 @@ export function MatchStatisticsSection({
   const awayName = match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gosti');
 
   return (
-    <section className="mt-10">
-      <SectionHeading>{language === 'en' ? 'Match statistics' : 'Statistika utakmice'}</SectionHeading>
+    <section className="mt-10 sm:mt-12">
+      <NewsSectionTitle>Statistika utakmice</NewsSectionTitle>
       {showTeam && (
-        <div className="mt-3 space-y-4 rounded-2xl border border-border bg-surface p-5">
-          <div className="grid grid-cols-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
-            <span>{homeName}</span>
+        <div className="border-gradient-club glass-premium mb-6 space-y-4 rounded-2xl p-4 sm:p-6">
+          <div className="mb-2 grid grid-cols-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
+            <span className="text-right">{homeName}</span>
             <span />
-            <span className="text-right">{awayName}</span>
+            <span>{awayName}</span>
           </div>
           <StatBar label={language === 'en' ? 'Goals' : 'Golovi'} home={home.goals} away={away.goals} />
           {(home.possession != null || away.possession != null) && (
@@ -278,7 +256,7 @@ export function MatchStatisticsSection({
         </div>
       )}
       {showPlayers && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <PlayerStatsTable title={homeName} players={stats.players.home} language={language} />
           <PlayerStatsTable title={awayName} players={stats.players.away} language={language} />
         </div>
@@ -298,19 +276,19 @@ export function MatchEventsAndCommentarySection({
 }) {
   if (!events.length && !comments.length) return null;
   return (
-    <div className="mt-10 grid gap-8 lg:grid-cols-2">
+    <div>
       {events.length > 0 && (
-        <section>
-          <SectionHeading>{language === 'en' ? 'Match events' : 'Događaji'}</SectionHeading>
-          <ul className="mt-3 space-y-2">
+        <section className="mt-10 sm:mt-12">
+          <NewsSectionTitle>Događaji</NewsSectionTitle>
+          <ul className="mt-2 space-y-2">
             {events.map((ev) => {
               const people = liveEventPeople(ev);
               const playerId = ev.player?.id ?? ev.playerId;
               return (
-                <li key={ev.id} className="flex items-start gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
-                  <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-primary-light">{ev.minute}&apos;</span>
+                <li key={ev.id} className="border-gradient-club glass-premium flex items-start gap-3 rounded-xl px-4 py-3 text-sm">
+                  <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-primary">{ev.minute}&apos;</span>
                   <div className="min-w-0">
-                    <p className="font-semibold text-text">{liveEventLabel(ev.type, language)}</p>
+                    <p className="font-medium text-text">{liveEventLabel(ev.type, language)}</p>
                     {people && (
                       <p className="mt-0.5 text-text-muted">
                         {playerId ? (
@@ -320,7 +298,6 @@ export function MatchEventsAndCommentarySection({
                         ) : people}
                       </p>
                     )}
-                    {ev.description && <p className="mt-1 text-xs text-text-muted">{ev.description}</p>}
                   </div>
                 </li>
               );
@@ -329,11 +306,11 @@ export function MatchEventsAndCommentarySection({
         </section>
       )}
       {comments.length > 0 && (
-        <section>
+        <section className="mt-10 sm:mt-12">
           <SectionHeading>{language === 'en' ? 'Live commentary' : 'Komentari uživo'}</SectionHeading>
           <ul className="mt-3 space-y-2">
             {[...comments].reverse().map((comment) => (
-              <li key={comment.id} className="flex items-start gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
+              <li key={comment.id} className="border-gradient-club glass-premium flex items-start gap-3 rounded-xl px-4 py-3 text-sm">
                 {comment.minute != null && (
                   <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-primary-light">{comment.minute}&apos;</span>
                 )}
