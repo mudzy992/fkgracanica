@@ -186,6 +186,8 @@ try {
   const englishArticleResponse = await fetch(`${base}/vijesti/testna-vijest`, { headers: { cookie: 'fk_lang=en' } });
   const englishArticleHtml = await englishArticleResponse.text();
   assert.equal(englishArticleResponse.status, 200);
+  assert.match(englishArticleHtml, /<header class="relative min-h-\[50vh\]/);
+  assert.match(englishArticleHtml, /rich-content text-base leading-relaxed sm:text-lg/);
   assert.match(englishArticleHtml, /<title>[^<]*English article SEO/);
   assert.match(englishArticleHtml, /name="description" content="English article SEO description"/);
   assert.match(englishArticleHtml, /English headline/);

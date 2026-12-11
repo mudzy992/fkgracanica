@@ -25,3 +25,4 @@
 | Početna završni presjek | Hero animacije/paralaks, widget animacije, svjetlosni efekti i vizualne metrike nisu potvrđeni; početna nije prihvaćena | Framer-motion nije direktna Next zavisnost; mjerenje u grupi stranica | `HeroWidget.tsx`, CMS widgeti |
 | Vijesti lista hero | SEO tekst i browser/vizual nisu još izmjereni | Metapodaci postojeći Next; mjerenje u grupi | `app/vijesti/page.tsx` |
 | Vijesti lista | Filter zadržava postojeće kontrastne theme tokene i prevedeno Sve; Vite koristi glass/white i Sve; animacije te filter/error/skeleton browser ponašanje nisu provjereni | Ne slabiti postojeći kontrastni test; vizual/axe provjeriti | `app/vijesti/VijestiClient.tsx`, `components/news/NewsCategoryFilter.tsx` |
+| Vijest detalj hero | Theme tokeni umjesto Vite white/50 i white/80 radi postojećeg kontrastnog testa; vizual/browser/axe još nisu mjereni | Ne slabiti test | `app/vijesti/[slug]/page.tsx` |

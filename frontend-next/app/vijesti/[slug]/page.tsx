@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowLeft, Clock } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getPublicEnv } from '@/lib/env';
 import { buildArticleLd, serializeJsonLd } from '@/lib/seo-json-ld';
@@ -73,6 +74,7 @@ export default async function NewsDetailPage({
   if (!data) notFound();
 
   const cover = mediaUrl(data.coverPath, 'medium');
+  const heroCover = mediaUrl(data.coverPath, 'original');
   const galleryPhotos = data.gallery?.photos ?? [];
   const safeVideoEmbedUrl = toSafeVideoEmbedUrl(data.videoUrl);
   const articleJsonLd = serializeJsonLd(
@@ -87,56 +89,25 @@ export default async function NewsDetailPage({
   );
 
   return (
-    <div className="min-h-screen bg-background pb-16 text-text">
-      <article>
+    <article className="pb-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: articleJsonLd }} />
-      <div className="relative overflow-hidden border-b border-border bg-surface-deep">
-        {cover ? (
-          <Image src={cover} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
-        <div className="relative mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
-          <Link href="/vijesti" className="mb-6 inline-flex text-xs text-text-muted hover:text-text">
-            ← <PublicText bs="Sve vijesti" en="All news" />
-          </Link>
-          {data.category?.name ? (
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-primary-light">
-              {data.category.name}
-            </p>
-          ) : null}
-          <h1 className="font-display text-h1 font-bold leading-tight text-text md:text-display">
-            {data.title}
-          </h1>
-          {data.publishedAt ? (
-            <p className="mt-4 flex items-center gap-2 text-sm text-text-muted">
-              <span aria-hidden="true">🕒</span> {formatDate(data.publishedAt, language)}
-            </p>
-          ) : null}
+      <header className="relative min-h-[50vh] overflow-hidden md:min-h-[60vh]">
+        {heroCover ? <img src={heroCover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[image:var(--gradient-page-hero)]" />}
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/40 to-transparent" />
+        <div className="relative mx-auto flex min-h-[50vh] max-w-4xl flex-col justify-end px-4 pb-10 pt-24 sm:px-6 md:min-h-[60vh] md:pb-14">
+          <Link href="/vijesti" className="glass-premium absolute left-4 top-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider text-text-muted transition hover:text-text sm:left-6"><ArrowLeft size={14} /> Vijesti</Link>
+          <div className="space-y-4">
+            {data.category?.name && <span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary-light">{data.category.name}</span>}
+            <h1 className="font-display text-3xl font-bold uppercase leading-tight tracking-tight text-text sm:text-4xl md:text-5xl">{data.title}</h1>
+            {data.publishedAt && <p className="flex items-center gap-2 text-sm text-text-muted"><Clock size={14} />{formatDate(data.publishedAt, language)}</p>}
+          </div>
         </div>
-      </div>
-
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
-        {safeVideoEmbedUrl ? (
-          <div className="mb-10 overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="aspect-video">
-              <iframe
-                src={safeVideoEmbedUrl}
-                title={data.title}
-                className="h-full w-full"
-                loading="lazy"
-                referrerPolicy="strict-origin-when-cross-origin"
-                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        ) : null}
-
-        <div className="glass-premium rounded-2xl border border-border bg-surface p-6 sm:p-8 md:p-10">
-          <div className="prose max-w-none dark:prose-invert text-base leading-relaxed text-text sm:text-lg">
-            <SafeCmsHtml html={data.content} />
-          </div>
+      </header>
+      <div className="mx-auto w-full px-4 sm:px-6 max-w-4xl py-10 sm:py-12">
+        {data.videoUrl && <div className="mb-10">{safeVideoEmbedUrl ? <div className="aspect-video w-full overflow-hidden rounded-xl"><iframe src={safeVideoEmbedUrl} title={data.title} className="h-full w-full border-0" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div> : <p role="status" className="p-4 text-sm text-text-muted"><PublicText bs="Video nije dostupan. Provjerite YouTube link." en="Video unavailable. Please check the YouTube link." /></p>}</div>}
+        <div className="glass-premium rounded-2xl p-6 sm:p-8 md:p-10">
+          <SafeCmsHtml html={data.content} className="rich-content text-base leading-relaxed sm:text-lg" />
         </div>
 
         {galleryPhotos.length > 0 ? (
@@ -183,7 +154,6 @@ export default async function NewsDetailPage({
           </Link>
         </div>
       </div>
-      </article>
-    </div>
+    </article>
   );
 }
