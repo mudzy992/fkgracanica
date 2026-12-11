@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { getPublicEnv } from '@/lib/env';
 import { getApiUrl } from '@/lib/media';
+import { getDynamicClientIpHeaders } from '@/lib/bff-client-ip';
 import { SITEMAP_STATIC_PUBLIC_PATHS, toAbsoluteSiteUrl } from '@/lib/seo-json-ld';
 
 export const dynamic = 'force-dynamic';
@@ -8,9 +9,20 @@ export const dynamic = 'force-dynamic';
 type SitemapRow = { id?: string; slug?: string; status?: string; updatedAt?: string; publishedAt?: string };
 
 async function fetchJsonList(path: string): Promise<SitemapRow[]> {
+  const endpoint = `/${path.split('?')[0]}`;
+  let res: Response;
   try {
-    const res = await fetch(`${getApiUrl()}/${path}`, { cache: 'no-store' });
-    if (!res.ok) return [];
+    res = await fetch(`${getApiUrl()}/${path}`, { cache: 'no-store', headers: await getDynamicClientIpHeaders() });
+  } catch {
+    console.error(`[public-data] endpoint=${endpoint} status=network-error`);
+    return [];
+  }
+  if (!res.ok) {
+    console.error(`[public-data] endpoint=${endpoint} status=${res.status}`);
+    if (res.status === 429) throw new Error(`Public data unavailable: ${endpoint}`);
+    return [];
+  }
+  try {
     const data: unknown = await res.json();
     if (Array.isArray(data)) return data as SitemapRow[];
     if (data && typeof data === 'object' && Array.isArray((data as { data?: unknown }).data)) {

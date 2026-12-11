@@ -78,6 +78,14 @@ try {
     assert.ok(logs.includes(`endpoint=${endpoint} status=429`), `${route}: endpoint/status logged`);
   }
   console.log('live and showcase: uncached 429 reaches error boundary, not 404');
+  for (const route of ['/robots.txt', '/sitemap.xml']) {
+    const response = await fetch(`${origin}${route}`, { headers: { 'x-forwarded-for': '203.0.113.202' } });
+    await response.text();
+    assert.ok(response.status >= 500, `${route}: do not silently return partial success on 429`);
+  }
+  assert.ok(requests.some(r => r.ip === '203.0.113.202' && r.path === '/api/v1/settings/public'));
+  assert.match(logs, /endpoint=\/settings\/public status=429/);
+  console.log('robots and sitemap: forwarded client IP and 429 is not a silent success');
 } finally {
   child.kill('SIGTERM');
   await new Promise(done => backend.close(done));

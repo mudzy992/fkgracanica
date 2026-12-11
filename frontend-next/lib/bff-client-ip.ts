@@ -39,3 +39,11 @@ export function applyClientIpHeaders(target: Headers, source: Pick<Headers, 'get
   target.set('x-forwarded-for', ip);
   target.set('x-real-ip', ip);
 }
+
+/** Only call from an already dynamic server route, never an ISR/static route. */
+export async function getDynamicClientIpHeaders(): Promise<Headers> {
+  const { headers } = await import('next/headers');
+  const target = new Headers();
+  applyClientIpHeaders(target, await headers());
+  return target;
+}
