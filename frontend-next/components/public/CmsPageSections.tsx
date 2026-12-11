@@ -164,71 +164,19 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
   if (widgetType === 'gallery') {
     const limit = configLimit(config, 4, 12);
     const galleries = await fetchList<Gallery>('gallery?status=PUBLISHED');
-    if (config.mode === 'single' && typeof config.galleryId === 'string' && config.galleryId) {
-      const selected = galleries.find((gallery) => gallery.id === config.galleryId);
-      const single = selected?.slug
-        ? await fetchLocalized<Gallery>(`gallery/slug/${encodeURIComponent(selected.slug)}`)
-        : null;
-      const photos = single?.photos?.slice(0, limit) ?? [];
-      if (single && photos.length)
-        return (
-          <SectionShell id="galerija" title={title || single.title}>
-            <GalleryPhotoGrid photos={photos} />
-            <div className="mt-6 text-right">
-              <Link
-                href={`/galerija/${single.slug}`}
-                className="text-sm font-semibold text-primary-light hover:underline"
-              >
-                <PublicText bs="Otvori cijeli album →" en="Open full album →" />
-              </Link>
-            </div>
-          </SectionShell>
-        );
-    }
-    const data = galleries.slice(0, limit);
-    return (
-      <SectionShell id="galerija" title={title || 'Galerija'}>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {data.map((item, index) => (
-            <Link
-              key={item.id}
-              href={`/galerija/${item.slug}`}
-              className={`group relative min-h-40 overflow-hidden rounded-2xl border border-border bg-surface ${index === 0 ? 'col-span-2 row-span-2 min-h-80' : ''}`}
-            >
-              {item.photos?.[0]?.path && mediaUrl(item.photos[0].path, 'medium') ? (
-                <Image
-                  src={mediaUrl(item.photos[0].path, 'medium')!}
-                  alt=""
-                  fill
-                  sizes={index === 0 ? '(max-width: 768px) 100vw, 50vw' : '(max-width: 768px) 50vw, 25vw'}
-                  className="object-cover transition group-hover:scale-105"
-                />
-              ) : null}
-              <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-              <span className="absolute bottom-0 p-4 text-sm font-semibold text-white">
-                {item.title}
-              </span>
-            </Link>
-          ))}
-        </div>
-        {!data.length ? (
-          <p className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-text-muted">
-            <PublicText
-              bs="Galerija trenutno nema objavljenih albuma."
-              en="There are no published albums in the gallery yet."
-            />
-          </p>
-        ) : null}
-        <div className="mt-6 text-right">
-          <SafeLink
-            href={safeCmsHref(configString(config, 'viewAllUrl'), '/galerija')}
-            className="text-sm font-semibold text-primary-light hover:underline"
-          >
-            <PublicText bs="Pogledaj galeriju →" en="View gallery →" />
-          </SafeLink>
-        </div>
-      </SectionShell>
-    );
+    const isSingle = config.mode === 'single' && typeof config.galleryId === 'string' && !!config.galleryId;
+    const selected = isSingle ? galleries.find(gallery => gallery.id === config.galleryId) : undefined;
+    const single = selected?.slug ? await fetchLocalized<Gallery>(`gallery/slug/${encodeURIComponent(selected.slug)}`) : null;
+    const hasPhotos = isSingle && !!single?.photos?.length;
+    const items = isSingle && single ? [single] : galleries.slice(0, limit);
+    const heading = title || (language === 'en' ? 'Gallery' : 'Galerija');
+    const viewAll = hasPhotos && single ? `/galerija/${encodeURIComponent(single.slug)}` : safeCmsHref(configString(config, 'viewAllUrl'), '/galerija');
+    const spans = ['col-span-2 row-span-2 min-h-[280px]', 'col-span-1 row-span-1 min-h-[130px]', 'col-span-1 row-span-1 min-h-[130px]', 'col-span-1 row-span-2 min-h-[280px]', 'col-span-1 row-span-1 min-h-[130px]', 'col-span-2 row-span-1 min-h-[160px]'];
+    return <section id="galerija" className="widget-section"><div className="widget-section-bg" /><div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mb-10 md:mb-14"><div className="mb-4 flex items-center gap-4"><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent"/><span className="text-xs font-bold uppercase tracking-[0.3em] text-primary-light">FK Gračanica</span><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent"/></div><h2 className="font-display text-center text-3xl font-bold uppercase tracking-wider text-gradient-club sm:text-4xl md:text-5xl">{heading}</h2>{!hasPhotos && <p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-text-muted md:text-lg">{language === 'en' ? 'Moments from the pitch' : 'Trenuci sa terena'}</p>}</div>
+      <div className="mb-6 flex justify-end"><SafeLink href={viewAll} className="inline-flex items-center justify-center gap-2 rounded-lg text-[15px] sm:text-[16px] lg:text-[16px] xl:text-[15px] font-bold leading-none tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 hover:bg-surface h-9 px-4 sm:h-10 sm:px-5 lg:h-11 lg:px-6 xl:h-10 xl:px-5 text-primary-light hover:text-white">{language === 'en' ? 'View all' : 'Pogledaj sve'}</SafeLink></div>
+      {hasPhotos && single ? <GalleryPhotoGrid photos={single.photos!.slice(0, limit)} viteWidget /> : <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">{items.map((item, index) => <div key={item.id} className={spans[index % spans.length]}><Link href={`/galerija/${encodeURIComponent(item.slug)}`} className="group relative block h-full overflow-hidden rounded-2xl">{item.photos?.[0]?.path && mediaUrl(item.photos[0].path, 'medium') ? <img loading="lazy" decoding="async" src={mediaUrl(item.photos[0].path, 'medium')} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" /> : <div className="absolute inset-0 flex items-center justify-center bg-primary/20 text-sm text-text">{item.title}</div>}<div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-80 transition group-hover:opacity-100"/><p className="absolute bottom-0 left-0 right-0 p-4 font-display text-sm font-bold uppercase text-white">{item.title}</p></Link></div>)}</div>}
+    </div></section>;
   }
 
   if (widgetType === 'sponsors') {

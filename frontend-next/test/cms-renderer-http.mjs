@@ -31,6 +31,7 @@ const page = {
     { id: 'players-1', widgetType: 'featured-players', sortOrder: 2.6, enabled: true, config: { limit: 2 } },
     { id: 'league-1', widgetType: 'league-table', sortOrder: 2.7, enabled: true, config: {} },
     { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3 } },
+    { id: 'gallery-list', widgetType: 'gallery', sortOrder: 3.5, enabled: true, config: { title: 'Naši albumi', limit: 2 } },
     { id: 'gallery-1', widgetType: 'gallery', sortOrder: 4, enabled: true, config: { title: 'Odabrani album', mode: 'single', galleryId: 'album-1', limit: 1 } },
     { id: 'sponsors-1', widgetType: 'sponsors', sortOrder: 5, enabled: true, config: { title: 'Skriveni partneri', title_en: 'Hidden partners' } },
     { id: 'tickets-cta-1', widgetType: 'tickets-cta', sortOrder: 5.5, enabled: true, config: { title: 'Kupite ulaznice', title_en: 'Get your tickets', text: 'Vidimo se na stadionu.', text_en: 'See you at the stadium.', buttonLabel: 'Ulaznice', buttonLabel_en: 'Tickets', buttonUrl: '/ulaznice' } },
@@ -57,7 +58,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/news-categories') return response.end(JSON.stringify([{ id: 'category-1', slug: 'klub', name: 'Klub', name_en: 'Club news' }]));
   if (pathname === '/api/v1/news/published') return response.end(JSON.stringify([{ id: 'news-1', slug: 'testna-vijest', title: 'Naslov stvarne vijesti', title_en: 'English listing headline', excerpt: 'Sažetak', excerpt_en: 'English listing summary', publishedAt: '2026-01-01T12:00:00Z' }]));
   if (pathname === '/api/v1/news/slug/testna-vijest') return response.end(JSON.stringify({ id: 'news-1', slug: 'testna-vijest', title: 'Naslov vijesti', title_en: 'English headline', excerpt: 'Bosanski sažetak', excerpt_en: 'English article summary', content: '<p>Tekst vijesti.</p>', content_en: '<p>English story body.</p>', seoTitle: 'SEO naslov vijesti', seoTitle_en: 'English article SEO', seoDesc: 'SEO opis vijesti', seoDesc_en: 'English article SEO description', publishedAt: '2026-01-01T12:00:00Z' }));
-  if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }]));
+  if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }, { id: 'album-2', slug: 'trening', title: 'Album treninga', photos: [{ id: 'cover', path: 'originals/trening.jpg' }] }, { id: 'album-3', slug: 'treci', title: 'Treći album', photos: [] }]));
   if (pathname === '/api/v1/gallery/slug/hero-album') return response.end(JSON.stringify({ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [{ id: 'photo-1', path: 'originals/kapiten.webp', caption: 'Kapiten' }] }));
   if (pathname === '/api/v1/matches/live-test') return response.end(JSON.stringify({ id: 'live-test', status: 'FINISHED', homeScore: 1, awayScore: 0, scheduledAt: '2026-01-01T12:00:00Z', homeClub: { id: 'home', name: 'Domaći klub', name_en: 'Home Town FC' }, awayClub: { id: 'away', name: 'Gostujući klub', name_en: 'Away FC' }, events: [{ id: 'event-1', type: 'GOAL', minute: 42, description: 'Opis pogotka', description_en: 'English goal description' }] }));
   response.statusCode = 404;
@@ -88,6 +89,10 @@ try {
   assert.match(html, /<html lang="bs"/);
   assert.match(html, /Dobro došli u Gračanicu/);
   assert.match(html, /Naslov stvarne vijesti/);
+  assert.match(html, /Naši albumi/);
+  assert.match(html, /Album treninga/);
+  assert.match(html, /medium\/trening.webp/);
+  assert.doesNotMatch(html, /Treći album/);
   assert.match(html, /Kapiten/);
   assert.match(html, /Otvori fotografiju 1: Kapiten/);
   assert.match(html, /FK Gračanica od 1945\. vodi u priču koja završava u Kući slavnih/);

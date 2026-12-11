@@ -6,7 +6,7 @@ import { mediaUrl } from '@/lib/media';
 
 type Photo = { id: string; path: string; caption?: string | null };
 
-export function GalleryPhotoGrid({ photos }: { photos: Photo[] }) {
+export function GalleryPhotoGrid({ photos, viteWidget = false }: { photos: Photo[]; viteWidget?: boolean }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const close = () => setActiveIndex(null);
   const move = (offset: number) => setActiveIndex((current) => current === null ? null : (current + offset + photos.length) % photos.length);
@@ -29,11 +29,11 @@ export function GalleryPhotoGrid({ photos }: { photos: Photo[] }) {
 
   return <>
     <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-      {photos.map((photo, index) => <figure key={photo.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-        <button type="button" onClick={() => setActiveIndex(index)} aria-label={`Otvori fotografiju ${index + 1}${photo.caption ? `: ${photo.caption}` : ''}`} className="block w-full cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-          <img src={mediaUrl(photo.path, 'medium')} alt={photo.caption ?? ''} loading="lazy" className="max-h-[32rem] w-full object-cover transition hover:opacity-90" />
+      {photos.map((photo, index) => <figure key={photo.id} className={viteWidget ? 'overflow-hidden rounded-lg' : 'overflow-hidden rounded-xl border border-border bg-surface'}>
+        <button type="button" onClick={() => setActiveIndex(index)} aria-label={`Otvori fotografiju ${index + 1}${photo.caption ? `: ${photo.caption}` : ''}`} className={viteWidget ? 'w-full cursor-zoom-in' : 'block w-full cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'}>
+          <img src={mediaUrl(photo.path, 'medium')} alt={photo.caption ?? ''} loading="lazy" decoding="async" className={viteWidget ? 'w-full object-cover transition hover:opacity-90' : 'max-h-[32rem] w-full object-cover transition hover:opacity-90'} />
         </button>
-        {photo.caption ? <figcaption className="p-3 text-sm text-text-muted">{photo.caption}</figcaption> : null}
+        {photo.caption ? <figcaption className={viteWidget ? 'p-2 text-sm text-text-muted' : 'p-3 text-sm text-text-muted'}>{photo.caption}</figcaption> : null}
       </figure>)}
     </div>
     {activeIndex !== null && photos[activeIndex] ? <div className="fixed inset-0 z-[100] grid place-items-center bg-black/95 p-4">
