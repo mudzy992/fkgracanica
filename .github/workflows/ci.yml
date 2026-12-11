@@ -117,6 +117,8 @@ jobs:
           npm run typecheck -w frontend-next
           npm run build -w frontend-next
           node frontend-next/test/public-isr-build.mjs
+      - name: Next.js public throttle and cache integration
+        run: node frontend-next/test/public-throttle.integration.mjs
       - name: Next.js role-home permission tests
         run: npm run test:role-home -w frontend-next
       - name: Next.js admin navigation route coverage
