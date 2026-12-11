@@ -6,3 +6,11 @@ export function formatSarajevoDate(value: string): string {
   const part = (type: string) => parts.find(p => p.type === type)?.value ?? '';
   return `${part('day')}.${part('month')}.${part('year')}`;
 }
+
+/** Vite date and time layout with the public site's fixed timezone. */
+export function formatSarajevoDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const time = new Intl.DateTimeFormat('bs-BA', { timeZone: 'Europe/Sarajevo', hour: '2-digit', minute: '2-digit' }).format(date);
+  return `${formatSarajevoDate(value)} ${time}`;
+}

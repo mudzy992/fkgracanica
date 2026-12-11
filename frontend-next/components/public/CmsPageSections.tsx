@@ -75,9 +75,9 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
 
   if (widgetType === 'news-feed') {
     const limit = configLimit(config, 3, 12);
-    const data = (await fetchList<NewsItem>('news/published'))
-      .filter(item => !config.categoryId || (item as NewsItem & { categoryId?: string }).categoryId === config.categoryId)
-      .slice(0, limit);
+    const categoryId = configString(config, 'categoryId');
+    const newsPath = categoryId ? `news/published?categoryId=${encodeURIComponent(categoryId)}` : 'news/published';
+    const data = (await fetchList<NewsItem>(newsPath)).slice(0, limit);
     const [featured, ...rest] = data;
     return (
       <section id="vijesti" className="widget-section">

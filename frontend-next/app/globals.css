@@ -151,7 +151,7 @@ html[data-theme='light'] {
 
 /* Vite premium-landing hero utilities. */
 @layer components {
-  :is(#liga, #sponzori, #clanstvo, #trofeji, .museum-hero, .museum-collection, .contact-hero, .contact-content, .news-card-vite) .glass-premium { background: rgba(10, 21, 37, 0.8); backdrop-filter: blur(16px); border: 1px solid rgb(var(--color-primary-rgb) / 0.15); }
+  :is(#liga, #sponzori, #clanstvo, #trofeji, .museum-hero, .museum-collection, .contact-hero, .contact-content, .news-card-vite, .hero-match-dock) .glass-premium { background: rgba(10, 21, 37, 0.8); backdrop-filter: blur(16px); border: 1px solid rgb(var(--color-primary-rgb) / 0.15); }
   :is(#sponzori, #clanstvo, #trofeji, .museum-collection, .hall-collection, .news-card-vite) .card-lift { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
   :is(#sponzori, #clanstvo, #trofeji, .museum-collection, .hall-collection, .news-card-vite) .card-lift:hover { transform: translateY(-8px); box-shadow: 0 24px 48px rgb(var(--color-brand-rgb) / 0.12), 0 0 32px rgb(var(--color-primary-rgb) / 0.08); }
   #clanstvo .glass-premium-blue { background: rgb(var(--color-brand-rgb) / 0.05); backdrop-filter: blur(16px); border: 1px solid rgb(var(--color-brand-rgb) / 0.2); }

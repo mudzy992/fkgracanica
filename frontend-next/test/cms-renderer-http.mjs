@@ -32,7 +32,7 @@ const page = {
     { id: 'league-1', widgetType: 'league-table', sortOrder: 2.7, enabled: true, config: {} },
     { id: 'custom-1', widgetType: 'custom-html', sortOrder: 2.9, enabled: true, config: { html: '<p>Prilagođeni tekst</p><script>customUnsafe()</script><a href="javascript:alert(2)">link</a><img src="/safe-custom.webp" onerror="customUnsafe()">' } },
     { id: 'cta-band-1', widgetType: 'cta-band', sortOrder: 2.95, enabled: true, config: { title: 'Pridruži se klubu', text: 'Plavo srce', buttons: [{ label: 'Pridruži se', url: '/clanstvo' }, { label: 'Piši nam', url: '/kontakt', variant: 'outline' }, { label: 'Nesiguran CTA', url: 'javascript:alert(3)' }] } },
-    { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3 } },
+    { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3, categoryId: 'category-1' } },
     { id: 'gallery-list', widgetType: 'gallery', sortOrder: 3.5, enabled: true, config: { title: 'Naši albumi', limit: 2 } },
     { id: 'gallery-1', widgetType: 'gallery', sortOrder: 4, enabled: true, config: { title: 'Odabrani album', mode: 'single', galleryId: 'album-1', limit: 1 } },
     { id: 'sponsors-1', widgetType: 'sponsors', sortOrder: 5, enabled: true, config: { title: 'Skriveni partneri', title_en: 'Hidden partners' } },
@@ -58,6 +58,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/matches') return response.end(JSON.stringify([]));
   if (pathname === '/api/v1/settings/module-flags') return response.end(JSON.stringify({ 'modules.gallery': 'true', 'modules.sponsors': 'false', 'modules.news': 'true' }));
   if (pathname === '/api/v1/news-categories') return response.end(JSON.stringify([{ id: 'category-1', slug: 'klub', name: 'Klub', name_en: 'Club news' }]));
+  if (pathname === '/api/v1/news/published' && request.url.includes('?')) assert.match(request.url, /categoryId=category-1/);
   if (pathname === '/api/v1/news/published') return response.end(JSON.stringify([{ id: 'news-1', slug: 'testna-vijest', title: 'Naslov stvarne vijesti', title_en: 'English listing headline', excerpt: 'Sažetak', excerpt_en: 'English listing summary', publishedAt: '2026-01-01T12:00:00Z' }]));
   if (pathname === '/api/v1/news/slug/testna-vijest') return response.end(JSON.stringify({ id: 'news-1', slug: 'testna-vijest', title: 'Naslov vijesti', title_en: 'English headline', excerpt: 'Bosanski sažetak', excerpt_en: 'English article summary', content: '<p>Tekst vijesti.</p>', content_en: '<p>English story body.</p>', seoTitle: 'SEO naslov vijesti', seoTitle_en: 'English article SEO', seoDesc: 'SEO opis vijesti', seoDesc_en: 'English article SEO description', publishedAt: '2026-01-01T12:00:00Z' }));
   if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }, { id: 'album-2', slug: 'trening', title: 'Album treninga', photos: [{ id: 'cover', path: 'originals/trening.jpg' }] }, { id: 'album-3', slug: 'treci', title: 'Treći album', photos: [] }]));
