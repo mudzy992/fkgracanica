@@ -15,3 +15,4 @@
 | Početna sponsors | Animirani ulazi nisu portirani; browser i vizual nisu izmjereni | Framer-motion nije direktna Next zavisnost | `CmsPageSections.tsx` |
 | Početna ClubActions | Nedostaje framer-motion ulaz; newsletter interakcija i vizual nisu browserom provjereni | Framer-motion nije direktna Next zavisnost | `ClubNewsletterForm.tsx`, `CmsPageSections.tsx` |
 | Početna trophies | Browser i vizual nisu izmjereni; SSR ne prikazuje Vite loading skeleton tokom dohvata | Server-render podaci | `CmsPageSections.tsx` |
+| Početna cta-band | Vite Reveal/framer-motion animacije nisu portirane; browser i vizual nisu izmjereni | Zavisnost nije direktno dostupna | `CmsPageSections.tsx` |

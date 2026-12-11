@@ -13,7 +13,6 @@ import { GalleryPhotoGrid } from '@/components/public/GalleryPhotoGrid';
 import { localizeCmsValue } from '@/lib/cms-localization';
 import type { PublicLanguage } from '@/lib/public-language';
 import {
-  Buttons,
   configLimit,
   configString,
   fetchList,
@@ -22,7 +21,6 @@ import {
   isSafeCmsHref,
   safeCmsHref,
   SafeLink,
-  SectionShell,
   type CmsSection,
   type Gallery,
   type Player,
@@ -57,17 +55,10 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
   }
 
   if (widgetType === 'cta-band') {
-    return (
-      <SectionShell>
-        <div className="rounded-3xl bg-gradient-to-br from-primary to-blue-950 p-7 text-white shadow-xl sm:p-10">
-          {title ? <h2 className="font-display text-2xl font-bold sm:text-3xl">{title}</h2> : null}
-          {configString(config, 'text') ? (
-            <p className="mt-3 max-w-2xl text-white/80">{configString(config, 'text')}</p>
-          ) : null}
-          <Buttons value={config.buttons} />
-        </div>
-      </SectionShell>
-    );
+    const buttons = Array.isArray(config.buttons) ? config.buttons : [];
+    const ctaTitle = configString(config, 'title');
+    const text = configString(config, 'text');
+    return <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16"><div><div className="border-gradient-club relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent p-8 shadow-premium sm:p-12"><div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl"/><div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-primary-light/10"/><div className="relative flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between"><div>{ctaTitle && <h2 className="font-display text-2xl font-bold uppercase tracking-wide text-white sm:text-3xl">{ctaTitle}</h2>}{text && <p className="mt-3 max-w-lg text-white/80">{text}</p>}</div>{buttons.length > 0 && <div className="flex flex-wrap gap-3">{buttons.map((raw, index) => { if (!raw || typeof raw !== 'object') return null; const button = raw as { url?: unknown; label?: unknown; variant?: unknown }; if (typeof button.url !== 'string' || typeof button.label !== 'string') return null; const outline = button.variant === 'outline'; return <SafeLink key={index} href={button.url} className={outline ? 'btn-hero-outline' : 'btn-hero-primary group inline-flex'}>{button.label}{!outline && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5"/>}</SafeLink>; })}</div>}</div></div></div></section>;
   }
 
   if (widgetType === 'membership-cta' || widgetType === 'tickets-cta' || widgetType === 'newsletter') {

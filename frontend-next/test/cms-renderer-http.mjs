@@ -31,6 +31,7 @@ const page = {
     { id: 'players-1', widgetType: 'featured-players', sortOrder: 2.6, enabled: true, config: { limit: 2 } },
     { id: 'league-1', widgetType: 'league-table', sortOrder: 2.7, enabled: true, config: {} },
     { id: 'custom-1', widgetType: 'custom-html', sortOrder: 2.9, enabled: true, config: { html: '<p>Prilagođeni tekst</p><script>customUnsafe()</script><a href="javascript:alert(2)">link</a><img src="/safe-custom.webp" onerror="customUnsafe()">' } },
+    { id: 'cta-band-1', widgetType: 'cta-band', sortOrder: 2.95, enabled: true, config: { title: 'Pridruži se klubu', text: 'Plavo srce', buttons: [{ label: 'Pridruži se', url: '/clanstvo' }, { label: 'Piši nam', url: '/kontakt', variant: 'outline' }, { label: 'Nesiguran CTA', url: 'javascript:alert(3)' }] } },
     { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3 } },
     { id: 'gallery-list', widgetType: 'gallery', sortOrder: 3.5, enabled: true, config: { title: 'Naši albumi', limit: 2 } },
     { id: 'gallery-1', widgetType: 'gallery', sortOrder: 4, enabled: true, config: { title: 'Odabrani album', mode: 'single', galleryId: 'album-1', limit: 1 } },
@@ -117,6 +118,10 @@ try {
   assert.match(html, /<title>CMS naslov za SEO<\/title>/);
   assert.match(html, /name="description" content="CMS SEO opis"/);
   assert.doesNotMatch(html, /cmsInjected|javascript:alert/);
+  assert.match(html, /Pridruži se klubu/);
+  assert.match(html, /href="\/clanstvo"[^>]*>|class="btn-hero-primary group inline-flex"/);
+  assert.match(html, /btn-hero-outline/);
+  assert.doesNotMatch(html, /Nesiguran CTA|javascript:alert\(3\)/);
   assert.match(html, /Prilagođeni tekst/);
   assert.match(html, /safe-custom.webp/);
   assert.doesNotMatch(html, /richUnsafe|customUnsafe|onerror|javascript:alert/);
