@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { localizeCmsValue } from '@/lib/cms-localization';
-import { publicOptionalData, publicList } from '@/lib/public-data';
+import { dynamicPublicOptionalData as publicOptionalData, dynamicPublicList as publicList } from '@/lib/public-data';
 import { getRequestPublicLanguage } from '@/lib/public-language-server';
 
 export type Section = {

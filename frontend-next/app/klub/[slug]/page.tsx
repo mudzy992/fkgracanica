@@ -1,4 +1,4 @@
-import { publicOptionalData } from '@/lib/public-data';
+import { dynamicPublicOptionalData as publicOptionalData } from '@/lib/public-data';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';

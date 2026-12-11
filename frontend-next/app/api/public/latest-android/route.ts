@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { publicOptionalData } from '@/lib/public-data';
+import { dynamicPublicOptionalData as publicOptionalData } from '@/lib/public-data';
 
 export const dynamic = 'force-dynamic';
 

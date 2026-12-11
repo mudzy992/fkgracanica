@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { publicOptionalData, publicList } from '@/lib/public-data';
+import { dynamicPublicOptionalData as publicOptionalData, dynamicPublicList as publicList } from '@/lib/public-data';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
 import type { LiveMatchData } from '../../../lib/live-match';

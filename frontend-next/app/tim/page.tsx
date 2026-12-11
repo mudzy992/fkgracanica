@@ -1,4 +1,4 @@
-import { publicData } from '@/lib/public-data';
+import { dynamicPublicData as publicData } from '@/lib/public-data';
 import Image from 'next/image';
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import { mediaUrl } from '../../lib/media';

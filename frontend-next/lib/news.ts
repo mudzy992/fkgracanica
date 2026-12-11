@@ -1,4 +1,4 @@
-import { publicOptionalData } from './public-data';
+import { dynamicPublicOptionalData as publicOptionalData } from './public-data';
 
 export type NewsDetail = {
   id: string;

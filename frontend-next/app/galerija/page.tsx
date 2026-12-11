@@ -1,4 +1,4 @@
-import { publicList } from '@/lib/public-data';
+import { dynamicPublicList as publicList } from '@/lib/public-data';
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
 import { mediaUrl } from '../../lib/media';

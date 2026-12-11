@@ -1,5 +1,5 @@
 import { publicMetadata } from '@/lib/public-metadata';
-import { publicOptionalData } from '@/lib/public-data';
+import { dynamicPublicOptionalData as publicOptionalData } from '@/lib/public-data';
 import { PublicText } from '../../components/public/PublicText';
 import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';

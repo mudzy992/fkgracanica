@@ -1,6 +1,6 @@
 import { publicMetadata } from '@/lib/public-metadata';
 import Link from 'next/link';
-import { publicData } from '@/lib/public-data';
+import { dynamicPublicData as publicData } from '@/lib/public-data';
 import { PublicText } from '../../components/public/PublicText';
 import { PublicSearchInput } from '../../components/public/PublicSearchInput';
 import { getRequestPublicLanguage } from '../../lib/public-language-server';

@@ -1,6 +1,6 @@
 import { publicMetadata } from '@/lib/public-metadata';
 import { VijestiClient } from './VijestiClient';
-import { publicList } from '@/lib/public-data';
+import { dynamicPublicList as publicList } from '@/lib/public-data';
 import { PublicText } from '../../components/public/PublicText';
 import { getRequestPublicLanguage } from '../../lib/public-language-server';
 import { localizeCmsValue } from '../../lib/cms-localization';
