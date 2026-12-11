@@ -176,56 +176,25 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
   if (widgetType === 'news-feed') {
     const limit = configLimit(config, 3, 12);
     const data = (await fetchList<NewsItem>('news/published'))
-      .filter(
-        (item) =>
-          !config.categoryId ||
-          (item as NewsItem & { categoryId?: string }).categoryId === config.categoryId,
-      )
+      .filter(item => !config.categoryId || (item as NewsItem & { categoryId?: string }).categoryId === config.categoryId)
       .slice(0, limit);
-    const featuredMode = config.mode === 'featured';
+    const [featured, ...rest] = data;
     return (
-      <SectionShell id="vijesti" title={title || 'Najnovije vijesti'}>
-        {data.length ? (
-          featuredMode ? (
-            <div className="grid gap-5 lg:grid-cols-2">
-              <NewsFeaturedCard item={data[0]} language={language} />
-              <div className="grid gap-5">
-                {data.slice(1, 3).map((item) => (
-                  <NewsCompactCard key={item.id} item={item} language={language} />
-                ))}
-              </div>
-              {data.length > 3 ? (
-                <div className="grid gap-5 sm:grid-cols-2 lg:col-span-2 xl:grid-cols-3">
-                  {data.slice(3).map((item) => (
-                    <NewsGridCard key={item.id} item={item} language={language} />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {data.map((item) => (
-                <NewsGridCard key={item.id} item={item} language={language} />
-              ))}
-            </div>
-          )
-        ) : (
-          <p className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-text-muted">
-            <PublicText
-              bs="Trenutno nema objavljenih vijesti."
-              en="There are no published news stories yet."
-            />
-          </p>
-        )}
-        <div className="mt-6 text-right">
-          <SafeLink
-            href={safeCmsHref(configString(config, 'viewAllUrl'), '/vijesti')}
-            className="text-sm font-semibold text-primary-light hover:underline"
-          >
-            {configString(config, 'viewAllLabel', 'Sve vijesti')} →
-          </SafeLink>
+      <section id="vijesti" className="widget-section">
+        <div className="widget-section-bg" />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+          <div><div className="mb-10 md:mb-14">
+            <div className="mb-4 flex items-center gap-4"><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent" /><span className="text-xs font-bold uppercase tracking-[0.3em] text-primary-light">FK Gračanica</span><div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary-light/30 to-transparent" /></div>
+            <h2 className="font-display text-center text-3xl font-bold uppercase tracking-wider text-gradient-club sm:text-4xl md:text-5xl">{title || (language === 'en' ? 'Latest news' : 'Najnovije vijesti')}</h2>
+            <p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-text-muted md:text-lg">{language === 'en' ? 'Latest from the club' : 'Najnovije iz kluba'}</p>
+          </div></div>
+          <div className="mb-6 flex justify-end"><SafeLink href={safeCmsHref(configString(config, 'viewAllUrl'), '/vijesti')} className="inline-flex items-center justify-center gap-2 rounded-lg text-[15px] sm:text-[16px] lg:text-[16px] xl:text-[15px] font-bold leading-none tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 hover:bg-surface h-9 px-4 sm:h-10 sm:px-5 lg:h-11 lg:px-6 xl:h-10 xl:px-5 text-primary-light hover:text-white">{configString(config, 'viewAllLabel', language === 'en' ? 'View all' : 'Pogledaj sve')}</SafeLink></div>
+          {!data.length ? <p className="text-center text-text-muted">{language === 'en' ? 'No results' : 'Nema rezultata'}</p> : <>
+            <div className="mb-8 grid gap-6 lg:grid-cols-2">{featured && <NewsFeaturedCard item={featured} language={language} />}{rest.slice(0, 2).map(item => <NewsCompactCard key={item.id} item={item} language={language} />)}</div>
+            {rest.length > 2 && <div className="grid gap-6 md:grid-cols-3">{rest.slice(2).map(item => <NewsGridCard key={item.id} item={item} language={language} />)}</div>}
+          </>}
         </div>
-      </SectionShell>
+      </section>
     );
   }
 
