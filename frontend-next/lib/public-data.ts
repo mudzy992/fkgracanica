@@ -5,6 +5,15 @@ import { applyClientIpHeaders } from './bff-client-ip';
 // it: no cookies, authorization or request-dependent data are forwarded.
 const PUBLIC_CACHE_TTL_MS = 30_000;
 const PUBLIC_CACHE_MAX_ENTRIES = 512;
+// Deliberate allowlist: match scores, events, comments, lineups and new or
+// unclassified endpoints must never inherit a 30-second cache by accident.
+const CACHEABLE_PUBLIC_PATHS = new Set([
+  '/settings/public', '/settings/module-flags', '/cms/menus/main',
+  '/cms/pages/home', '/cms/pages/site', '/public/app-releases/android/latest',
+  '/news/published', '/news-categories', '/gallery?status=PUBLISHED',
+  '/museum', '/sponsors', '/trophies', '/club-timeline', '/hall-of-fame',
+  '/seasons', '/clubs/own', '/public/showcase',
+]);
 type CacheEntry = { value: unknown; expiresAt: number };
 const publicCache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Promise<{ value: unknown; cacheable: boolean }>>();
@@ -53,6 +62,10 @@ async function loadPublicData<T>(path: string, endpoint: string, validate: (valu
 }
 
 async function requestPublicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, allow404: boolean, allowEmptyBody = false, forwardClientIp = false): Promise<T | null> {
+  if (!CACHEABLE_PUBLIC_PATHS.has(path)) {
+    const result = await loadPublicData(path, endpoint, validate, allow404, allowEmptyBody, forwardClientIp);
+    return result.value;
+  }
   const key = `${getApiUrl()}${path}`;
   const existing = publicCache.get(key);
   if (existing && existing.expiresAt > Date.now() && validate(existing.value)) return existing.value;

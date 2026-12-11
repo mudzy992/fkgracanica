@@ -95,3 +95,29 @@ test('429 with no last good result is logged and thrown, never cached', async ()
   assert.equal(calls, 2);
   assert.deepEqual(errors, ['[public-data] endpoint=/seasons status=429', '[public-data] endpoint=/seasons status=429']);
 });
+
+test('live scores and unknown endpoints are never cached or served stale', async () => {
+  let score = 0, calls = 0, fail = false;
+  const errors = [];
+  const api = load(async () => {
+    calls++;
+    if (fail) return { ok: false, status: 429 };
+    return { ok: true, status: 200, json: async () => ({ id: 'm1', score }) };
+  }, errors);
+  const valid = value => !!value && typeof value === 'object' && 'score' in value;
+  assert.equal((await api.publicData('/matches/m1', '/matches/:id', valid)).score, 0);
+  score = 1;
+  assert.equal((await api.publicData('/matches/m1', '/matches/:id', valid)).score, 1);
+  fail = true;
+  await assert.rejects(api.publicData('/matches/m1', '/matches/:id', valid));
+  assert.equal(calls, 3);
+  assert.deepEqual(errors, ['[public-data] endpoint=/matches/:id status=429']);
+});
+
+test('unclassified endpoint is not cached', async () => {
+  let calls = 0;
+  const api = load(async () => ({ ok: true, status: 200, json: async () => ({ value: ++calls }) }), []);
+  const valid = value => !!value && typeof value === 'object' && 'value' in value;
+  assert.equal((await api.publicData('/new-endpoint', '/new-endpoint', valid)).value, 1);
+  assert.equal((await api.publicData('/new-endpoint', '/new-endpoint', valid)).value, 2);
+});
