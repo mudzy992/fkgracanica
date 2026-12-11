@@ -29,6 +29,7 @@ const page = {
     { id: 'html-1', widgetType: 'rich-text', sortOrder: 2, enabled: true, config: { html: { bs: '<h2>Siguran CMS tekst</h2><p>Tekst <strong>ostaje formatiran</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">opasan link</a>', en: '<h2>Safe CMS text</h2><p>English text <strong>keeps formatting</strong>.</p><script>window.cmsInjected = true</script><a href="javascript:alert(1)">unsafe link</a>' } } },
     { id: 'about-1', widgetType: 'club-about-cta', sortOrder: 2.5, enabled: true, config: {} },
     { id: 'players-1', widgetType: 'featured-players', sortOrder: 2.6, enabled: true, config: { limit: 2 } },
+    { id: 'league-1', widgetType: 'league-table', sortOrder: 2.7, enabled: true, config: {} },
     { id: 'news-1', widgetType: 'news-feed', sortOrder: 3, enabled: true, config: { title: 'Novosti', limit: 3 } },
     { id: 'gallery-1', widgetType: 'gallery', sortOrder: 4, enabled: true, config: { title: 'Odabrani album', mode: 'single', galleryId: 'album-1', limit: 1 } },
     { id: 'sponsors-1', widgetType: 'sponsors', sortOrder: 5, enabled: true, config: { title: 'Skriveni partneri', title_en: 'Hidden partners' } },
@@ -46,6 +47,8 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/cms/pages/engleska') return response.end(JSON.stringify({ ...page, slug: 'engleska' }));
   if (pathname === '/api/v1/clubs/own') return response.end(JSON.stringify({ id: 'club-1', name: 'FK Gračanica' }));
   if (pathname === '/api/v1/players') { assert.match(request.url, /activeOnly=true/); assert.match(request.url, /clubId=club-1/); return response.end(JSON.stringify([{ id: 'p1', firstName: 'Asim', lastName: 'Softić', number: 9, position: 'Napadač' }, { id: 'p2', firstName: 'Marko', lastName: 'Hadžić', number: null, photoPath: 'originals/igrac.jpg' }, { id: 'p3', firstName: 'Treći', lastName: 'Igrač' }])); }
+  if (pathname === '/api/v1/seasons') return response.end(JSON.stringify([{ id: 'old', yearStart: 2022, competitions: [] }, { id: 'active', yearStart: 2025, isActive: true, competitions: [{ id: 'cup', competition: { name: 'Kup', isLeague: false } }, { id: 'liga', competition: { name: 'Prva liga', isLeague: true } }] }]));
+  if (pathname === '/api/v1/statistics/standings') { assert.match(request.url, /seasonId=liga/); return response.end(JSON.stringify([{ clubId: 'club-1', clubName: 'FK Gračanica', clubSlug: 'gracanica', played: 4, won: 3, drawn: 1, lost: 0, goalsFor: 8, goalsAgainst: 2, goalDifference: 6, points: 10, form: 'WWDW' }])); }
   if (pathname === '/api/v1/club-timeline') return response.end(JSON.stringify([{ year: 1968 }, { year: 1945, imagePath: 'originals/story.jpg' }]));
   if (pathname === '/api/v1/hall-of-fame') return response.end(JSON.stringify([{ photoPath: 'originals/legend.jpg' }]));
   if (pathname === '/api/v1/settings/public') return response.end(JSON.stringify({}));
@@ -92,6 +95,11 @@ try {
   assert.match(html, /originals\/story.jpg/);
   assert.match(html, /originals\/legend.jpg/);
   assert.match(html, /Pregledaj O klubu/);
+  assert.match(html, /Prva liga/);
+  assert.match(html, /Kup/);
+  assert.match(html, /\+6/);
+  assert.match(html, /8(?:<!-- -->)?: ?(?:<!-- -->)?2/);
+  assert.match(html, /bg-primary\/15 font-medium/);
   assert.match(html, /Asim/);
   assert.match(html, /Napadač/);
   assert.match(html, /href="\/igrac\/p1"/);

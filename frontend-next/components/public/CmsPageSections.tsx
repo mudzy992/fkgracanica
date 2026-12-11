@@ -28,14 +28,15 @@ import {
   type CmsSection,
   type Gallery,
   type Player,
-  type Season,
   type Section,
   type Sponsor,
-  type Standing,
   type Trophy,
 } from '@/components/public/cms/cms-section-helpers';
 import { NewsletterInlineForm } from '@/components/public/cms/NewsletterInlineForm';
 import { HeroWidget } from '@/components/public/cms/HeroWidget';
+import { LeagueTableClient } from '@/components/public/cms/league/LeagueTableClient';
+import type { StandingRow } from '@/components/public/cms/league/shared';
+import { pickDefaultCalendarId, sortedEditions, leagueEdition, type CalendarSeason } from '@/lib/season-utils';
 import { ClubAboutCtaWidget } from '@/components/public/cms/ClubAboutCtaWidget';
 
 async function Widget({ section, language }: { section: CmsSection; language: PublicLanguage }) {
@@ -338,67 +339,12 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
   }
 
   if (widgetType === 'league-table') {
-    const seasons = await fetchList<Season>('seasons');
-    const season = seasons[0];
-    const standings = season
-      ? await fetchList<Standing>(`statistics/standings?seasonId=${encodeURIComponent(season.id)}`)
-      : [];
-    return (
-      <SectionShell id="liga" title={title || <PublicText bs="Tabela lige" en="League table" />}>
-        <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface-deep text-xs uppercase text-text-muted">
-              <tr>
-                <th className="p-3">#</th>
-                <th className="p-3">
-                  <PublicText bs="Klub" en="Club" />
-                </th>
-                <th className="p-3 text-center">
-                  <PublicText bs="UT" en="P" />
-                </th>
-                <th className="p-3 text-center">
-                  <PublicText bs="BOD" en="PTS" />
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {standings.slice(0, 10).map((row, index) => (
-                <tr key={row.clubId} className="border-t border-border">
-                  <td className="p-3">{index + 1}</td>
-                  <td className="p-3 font-medium">
-                    {row.clubSlug ? (
-                      <Link
-                        href={`/klub/${encodeURIComponent(row.clubSlug)}`}
-                        className="hover:text-primary-light hover:underline"
-                      >
-                        {row.clubName}
-                      </Link>
-                    ) : (
-                      row.clubName
-                    )}
-                  </td>
-                  <td className="p-3 text-center">{row.played}</td>
-                  <td className="p-3 text-center font-bold text-primary-light">{row.points}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!standings.length ? (
-            <p className="p-6 text-center text-sm text-text-muted">
-              <PublicText
-                bs="Tabela trenutno nije dostupna."
-                en="The league table is unavailable right now."
-              />
-            </p>
-          ) : null}
-        </div>
-        <div className="mt-6 text-right">
-          <Link href="/liga" className="text-sm font-semibold text-primary-light hover:underline">
-            <PublicText bs="Puna tabela i raspored →" en="Full table & schedule →" />
-          </Link>
-        </div>
-      </SectionShell>
-    );
+    const [seasons, club] = await Promise.all([fetchList<CalendarSeason>('seasons'), fetchPublic<{ id: string }>('clubs/own')]);
+    const calendar = seasons.find(s => s.id === pickDefaultCalendarId(seasons)) ?? seasons[0];
+    const editions = sortedEditions(calendar);
+    const initialEditionId = leagueEdition(calendar)?.id;
+    const rows = initialEditionId ? await fetchList<StandingRow>(`statistics/standings?seasonId=${encodeURIComponent(initialEditionId)}`) : [];
+    return <LeagueTableClient editions={editions} initialEditionId={initialEditionId} initialRows={rows} ownClubId={club?.id} fallbackTitle={title || (language === 'en' ? 'Standings' : 'Tabela')} subtitle={language === 'en' ? 'Current league standings' : 'Trenutno stanje u ligi'} empty={language === 'en' ? 'No results' : 'Nema rezultata'} />;
   }
 
   // Vite retains these deprecated widgets in the registry but renders no content.
