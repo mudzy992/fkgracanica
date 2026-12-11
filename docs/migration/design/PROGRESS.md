@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Muzej — ugovor i cinematic hero, zatim Kontakt → Kuća slavnih; poslije preostali widgeti početne.**
+**SLJEDEĆI SEGMENT: Muzej — filteri i kartice eksponata; zatim Kontakt → Kuća slavnih, pa preostali widgeti početne.**
 
 # Javni sajt — red rada
 
@@ -20,7 +20,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 12 | Ulaznice | — | Nije početo | — | — | — |
 | 13 | Galerija | — | Nije početo | — | — | — |
 | 14 | Galerija detalj | — | Nije početo | — | — | — |
-| 15 | Muzej | — | Nije početo | — | — | — |
+| 15 | Muzej | Ugovor i cinematic hero | U toku | museum-hero | — | Filteri/kartice i vizual još nisu portirani/provjereni |
 | 16 | O klubu | — | Nije početo | — | — | — |
 | 17 | Kuća slavnih | — | Nije početo | — | — | — |
 | 18 | Sponzori | — | Nije početo | — | — | — |

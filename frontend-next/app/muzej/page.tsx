@@ -4,6 +4,7 @@ import { staticPublicMetadata } from '@/lib/public-metadata';
 import { mediaUrl } from '../../lib/media';
 import { PublicText } from '../../components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
+import { MuseumCinematicHero } from '@/components/public/museum/MuseumCinematicHero';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,13 +25,8 @@ export default async function MuzejPage() {
   const items = localizeCmsValue(itemsData, 'bs') as MuseumItem[];
 
   return (
-    <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <h1 className="font-display text-display font-bold"><PublicText bs="Muzej" en="Museum" /></h1>
-          <p className="mt-2 text-text-muted"><PublicText bs="Historijski eksponati kluba." en="Historical artefacts from the club." /></p>
-        </div>
-      </div>
+    <div className="pb-16 sm:pb-20">
+      <MuseumCinematicHero totalCount={items.length} yearCount={new Set(items.flatMap(item => item.year == null ? [] : [item.year])).size} categoryCount={new Set(items.flatMap(item => item.category ? [item.category] : [])).size} />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {!items.length ? (
           <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">

@@ -19,7 +19,7 @@ const backend = createServer((req, res) => {
   res.setHeader('content-type', 'application/json');
   if (force429 || bucket.count > 100) { res.statusCode = 429; return res.end(JSON.stringify({ statusCode: 429 })); }
   if (req.url.startsWith('/api/v1/search?')) return res.end(JSON.stringify({ news: [], players: [], matches: [] }));
-  if (req.url === '/api/v1/museum') return res.end(JSON.stringify([{ id: 'exhibit', title: 'Historijski eksponat' }]));
+  if (req.url === '/api/v1/museum') return res.end(JSON.stringify([{ id: 'exhibit', title: 'Historijski eksponat', year: 1984, category: 'photo' }]));
   res.statusCode = 404; res.end('{}');
 });
 backend.listen(0, '127.0.0.1'); await once(backend, 'listening');
@@ -49,7 +49,11 @@ try {
   const before = requests.length;
   for (let i = 1; i <= 100; i++) {
     const response = await fetch(`${origin}/muzej`, { headers: { 'x-forwarded-for': `203.0.113.${i}` } });
-    assert.match(await response.text(), /Historijski eksponat/);
+    const museumHtml = await response.text();
+    assert.match(museumHtml, /Historijski eksponat/);
+    assert.match(museumHtml, /Artefakti, uspomene i historijski trenuci kluba/);
+    assert.match(museumHtml, /Predmeta/);
+    assert.match(museumHtml, /Kategorije/);
   }
   const museumCount = requests.slice(before).filter(r => r.path === '/api/v1/museum').length;
   console.log(`100 museum renders: ${museumCount} backend requests`);
