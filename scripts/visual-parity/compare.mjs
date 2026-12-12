@@ -25,9 +25,9 @@ const match = matches.find(x => x.id), live = matches.find(x => x.id && x.status
 if (!match?.id || !live?.id || !player?.id || !club?.slug) throw new Error('Missing seeded match, LIVE match, player or own club slug; refusing fallback pages');
 const routes = [{id:'layout', route:'/', layout:true}, {id:'layout-scrolled', route:'/', layout:true, interaction:'scroll'}, {id:'layout-menu', route:'/', interaction:'menu'}, {id:'home',route:'/'}, {id:'news',route:'/vijesti'}, {id:'article',route:'/vijesti/'+encodeURIComponent(slug)},
   {id:'match',route:'/utakmice/'+encodeURIComponent(match.id)}, {id:'live',route:'/live/'+encodeURIComponent(live.id)},
-  {id:'league',route:'/liga'}, {id:'team',route:'/tim'}, {id:'club',route:'/klub/'+encodeURIComponent(club.slug)},
+  {id:'league',route:'/liga'}, {id:'team',route:'/tim'},
   {id:'player',route:'/igrac/'+encodeURIComponent(player.id)}, {id:'membership',route:'/clanstvo'}, {id:'tickets',route:'/ulaznice'},
-  {id:'contact',route:'/kontakt'}, {id:'museum',route:'/muzej'}, {id:'hall',route:'/o-klubu/kuca-slavnih'}];
+  {id:'contact',route:'/kontakt'}, {id:'museum',route:'/muzej'}, {id:'hall',route:'/o-klubu/kuca-slavnih'}, {id:'club',route:'/klub/'+encodeURIComponent(club.slug)}];
 const browser = await chromium.launch({headless:true, args:['--disable-lcd-text','--font-render-hinting=none']});
 async function capture(origin, item, width) {
   const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC'});
