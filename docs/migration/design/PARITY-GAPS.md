@@ -61,3 +61,5 @@
 Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; sažetak ne omogućava pouzdanu atribuciju konkretnih uzroka.
 
 | Klub | Takmičenja koriste zajedničko stanje greške za kola/utakmice/tabelu; nije provjereno prebacivanje u browseru | Next klijentski dohvat; browser E2E nedostupan | `frontend-next/components/public/clubs/ClubCompetitionTabs.tsx` |
+
+| Igrač | Hero koristi adaptivne boje i horizontalni raspored od sm umjesto md; browser/axe/vizual nisu verificirani | Postojeći kontrastni i responsive guard | `frontend-next/app/igrac/[id]/page.tsx` |

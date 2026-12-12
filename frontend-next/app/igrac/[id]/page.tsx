@@ -4,17 +4,19 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { mediaUrl } from '../../../lib/media';
-import { PublicText } from '../../../components/public/PublicText';
+import { ArrowLeft } from 'lucide-react';
+import { ClubCrest } from '@/components/public/cms/league/shared';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const revalidate = 60;
 export const dynamicParams = true;
 
-type Player = { id: string; firstName: string; lastName: string; number?: number | null; position?: string | null; photoPath?: string | null; bio?: string | null };
+type Player = { id: string; firstName: string; lastName: string; number?: number | null; position?: string | null; photoPath?: string | null; bio?: string | null; club?: { id: string; name: string; slug?: string | null; crestPath?: string | null; logoPath?: string | null } | null };
 
 async function getPlayer(id: string): Promise<Player | null> {
   for (const [path, endpoint] of [
+    [`/players/${encodeURIComponent(id)}/public`, '/players/:id/public'],
     [`/players/${encodeURIComponent(id)}`, '/players/:id'],
     [`/clubs/players/${encodeURIComponent(id)}`, '/clubs/players/:id'],
   ]) {
@@ -61,35 +63,22 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
 
   if (!data) notFound();
 
-  const photo = data.photoPath ? mediaUrl(data.photoPath, 'medium') : undefined;
-
-  return (
-    <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="relative overflow-hidden border-b border-border bg-surface-deep">
-        <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
-        <div className="relative mx-auto max-w-3xl px-4 py-12 sm:px-6">
-          <Link href="/tim" className="mb-4 inline-block text-xs text-text-muted hover:text-text">
-            ← <PublicText bs="Tim" en="Team" />
-          </Link>
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            {photo ? (
-              <Image src={photo} alt="" width={128} height={128} priority className="h-32 w-32 shrink-0 rounded-2xl object-cover" />
-            ) : (
-              <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-2xl bg-primary/20 text-2xl text-primary-light">
-                {data.firstName[0]}
-                {data.lastName[0]}
-              </div>
-            )}
-            <div className="min-w-0">
-              <h1 className="font-display text-display font-bold text-text">
-                {data.firstName} {data.lastName}
-              </h1>
-              {data.number ? <p className="text-text-muted">#{data.number} · {data.position ?? '—'}</p> : null}
-              {data.bio ? <p className="mt-4 text-text/90">{data.bio}</p> : null}
-            </div>
-          </div>
+  const photo = data.photoPath ? mediaUrl(data.photoPath, 'original') : undefined;
+  const portrait = data.photoPath ? mediaUrl(data.photoPath, 'medium') : undefined;
+  const positionLabels: Record<string, string> = { GK: 'Golman', DEF: 'Odbrana', MID: 'Vezni', FWD: 'Napadač' };
+  const position = data.position ? positionLabels[data.position] ?? data.position : null;
+  return <div className="pb-20"><header className="relative min-h-[55vh] overflow-hidden md:min-h-[65vh]">
+    {photo ? <><Image src={photo} alt="" fill priority sizes="100vw" className="absolute inset-0 h-full w-full object-cover object-top" /><div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/30" /></> : <div className="absolute inset-0 bg-[image:var(--gradient-page-hero)]" />}
+    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+    <div className="relative mx-auto flex min-h-[55vh] max-w-6xl flex-col justify-end px-4 pb-10 pt-24 sm:px-6 md:min-h-[65vh] md:pb-14">
+      <Link href="/tim" className="glass-premium absolute left-4 top-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider text-text-muted transition hover:text-text sm:left-6"><ArrowLeft size={14} />Tim</Link>
+      <div className="flex flex-col gap-6 sm:flex-row md:items-end md:gap-10">
+        {portrait && <div className="border-gradient-club hidden shrink-0 overflow-hidden rounded-2xl shadow-2xl md:block md:h-52 md:w-40"><Image src={portrait} alt="" width={160} height={208} className="h-full w-full object-cover object-top" /></div>}
+        <div className="space-y-3">{data.number != null && <span className="font-display text-6xl font-bold leading-none text-primary-light/30 md:text-8xl">{data.number}</span>}
+          {position && <span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary-light">{position}</span>}
+          <h1 className="font-display text-4xl font-bold uppercase leading-tight text-text sm:text-5xl md:text-6xl">{data.firstName}<br />{data.lastName}</h1>
+          {data.club && <Link href={`/klub/${encodeURIComponent(data.club.slug ?? data.club.id)}`} className="inline-flex items-center gap-2 text-sm text-text-muted transition hover:text-primary-light"><ClubCrest club={{ name: data.club.name, crestPath: data.club.crestPath ?? data.club.logoPath }} size="sm" />{data.club.name}</Link>}
         </div>
       </div>
-    </div>
-  );
+    </div></header></div>;
 }
