@@ -10,7 +10,7 @@ const out = process.env.VISUAL_OUT ?? 'visual-artifacts'; fs.mkdirSync(out, { re
 const api = await fetch('http://127.0.0.1:3000/api/v1/news/published');
 if (!api.ok) throw new Error(`Cannot fetch published news: ${api.status}`);
 const data = await api.json(); const articles = Array.isArray(data) ? data : data.data;
-const slug = articles?.find(x => typeof x.slug === 'string' && x.slug)?.slug;
+const slug = articles?.find(x => x.slug === 'e2e-vizualna-vijest-0')?.slug ?? articles?.find(x => typeof x.slug === 'string' && x.slug)?.slug;
 if (!slug) throw new Error('No seeded published news slug; refusing to measure a fallback page');
 // Resolve real fixture IDs from the shared seeded backend; never measure placeholder 404s.
 async function fixture(endpoint) {
@@ -21,19 +21,40 @@ async function fixture(endpoint) {
 const [matchesData, playersData, club] = await Promise.all([fixture('/matches'), fixture('/players'), fixture('/clubs/own')]);
 const list = value => Array.isArray(value) ? value : value?.data ?? [];
 const matches = list(matchesData), players = list(playersData);
-const match = matches.find(x => x.id), live = matches.find(x => x.id && x.status === 'LIVE'), player = players.find(x => x.id);
+const match = matches.find(x => x.id), live = matches.find(x => x.id && x.status === 'LIVE'), player = players.find(x => x.id === 'e2e-visual-player-1') ?? players.find(x => x.id);
 if (!match?.id || !live?.id || !player?.id || !club?.slug) throw new Error('Missing seeded match, LIVE match, player or own club slug; refusing fallback pages');
 const routes = [{id:'layout', route:'/', layout:true}, {id:'layout-scrolled', route:'/', layout:true, interaction:'scroll'}, {id:'layout-menu', route:'/', interaction:'menu'}, {id:'home',route:'/'}, {id:'news',route:'/vijesti'}, {id:'article',route:'/vijesti/'+encodeURIComponent(slug)},
   {id:'match',route:'/utakmice/'+encodeURIComponent(match.id)}, {id:'live',route:'/live/'+encodeURIComponent(live.id)},
   {id:'league',route:'/liga'}, {id:'team',route:'/tim'},
   {id:'player',route:'/igrac/'+encodeURIComponent(player.id)}, {id:'membership',route:'/clanstvo'}, {id:'tickets',route:'/ulaznice'},
-  {id:'contact',route:'/kontakt'}, {id:'museum',route:'/muzej'}, {id:'hall',route:'/o-klubu/kuca-slavnih'}, {id:'club',route:'/klub/'+encodeURIComponent(club.slug)}];
+  {id:'contact',route:'/kontakt'}, {id:'museum',route:'/muzej'}, {id:'hall',route:'/o-klubu/kuca-slavnih'}, {id:'club',route:'/klub/'+encodeURIComponent(club.slug)},
+  {id:'membership-member',route:'/clanstvo',auth:true}, {id:'tickets-member',route:'/ulaznice',auth:true,interaction:'orders'},
+  {id:'account-member',route:'/clanstvo',nextRoute:'/moj-racun',auth:true}, {id:'card-member',route:'/clanstvo',auth:true}];
 const selectedIds = (process.env.VISUAL_PAGES ?? '').split(',').map(value => value.trim()).filter(Boolean);
-const selectedRoutes = selectedIds.length ? routes.filter(item => selectedIds.includes(item.id)) : routes;
+const selectedRoutes = selectedIds.length ? routes.filter(item => selectedIds.includes(item.id)) : routes.filter(item => !item.auth);
 if (selectedIds.some(id => !routes.some(item => item.id === id))) throw new Error('Unknown visual page ID');
 const browser = await chromium.launch({headless:true, args:['--disable-lcd-text','--font-render-hinting=none']});
+// Per-frontend storageState stays in memory only; no credential or QR goes to an artifact.
+async function memberStorage(origin) {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(`${origin}/prijava`, { waitUntil: 'networkidle', timeout: 60000 });
+    await page.locator('input[type="email"]').fill('clan@e2e.fkgracanica.test');
+    await page.locator('input[type="password"]').fill(process.env.E2E_PASSWORD ?? 'E2ePassword123!');
+    await Promise.all([page.waitForURL(url => url.pathname !== '/prijava', { timeout: 20000 }), page.locator('button[type="submit"]').click()]);
+    await page.goto(`${origin}/clanstvo`, { waitUntil: 'networkidle', timeout: 60000 });
+    await page.getByText('Moj račun', { exact: true }).first().waitFor({ state: 'visible', timeout: 20000 });
+    return await context.storageState();
+  } finally { await context.close(); }
+}
+const memberStates = selectedRoutes.some(item => item.auth) ? {
+  vite: await memberStorage('http://127.0.0.1:4177'),
+  next: await memberStorage('http://127.0.0.1:4175'),
+} : null;
 async function capture(origin, item, width) {
-  const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC'});
+  const isNext = origin === 'http://127.0.0.1:4175';
+  const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC', ...(item.auth ? { storageState: isNext ? memberStates.next : memberStates.vite } : {})});
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
   await page.addInitScript(() => { Math.random = () => 0.5; localStorage.setItem('fk_theme','dark'); localStorage.setItem('fk-theme','dark'); localStorage.setItem('fk_lang','bs'); });
@@ -42,12 +63,16 @@ async function capture(origin, item, width) {
   page.on('requestfinished', request => pending.delete(request));
   page.on('requestfailed', request => pending.delete(request));
   let response;
-  try { response = await page.goto(origin+item.route,{waitUntil:'networkidle',timeout:60000}); }
+  try { response = await page.goto(origin+(isNext && item.nextRoute ? item.nextRoute : item.route),{waitUntil:'networkidle',timeout:60000}); }
   catch (error) {
     console.error('Pending request paths:', [...pending].map(request => new URL(request.url()).pathname));
     throw error;
   }
   if (!response || response.status() >= 400) throw new Error(`${origin}${item.route}: ${response?.status()}`);
+  if (item.interaction === 'orders') {
+    await page.getByRole('button', {name: /Moje narudžbe|Moje ulaznice/}).first().click();
+    await page.waitForLoadState('networkidle', {timeout:60000});
+  }
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important} time,[data-visual-dynamic]{visibility:hidden!important}'});
   await page.evaluate(async () => {
     await document.fonts.ready;

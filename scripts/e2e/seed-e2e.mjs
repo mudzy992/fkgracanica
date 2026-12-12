@@ -20,6 +20,7 @@
  */
 
 import { assertSafeE2eDatabase } from './assert-safe-database.mjs';
+import { readFile } from 'node:fs/promises';
 
 const E2E_PASSWORD = process.env.E2E_PASSWORD ?? 'E2ePassword123!';
 const E2E_MONRI_MERCHANT_KEY =
@@ -75,6 +76,77 @@ const ROLE_ACCOUNTS = [
     roleName: 'Član',
   },
 ];
+
+// Opt-in only for the isolated visual stack; never touches production data.
+async function seedVisualFixtures(prisma, usersByEmail, scheduledMatch) {
+  const base = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT ?? '3000'}/api/v1`;
+  let asset = await prisma.mediaAsset.findUnique({ where: { id: 'e2e-visual-asset' } });
+  if (!asset || !(await fetch(`${base}/uploads/files/${asset.originalPath}`)).ok) {
+    const login = await fetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@e2e.fkgracanica.test', password: E2E_PASSWORD }) });
+    if (!login.ok) throw new Error('Visual fixture login failed');
+    const { accessToken } = await login.json();
+    const data = new FormData();
+    data.append('file', new Blob([await readFile('frontend-next/public/assets/hero.png')], { type: 'image/png' }), 'e2e-visual.png');
+    const upload = await fetch(`${base}/upload`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: data });
+    if (!upload.ok) throw new Error('Visual fixture image upload failed');
+    const image = await upload.json();
+    asset = await prisma.mediaAsset.upsert({ where: { id: 'e2e-visual-asset' }, create: { id: 'e2e-visual-asset', filename: image.filename, originalPath: image.path, thumbPath: image.thumbPath, mediumPath: image.mediumPath, mimeType: image.mimeType, size: image.size }, update: { filename: image.filename, originalPath: image.path, thumbPath: image.thumbPath, mediumPath: image.mediumPath, mimeType: image.mimeType, size: image.size } });
+  }
+  const image = asset.originalPath;
+  const own = await prisma.club.findFirstOrThrow({ where: { isOwnClub: true } });
+  const editionId = scheduledMatch.seasonCompetitionId;
+  for (let i = 1; i <= 10; i++) {
+    const id = `e2e-visual-club-${i}`;
+    const clubData = { name: `E2E klub ${String(i).padStart(2, '0')}`, slug: id, city: 'Gračanica', crestPath: image };
+    await prisma.club.upsert({ where: { id }, create: { id, ...clubData }, update: clubData });
+    await prisma.seasonClub.upsert({ where: { seasonCompetitionId_clubId: { seasonCompetitionId: editionId, clubId: id } }, create: { seasonCompetitionId: editionId, clubId: id }, update: {} });
+  }
+  for (let i = 1; i <= 5; i++) {
+    const id = `e2e-visual-player-${i}`;
+    const data = { firstName: `Igrač ${i}`, lastName: 'E2E', number: 30 + i, clubId: own.id, isActive: true, position: i === 1 ? 'GK' : i <= 3 ? 'MID' : 'FWD', photoPath: image, bio: '<p>Testna biografija člana prvog tima.</p>' };
+    await prisma.player.upsert({ where: { id }, create: { id, ...data }, update: data });
+    await prisma.playerStatistics.upsert({ where: { playerId_seasonCompetitionId: { playerId: id, seasonCompetitionId: editionId } }, create: { playerId: id, seasonCompetitionId: editionId, appearances: 12, goals: i, assists: 2, minutes: 780 }, update: { appearances: 12, goals: i, assists: 2, minutes: 780 } });
+  }
+  const states = ['FINISHED', 'FINISHED', 'POSTPONED', 'HALFTIME', 'CANCELLED'];
+  for (let i = 0; i < states.length; i++) {
+    const id = `e2e-visual-match-${i}`;
+    const data = { seasonCompetitionId: editionId, homeClubId: `e2e-visual-club-${i * 2 + 1}`, awayClubId: `e2e-visual-club-${i * 2 + 2}`, scheduledAt: new Date(Date.UTC(2026, 10, i + 1, 15)), status: states[i], homeScore: i % 3, awayScore: 1, venue: 'E2E stadion' };
+    await prisma.match.upsert({ where: { id }, create: { id, ...data }, update: data });
+  }
+  const gallery = await prisma.gallery.upsert({ where: { slug: 'e2e-vizualni-album' }, create: { slug: 'e2e-vizualni-album', title: 'E2E foto album', description: '<p>Fotografije za vizualni test.</p>', status: 'PUBLISHED' }, update: { status: 'PUBLISHED' } });
+  for (let i = 0; i < 12; i++) {
+    const id = `e2e-visual-photo-${i}`;
+    const data = { galleryId: gallery.id, path: image, caption: `E2E fotografija ${i + 1}`, sortOrder: i };
+    await prisma.galleryPhoto.upsert({ where: { id }, create: { id, ...data }, update: data });
+  }
+  const authorId = usersByEmail.get('clan@e2e.fkgracanica.test').id;
+  for (let i = 0; i < 6; i++) {
+    const slug = `e2e-vizualna-vijest-${i}`;
+    const data = { title: `E2E vijest ${i + 1}`, excerpt: 'Testni izvještaj s utakmice.', content: '<p>Testni sadržaj vijesti o klubu i utakmici.</p>', status: 'PUBLISHED', publishedAt: new Date(Date.UTC(2026, 11, 1, 12, i)), coverPath: image, galleryId: gallery.id, authorId };
+    const news = await prisma.news.upsert({ where: { slug }, create: { slug, ...data }, update: data });
+    if (i === 0) for (let j = 1; j <= 2; j++) {
+      const id = `e2e-visual-comment-${j}`;
+      await prisma.comment.upsert({ where: { id }, create: { id, newsId: news.id, userId: authorId, content: `E2E komentar ${j}` }, update: { content: `E2E komentar ${j}` } });
+    }
+  }
+  for (const tier of ['GENERAL', 'GOLD', 'SILVER', 'BRONZE', 'PARTNER']) for (let i = 1; i <= 4; i++) {
+    const id = `e2e-visual-sponsor-${tier}-${i}`; const data = { name: `E2E ${tier} partner ${i}`, tier, sortOrder: i, logoPath: image };
+    await prisma.sponsor.upsert({ where: { id }, create: { id, ...data }, update: data });
+  }
+  for (let i = 1; i <= 10; i++) {
+    const id = `e2e-visual-heritage-${i}`;
+    const entry = { name: `E2E legenda ${String(i).padStart(2, '0')}`, role: i % 2 ? 'Igrač' : 'Trener', years: '2000–2010', bio: 'Testni opis klupske legende.', imagePath: image };
+    await prisma.hallOfFameEntry.upsert({ where: { id }, create: { id, ...entry }, update: entry });
+    const event = { year: 1950 + i * 5, title: `E2E događaj ${i}`, description: '<p>Testna stavka historije kluba.</p>', sortOrder: i, imagePath: image };
+    await prisma.clubTimelineEvent.upsert({ where: { id }, create: { id, ...event }, update: event });
+    if (i <= 6) {
+      const trophy = { name: `E2E trofej ${i}`, year: 2000 + i, competition: 'Testno takmičenje', description: '<p>Testni trofej.</p>', imagePath: image };
+      await prisma.trophy.upsert({ where: { id }, create: { id, ...trophy }, update: trophy });
+      const item = { title: `E2E eksponat ${i}`, category: ['jersey', 'photo', 'trophy'][i % 3], year: 1990 + i, description: 'Testni muzejski eksponat.', imagePath: image };
+      await prisma.museumItem.upsert({ where: { id }, create: { id, ...item }, update: item });
+    }
+  }
+}
 
 async function main() {
   // Validate before loading Prisma or constructing an adapter/client.
@@ -236,6 +308,8 @@ async function main() {
         update: { title, status: 'PUBLISHED' },
       });
     }
+
+    if (process.env.E2E_VISUAL_FIXTURES === '1') await seedVisualFixtures(prisma, usersByEmail, scheduledMatch);
 
     // 4. Deterministic ACTIVE membership + card + PAID ticket for clan@e2e.fkgracanica.test
     const memberUser = usersByEmail.get('clan@e2e.fkgracanica.test');

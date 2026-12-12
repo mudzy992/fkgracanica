@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Članstvo — grupisanje ulaznica po utakmici.**
+**SLJEDEĆI SEGMENT: Galerija — ugovor i hero/lista.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|

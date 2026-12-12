@@ -96,3 +96,13 @@ E2E 48999419439: sažetak navodi neuspjeh hydration testa za Vijest/Match u UTC 
 | Kontakt | 4,45/2,49/2,47%; na 375 Pišite nam +8 px i stranica +10 px; 0 neuparenih. Uzrok nije dokazan; nije popravljeno. |
 
 Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (desktop/mobile) te flaky test javnih ruta/konzole; 44 passed. Anotacije su truncirane, puni log i artefakt na ovom okruženju nisu dostupni; konkretna konzolna poruka i povrede nisu potvrđene. Raniji run 48999419439 ima neuspjeh overflow testa na 375, bez podatka o tačnom elementu. Ne pokretati novi E2E u ovom turnu.
+
+## Mjerenja: zahtjev za bogat seed i prijavljenog člana
+
+| Stavka | Nalaz / status |
+|---|---|
+| Klub | Ciljani vizualni run 49005530667 pokrenut; ishod još nepoznat. |
+| Seed | Demo kod ima samo 3 vijesti, 2 kluba u sezoni, 13 domaćih igrača, prazne albume, 1 sponzora po većini tierova, 3 trofeja, 6 timeline i 3 legende. Dodan izolovani opt-in E2E vizualni seed; bez lokalnog Dockera i Prisma engine download završio TLS greškom, stvarna DB egzekucija još nije potvrđena. |
+| Prijavljeni član | Dodane ciljane member rute sa zasebnim storageState u memoriji za Vite i Next, bez zapisivanja sesija; potreban rezultat workflowa. Vite nema samostalne /moj-racun ni /kartica: račun se poredi s Vite /clanstvo, a kartica je stanje /clanstvo. |
+| Match / Live landmark | U oba slučaja dodatni neupareni Next `h1` je `sr-only` pristupačni naslov utakmice; Vite ga nema, ne uklanjati zbog metrike. |
+| Kontakt | Iz jednog dostupnog pokušaja s JSON landmarkovima: prvi relevantni pomak je Pišite nam +8 px na 375, dugme +10 px; 768 −6 i 1280 −12 px u ukupnoj visini. Tačan uzrok nije vidljiv u mjerenim landmarkovima; nije potvrđen. |
