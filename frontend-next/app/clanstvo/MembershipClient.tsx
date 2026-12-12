@@ -26,6 +26,7 @@ import {
 import { MembershipCardView } from './MembershipCardView';
 import { AccountProfile, type AccountUser } from './AccountProfile';
 import { MemberHomeStrip } from './MemberHomeStrip';
+import { MemberTickets } from './MemberTickets';
 
 type AuthUserSummary = AccountUser;
 
@@ -50,6 +51,7 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
   const [awaitingPayId, setAwaitingPayId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [accountTab, setAccountTab] = useState<'membership' | 'tickets'>('membership');
   const [retryCounter, setRetryCounter] = useState(0);
 
   // Guest join fields
@@ -364,7 +366,8 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
       {user && <MemberHomeStrip current={current} onExpired={handleSessionExpired} />}
       {user && <AccountProfile user={user} onChange={setUser} onExpired={handleSessionExpired} />}
 
-      {awaitingPayId && onlineAllowed ? (
+      {user && <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-3">{(['membership', ...(config?.modulesTicketing !== false ? ['tickets'] : [])] as const).map((tab) => <button key={tab} type="button" onClick={() => setAccountTab(tab as 'membership' | 'tickets')} className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${accountTab === tab ? 'bg-primary text-white' : 'text-text-muted hover:bg-surface'}`}>{tab === 'membership' ? 'Članstvo' : 'Ulaznice'}</button>)}</div>}
+      {user && accountTab === 'tickets' && config?.modulesTicketing !== false ? <MemberTickets config={config} onExpired={handleSessionExpired} /> : awaitingPayId && onlineAllowed ? (
         <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
           <p className="text-sm font-semibold text-text">
             {language === 'en' ? 'Choose online payment method:' : 'Odaberite način online plaćanja:'}

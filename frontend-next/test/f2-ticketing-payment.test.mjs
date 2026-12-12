@@ -223,3 +223,16 @@ test('ticket reservation and actions preserve the sign-in return on expired sess
     if (start === 'handleSeasonPassCheckout') assert.match(section, /checkoutRes\.status === 401[^\n]*403[^\n]*\n\s*setReturnStatus\('unauthenticated'\)/);
   }
 });
+
+test('account tickets use BFF, server checkout amounts and confirmed ticket statuses', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../app/clanstvo/MemberTickets.tsx', import.meta.url), 'utf8');
+  const list = await readFile(new URL('../app/ulaznice/TicketOrderList.tsx', import.meta.url), 'utf8');
+  assert.match(source, /\/api\/backend\/ticketing\/orders/);
+  assert.match(source, /buildTicketCheckoutBody\(\{ orderId, provider, origin:/);
+  assert.match(source, /guard\.current\.run/);
+  assert.match(source, /pass\?\.status === 'ACTIVE' && pass\.qrCode/);
+  assert.match(list, /canShowTicketQr\(ticket\.status\)/);
+  assert.match(list, /timeZone: 'Europe\/Sarajevo'/);
+  assert.doesNotMatch(source, /getAccessToken|getRefreshToken|localStorage|Authorization/);
+});

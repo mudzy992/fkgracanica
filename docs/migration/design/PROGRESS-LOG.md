@@ -59,3 +59,5 @@ Sigurnost članstvo/ulaznice: RED/GREEN za sanitizaciju povratne putanje, istekl
 Članstvo profil: slika i live obavijesti preko postojećih BFF ruta, bez tokena u JS. RED/GREEN BFF mock provjerava multipart, izmjenu/brisanje slike i postavke. Unit/lint/typecheck/build/ISR/SSR/F2 i auth-proxy prolaze; pravi browser i backend nisu provjereni.
 
 Članstvo pregled: status, sljedeća utakmica i nepročitane obavijesti preko postojećih BFF endpointa; greške ne prikazuju izmišljene brojeve. Lint/typecheck/unit/build/ISR/F2/auth-proxy prolaze, browser/axe/vizual nisu provjereni.
+
+Članstvo tabovi: narudžbe, dozvoljene akcije i aktivna sezonska karta koriste BFF i backend statuse; potvrda cijene je serverska, submit zaštićen. Prikaz zasad ponovo koristi postojeću Next listu narudžbi, a ne Vite grupisanje/dijalog; potrebno portirati. Lint/typecheck/unit/build/F2/auth-proxy prolaze; browser, vizual, stvarni backend i axe nisu provjereni.

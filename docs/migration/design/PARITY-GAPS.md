@@ -65,3 +65,5 @@ Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; saže
 | Igrač | Hero koristi adaptivne boje i horizontalni raspored od sm umjesto md; browser/axe/vizual nisu verificirani | Postojeći kontrastni i responsive guard | `frontend-next/app/igrac/[id]/page.tsx` |
 
 | Igrač | Historija utakmica učitava se na serveru umjesto zasebnog Vite loading/query stanja; browser nije verificiran | SSR port | `frontend-next/app/igrac/[id]/page.tsx` |
+
+| Članstvo | Tab ulaznica koristi Next listu narudžbi i pojednostavljenu sezonsku kartu umjesto Vite grupisanja/dijaloga i digitalne karte | Privremeni BFF port, kompletan vizual i ponašanje ostaju | `frontend-next/app/clanstvo/MemberTickets.tsx`, `frontend-next/app/ulaznice/TicketOrderList.tsx` |

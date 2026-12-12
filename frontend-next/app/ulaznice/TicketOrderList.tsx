@@ -30,6 +30,7 @@ function formatDateShort(iso?: string, language: PublicLanguage = 'bs'): string 
   return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'bs-BA', {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: 'Europe/Sarajevo',
   }).format(d);
 }
 
