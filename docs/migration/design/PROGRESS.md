@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Liga — strijelci/asistencije i rang-promjene.**
+**SLJEDEĆI SEGMENT: Tim — ugovor, cinematic hero i izbor sezone.**
 
 # Javni sajt — red rada
 
@@ -12,7 +12,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 4 | Vijest | Ugovor, hero, članak, galerija, povezani sadržaj i komentari | Implementirano (neverifikovano) | news-detail-comments | 6,59 / 11,00 / 9,62 | Stari baseline; lightbox, browser, axe i vizual nisu verificirani |
 | 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi, statistika, snimci, vijesti i odobrenje | Implementirano (neverifikovano) | match-related | — | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
 | 6 | Live centar | Ugovor, predutakmični hero, sponzori, teren, audio status, broadcast, live bez streama, poluvrijeme i završeno stanje | Implementirano (neverifikovano) | live-finished | — | Audio API, SEO detalji i vizual nisu verificirani; formacijski fallback približan |
-| 7 | Liga | Ugovor, hero, filter, tabela, live/sljedeća utakmica i rezultati | U toku | league-matches | — | Igrači, rang-promjene i animacije su sljedeći; browser/axe/vizual nisu verificirani |
+| 7 | Liga | Ugovor, hero, filter, tabela, utakmice, strijelci i rang-promjene | Implementirano (neverifikovano) | league-leaders | — | Animacije i browser/axe/vizual nisu verificirani |
 | 8 | Tim | — | Nije početo | — | — | — |
 | 9 | Klub | — | Nije početo | — | — | — |
 | 10 | Igrač | — | Nije početo | — | — | — |

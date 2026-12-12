@@ -42,3 +42,4 @@
 | Liga hero/filter | Nema Vite motion ulaza; filter čeka sva tri endpointa, browser interakcije i vizual nisu verificirani; tabla trenutno privremena | Slijedi tabela/rezultati | `app/liga/LeagueClient.tsx` |
 | Liga tabela | Rang-promjene i označavanje vlastitog kluba nisu još spojeni; browser/axe/vizual nisu verificirani | Slijedi proširenje podataka | `app/liga/LeagueClient.tsx` |
 | Liga utakmice i rezultati | Datumi bez drugog reda s vremenom u tabeli, kontrastni tokeni i browser/interakcije/vizual nisu verificirani | Sarajevo timezone i postojeći kontrast očuvani | `app/liga/LeagueMatches.tsx` |
+| Liga strijelci i rang-promjene | Browser promjene sezone/kola, greške, own-club i vizual nisu provjereni; kontrastni tokeni odstupaju | Očuvani dostupnost/kontrast i sigurni fetch | `app/liga/LeagueClient.tsx`, `LeagueLeaders.tsx` |
