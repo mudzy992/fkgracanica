@@ -501,31 +501,24 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
           )}
         </div>
       ) : onlineAllowed ? (
-        <form onSubmit={(e) => void handleGuestJoin(e)} className="space-y-4 rounded-2xl border border-border bg-surface p-6">
-          <div>
-            <h2 className="font-display text-lg font-bold text-text">
-              {language === 'en' ? 'Online membership registration' : 'Online učlanjenje'}
-            </h2>
-            <p className="mt-1 text-sm text-text-muted">
-              {language === 'en'
-                ? `Annual fee: ${annualPrice} KM — after creating your account you will be redirected to secure payment.`
-                : `Godišnja članarina: ${annualPrice} KM — nakon registracije preusmjeravamo vas na sigurno online plaćanje.`}
-            </p>
-          </div>
+        <form onSubmit={(e) => void handleGuestJoin(e)} className="space-y-4">
+          <p className="text-sm text-text-muted">
+            {language === 'en' ? <>Annual membership: <strong>{annualPrice} KM</strong> — after registration we will redirect you to secure online payment.</> : <>Godišnja članarina: <strong>{annualPrice} KM</strong> — nakon registracije preusmjeravamo na sigurnu online uplatu.</>}
+          </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               placeholder={language === 'en' ? 'First name' : 'Ime'}
-              className="min-h-11 rounded-xl border border-border bg-background px-3.5 text-sm text-text"
+              className="flex h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-background px-3 py-2 text-[16px] text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:text-sm"
             />
             <input
               type="text"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               placeholder={language === 'en' ? 'Last name' : 'Prezime'}
-              className="min-h-11 rounded-xl border border-border bg-background px-3.5 text-sm text-text"
+              className="flex h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-background px-3 py-2 text-[16px] text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:text-sm"
             />
           </div>
           <input
@@ -534,7 +527,7 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email"
-            className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-text"
+            className="flex h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-background px-3 py-2 text-[16px] text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:text-sm"
           />
           <input
             type="password"
@@ -543,23 +536,23 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder={language === 'en' ? 'Password (min. 6 characters)' : 'Lozinka (min. 6 znakova)'}
-            className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-text"
+            className="flex h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-background px-3 py-2 text-[16px] text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:text-sm"
           />
-          <button
-            type="submit"
-            disabled={busy}
-            className="min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-60"
-          >
-            {busy
-              ? (language === 'en' ? 'Processing…' : 'Obrada…')
-              : (language === 'en' ? `Continue to payment · ${annualPrice} KM` : `Nastavi na plaćanje · ${annualPrice} KM`)}
-          </button>
           <p className="text-xs text-text-muted">
             {language === 'en' ? 'Already have an account? ' : 'Već imate račun? '}
             <Link href="/prijava?next=%2Fclanstvo" className="font-semibold text-primary-light hover:underline">
               {language === 'en' ? 'Sign in' : 'Prijavite se'}
             </Link>
           </p>
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-primary px-4 text-[15px] font-bold leading-none text-white hover:bg-primary-light hover:text-background disabled:opacity-50 sm:h-10 sm:px-5 sm:text-base lg:h-11 lg:px-6 xl:h-10 xl:px-5 xl:text-[15px]"
+          >
+            {busy
+              ? (language === 'en' ? 'Processing…' : 'Obrada…')
+              : (language === 'en' ? `Continue to payment · ${annualPrice} KM` : `Nastavi na plaćanje · ${annualPrice} KM`)}
+          </button>
         </form>
       ) : (
         <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">

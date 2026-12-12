@@ -91,7 +91,7 @@ export function MatchCenterClient({
 
   const isLive = match.status === 'LIVE' || match.status === 'HALFTIME';
   const realtimeEnabled = match.status !== 'FINISHED';
-  const connected = useLiveMatchRealtime(match.id, setMatch, language, { enabled: realtimeEnabled });
+  useLiveMatchRealtime(match.id, setMatch, language, { enabled: realtimeEnabled });
 
   useEffect(() => {
     if (match.status !== 'LIVE') return undefined;
@@ -219,13 +219,7 @@ export function MatchCenterClient({
             </div>
             <ClubSide club={match.awayClub} fallback={language === 'en' ? 'Away' : 'Gost'} align="start" />
           </div>
-          {realtimeEnabled && (
-            <p role="status" className="mt-5 text-[11px] text-white/75">
-              {connected
-                ? (language === 'en' ? 'Connected to live updates (/realtime)' : 'Povezano na prijenos uživo (/realtime)')
-                : (language === 'en' ? 'Waiting for live updates…' : 'Povezivanje na prijenos uživo…')}
-            </p>
-          )}
+
           </div>
         </section>
 

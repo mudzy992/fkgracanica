@@ -28,6 +28,9 @@ const routes = [{id:'layout', route:'/', layout:true}, {id:'layout-scrolled', ro
   {id:'league',route:'/liga'}, {id:'team',route:'/tim'},
   {id:'player',route:'/igrac/'+encodeURIComponent(player.id)}, {id:'membership',route:'/clanstvo'}, {id:'tickets',route:'/ulaznice'},
   {id:'contact',route:'/kontakt'}, {id:'museum',route:'/muzej'}, {id:'hall',route:'/o-klubu/kuca-slavnih'}, {id:'club',route:'/klub/'+encodeURIComponent(club.slug)}];
+const selectedIds = (process.env.VISUAL_PAGES ?? '').split(',').map(value => value.trim()).filter(Boolean);
+const selectedRoutes = selectedIds.length ? routes.filter(item => selectedIds.includes(item.id)) : routes;
+if (selectedIds.some(id => !routes.some(item => item.id === id))) throw new Error('Unknown visual page ID');
 const browser = await chromium.launch({headless:true, args:['--disable-lcd-text','--font-render-hinting=none']});
 async function capture(origin, item, width) {
   const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC'});
@@ -120,7 +123,7 @@ function compare(a,b) {
 }
 const rows=[];
 try {
- for (const item of routes) for (const width of [375,768,1280]) {
+ for (const item of selectedRoutes) for (const width of [375,768,1280]) {
   // Vite hides the menu trigger at lg; no impossible desktop interaction.
   if (item.interaction === 'menu' && width >= 1024) continue;
   const id=`${item.id}-${width}`;

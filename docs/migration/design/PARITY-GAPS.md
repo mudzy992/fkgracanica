@@ -71,3 +71,16 @@ Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; saže
 | Članstvo | Uvećani QR kartice je inline, Vite koristi dijalog | Potrebno portirati dijalog i provjeriti browser, print i HTML | `frontend-next/app/clanstvo/MembershipCardView.tsx` |
 
 | Ulaznice | QR dijalog koristi Vite modal efekte, ali ulazno dugme nije QR thumbnail; browser fokus, Escape, pozadina i scroll-lock nisu verificirani | Potrebna browser i vizual provjera, uskladiti prikaz ulaza | `frontend-next/components/public/ticketing/TicketQrDialog.tsx` |
+
+## Verifikacija — run 49001257990 (prije ispravki)
+
+| Stranica | Nalaz iz metrika | Stanje |
+|---|---|---|
+| Ulaznice | 375: 22,30%; odstupanje od 100–200 px, nedostaje hero, pogrešan font naslova 48/30 px; 3 neuparena landmarka, visina +273 px | Gostujući shell usklađen s Vite; treba ponoviti mjerenje i provjeriti prijavljeno stanje |
+| Članstvo | 768: 14,47%; odstupanje raste na 800–900 px; dva neuparena naslova i dodatni naslov forme, dugme 44/36 px na 375 | Forma i semantika usklađene s Vite; ponoviti mjerenje |
+| Početna | 375: 8,36%; više traka od 1800 px; newsletter dugme 56/36 px i obrnute boje, tri ponavljanja, visina +120 px | Usklađeno dugme; ostale trake zahtijevaju analizu |
+| Match centar | 375: 4,49%; postave počinju 37 px kasnije; dodatni skriveni h1 broji se kao neuparen; vidljivi realtime status ne postoji u Vite | Uklonjen dodatni tekst, realtime ostaje; ponoviti mjerenje |
+| Kontakt | 375: 4,45%; veće trake 700–800 i 1300–1400 px; Pišite nam pomjereno +8 px; 0 neuparenih | Uzrok pomaka nije izolovan iz dostupnih landmarkova, bez nagađanja |
+| Klub | Run 48999419486 prestao nakon Tima; run 49001257990 prestao prije Kluba; log/artefakt nije dostupan (EOF) | N/A, ne tvrditi vizualni rezultat |
+
+E2E 48999419439: sažetak navodi neuspjeh hydration testa za Vijest/Match u UTC i Sarajevo, axe testa desktop/mobile i overflow testa na 375 desktop; 44 prošla. Detaljne greške, elementi, axe pravila i tačna pogođena ruta nisu dostupni: tekstualni izvještaj prevelik za anotacije, artefakt i log vraćaju EOF. Ne tvrditi da je uzrok hidratacija ili da su ostale stranice bez povreda.

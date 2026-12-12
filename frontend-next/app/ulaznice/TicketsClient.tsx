@@ -43,7 +43,7 @@ const PROVIDER_LABELS: Record<PaymentProviderId, string> = {
   paypal: 'PayPal',
 };
 
-export function TicketsClient() {
+export function TicketsClient({ onAuthChange }: { onAuthChange?: (authenticated: boolean) => void }) {
   const { language } = usePublicLanguage();
   const searchParams = useSearchParams();
   const returnInfo = parsePaymentReturnParams(searchParams);
@@ -113,6 +113,8 @@ export function TicketsClient() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => { onAuthChange?.(Boolean(user)); }, [onAuthChange, user]);
 
   // Payment return confirmation (never trusts URL ?paid=1 alone!)
   useEffect(() => {
@@ -341,7 +343,7 @@ export function TicketsClient() {
     );
   }
 
-  if (config?.modulesTicketing === false) {
+  if (user && config?.modulesTicketing === false) {
     return (
       <div className="rounded-2xl border border-border bg-surface p-8 text-sm text-text-muted">
         {language === 'en' ? 'Ticket sales are currently unavailable.' : 'Prodaja ulaznica trenutno nije aktivna.'}
@@ -418,25 +420,9 @@ export function TicketsClient() {
       )}
 
       {!user ? (
-        <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
-          <h2 className="font-display text-lg font-bold text-text">
-            {language === 'en' ? 'Sign in to reserve or buy tickets' : 'Prijavite se za kupovinu ulaznica'}
-          </h2>
-          <p className="text-sm text-text-muted">
-            {returnInfo.paid && returnInfo.sessionId
-              ? (language === 'en'
-                  ? 'Sign in to finish confirming your payment and access your QR tickets.'
-                  : 'Prijavite se da dovršimo potvrdu uplate i prikažemo vaše QR ulaznice.')
-              : (language === 'en'
-                  ? 'Every QR ticket is tied securely to your account so only you can access it.'
-                  : 'Svaka QR ulaznica je sigurno vezana za vaš korisnički račun.')}
-          </p>
-          <Link
-            href={returnHref}
-            className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:bg-primary/90"
-          >
-            {language === 'en' ? 'Sign in' : 'Prijava'}
-          </Link>
+        <div className="space-y-3">
+          <p className="text-text-muted">{returnInfo.paid && returnInfo.sessionId ? (language === 'en' ? 'Sign in to finish confirming your payment and access your QR tickets.' : 'Prijavite se da dovršimo potvrdu uplate i prikažemo vaše QR ulaznice.') : (language === 'en' ? 'Members and guests can buy tickets online or reserve them for the box office — sign-in is required.' : 'Članovi i gosti mogu kupiti ulaznice online ili rezervisati za blagajnu — potrebna je prijava.')}</p>
+          <Link href={returnHref} className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-primary px-4 text-[15px] font-bold text-white hover:bg-primary-light hover:text-background sm:h-10 sm:text-base lg:h-11 xl:h-10 xl:text-[15px]">{language === 'en' ? 'Sign in' : 'Prijavite se'}</Link>
         </div>
       ) : (
         <div className="space-y-5">
