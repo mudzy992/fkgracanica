@@ -12,7 +12,22 @@ if (!api.ok) throw new Error(`Cannot fetch published news: ${api.status}`);
 const data = await api.json(); const articles = Array.isArray(data) ? data : data.data;
 const slug = articles?.find(x => typeof x.slug === 'string' && x.slug)?.slug;
 if (!slug) throw new Error('No seeded published news slug; refusing to measure a fallback page');
-const routes = [{id:'layout', route:'/', layout:true}, {id:'layout-scrolled', route:'/', layout:true, interaction:'scroll'}, {id:'layout-menu', route:'/', interaction:'menu'}, {id:'home',route:'/'}, {id:'news',route:'/vijesti'}, {id:'article',route:'/vijesti/'+encodeURIComponent(slug)}];
+// Resolve real fixture IDs from the shared seeded backend; never measure placeholder 404s.
+async function fixture(endpoint) {
+  const response = await fetch(`http://127.0.0.1:3000/api/v1${endpoint}`);
+  if (!response.ok) throw new Error(`Cannot fetch fixture ${endpoint}: ${response.status}`);
+  return response.json();
+}
+const [matchesData, playersData, club] = await Promise.all([fixture('/matches'), fixture('/players'), fixture('/clubs/own')]);
+const list = value => Array.isArray(value) ? value : value?.data ?? [];
+const matches = list(matchesData), players = list(playersData);
+const match = matches.find(x => x.id), live = matches.find(x => x.id && x.status === 'LIVE'), player = players.find(x => x.id);
+if (!match?.id || !live?.id || !player?.id || !club?.slug) throw new Error('Missing seeded match, LIVE match, player or own club slug; refusing fallback pages');
+const routes = [{id:'layout', route:'/', layout:true}, {id:'layout-scrolled', route:'/', layout:true, interaction:'scroll'}, {id:'layout-menu', route:'/', interaction:'menu'}, {id:'home',route:'/'}, {id:'news',route:'/vijesti'}, {id:'article',route:'/vijesti/'+encodeURIComponent(slug)},
+  {id:'match',route:'/utakmice/'+encodeURIComponent(match.id)}, {id:'live',route:'/live/'+encodeURIComponent(live.id)},
+  {id:'league',route:'/liga'}, {id:'team',route:'/tim'}, {id:'club',route:'/klub/'+encodeURIComponent(club.slug)},
+  {id:'player',route:'/igrac/'+encodeURIComponent(player.id)}, {id:'membership',route:'/clanstvo'}, {id:'tickets',route:'/ulaznice'},
+  {id:'contact',route:'/kontakt'}, {id:'museum',route:'/muzej'}, {id:'hall',route:'/o-klubu/kuca-slavnih'}];
 const browser = await chromium.launch({headless:true, args:['--disable-lcd-text','--font-render-hinting=none']});
 async function capture(origin, item, width) {
   const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC'});

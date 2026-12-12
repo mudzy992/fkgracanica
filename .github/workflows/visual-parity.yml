@@ -17,7 +17,7 @@ permissions:
 jobs:
   visual:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 180
     env:
       CI: 'true'
       COMPOSE_PROJECT_NAME: visual-${{ github.run_id }}-${{ github.run_attempt }}
