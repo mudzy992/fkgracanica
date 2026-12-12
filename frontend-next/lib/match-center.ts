@@ -124,6 +124,7 @@ export function matchCenterShareMeta(
     : new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'bs-BA', {
         dateStyle: 'medium',
         timeStyle: 'short',
+        timeZone: 'Europe/Sarajevo',
       }).format(date);
   const description = [status, formattedDate, match.venue].filter(Boolean).join(' · ');
   return { title, description };

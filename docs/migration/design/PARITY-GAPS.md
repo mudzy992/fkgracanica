@@ -47,3 +47,15 @@
 | Tim | Animacije hero/kartica nisu portirane; squad greška koristi Next error boundary umjesto Vite retry; browser/axe/overflow i vizual nisu verificirani | SSR port i nedostaje browser provjera | `frontend-next/app/tim/page.tsx`, `frontend-next/components/team/` |
 
 | Klub | Hero koristi adaptivne tekstualne tokene umjesto Vite bijele i nema ulazne animacije | Postojeći test kontrasta i SSR port | `frontend-next/app/klub/[slug]/page.tsx` |
+
+### E2E razlika u odnosu na 58/5/0 (dostupni skraćeni sažeci)
+
+| Test | Uzrok | Segment koji je uveo |
+|---|---|---|
+| public-flows showcase gate desktop/mobile | Nepoznat; detalji nedostupni (EOF) | Nepoznat; zahtijeva dijagnostiku |
+| public-flows shell flags desktop/mobile | Nepoznat; detalji nedostupni (EOF) | Nepoznat; zahtijeva dijagnostiku |
+| club-profile seeded club (48953724151) | Nepoznat; nema teksta asercije; prethodno E2E-APP-01 | Nepoznat; potencijalna regresija Klub portova, nije dokazano |
+| hydration ISR UTC/Sarajevo | Nepoznat; oba su već u E2E-HYDRATION-01; metadata format sada koristi Sarajevo, ali nije dokaz uzroka | Nepoznat |
+| axe desktop/mobile (48953724151) | Nedostaju elementi i omjeri; raniji E2E-AXE-01 | Nepoznat |
+
+Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; sažetak ne omogućava pouzdanu atribuciju konkretnih uzroka.

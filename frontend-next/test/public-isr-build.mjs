@@ -49,9 +49,9 @@ try {
   }
   assert.match(logs, /\[public-data\] endpoint=\/seasons status=network-error/);
   mock = createServer((req, res) => {
-    if (req.url === '/api/v1/statistics/standings?seasonId=season-1') correctStandingsRequested = true;
+    if (req.url === '/api/v1/statistics/standings?seasonId=edition-1') correctStandingsRequested = true;
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(req.url === '/api/v1/seasons' ? JSON.stringify([{ id: 'season-1', name: 'RECOVERY SEASON' }]) : JSON.stringify([]));
+    res.end(req.url === '/api/v1/seasons' ? JSON.stringify([{ id: 'season-1', name: 'RECOVERY SEASON', isActive: true, competitions: [{ id: 'edition-1', competitionId: 'league-1', competition: { id: 'league-1', name: 'League', isLeague: true } }] }]) : JSON.stringify([]));
   });
   await new Promise((resolve) => mock.listen(apiPort, '127.0.0.1', resolve));
   const recovered = await fetch(`${base}/liga`);

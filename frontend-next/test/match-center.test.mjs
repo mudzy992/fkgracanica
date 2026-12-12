@@ -82,4 +82,5 @@ test('matchCenterShareMeta builds localized title and description', () => {
   assert.equal(meta.title, 'FK Gračanica 2:1 FK Bratstvo');
   assert.match(meta.description, /Uživo/);
   assert.match(meta.description, /Gradski stadion/);
+  assert.match(meta.description, /15:00/); // Sarajevo, independent of the server timezone.
 });
