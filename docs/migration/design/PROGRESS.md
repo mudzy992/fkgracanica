@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Klub — stadion, sastav i statistika.**
+**SLJEDEĆI SEGMENT: Klub — takmičenja, kola i tabela.**
 
 # Javni sajt — red rada
 
@@ -14,7 +14,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 6 | Live centar | Ugovor, predutakmični hero, sponzori, teren, audio status, broadcast, live bez streama, poluvrijeme i završeno stanje | Implementirano (neverifikovano) | live-finished | — | Audio API, SEO detalji i vizual nisu verificirani; formacijski fallback približan |
 | 7 | Liga | Ugovor, hero, filter, tabela, utakmice, strijelci i rang-promjene | Implementirano (neverifikovano) | league-leaders | — | Animacije i browser/axe/vizual nisu verificirani |
 | 8 | Tim | Ugovor, cinematic hero, izbor sezone, statistika, formacija, spotlight i roster | Implementirano (neverifikovano) | team-roster | — | Animacija, loading/retry i browser/axe/vizual nisu verificirani; grb koristi next/image |
-| 9 | Klub | Ugovor i cinematic hero | U toku | club-hero | — | Stadion, sastav, takmičenja i statistika nisu portirani; animacije i browser/axe/vizual nisu verificirani |
+| 9 | Klub | Ugovor, cinematic hero, stadion, sastav i statistika | U toku | club-squad | — | Takmičenja nisu portirana; animacije i browser/axe/vizual nisu verificirani |
 | 10 | Igrač | — | Nije početo | — | — | — |
 | 11 | Članstvo | — | Nije početo | — | — | — |
 | 12 | Ulaznice | — | Nije početo | — | — | — |
@@ -67,3 +67,5 @@ Tim formacija: portirani responsive teren, igrači i prazni slotovi; lint, typec
 Tim roster: strijelci, klupa i igrači po pozicijama; lint, typecheck, unit, build, SSR i auth-proxy prolaze (postojeće Hall upozorenje). Prikaz animacija i klijentski izbor sezone nisu browser-testirani.
 
 Klub hero: agregatni public endpoint, lokacija, KPI i link na tim; lint, typecheck, unit, build, SSR, 404 i auth-proxy prolaze. Radi postojećeg testa kontrasta korištene su adaptivne boje umjesto Vite white/opacity; animacije i browser/vizual ostaju neprovjereni.
+
+Klub stadion/sastav/statistika: lint, typecheck, unit, build, SSR, 404 i auth-proxy prolaze; vizual i interakcije nisu browser-verificirani. Spotlight trenutno bira igrače iz slotova umjesto cijele liste profila.
