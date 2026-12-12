@@ -4,62 +4,14 @@ import { PublicText } from '../../components/public/PublicText';
 import { MembershipClient } from './MembershipClient';
 
 export const revalidate = 60;
-
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — Članstvo', en: 'FK Gračanica — Membership' },
   { bs: 'Učlani se u FK Gračanica', en: 'Join FK Gračanica' },
   { alternates: { canonical: '/clanstvo' } },
 );
-
 export default function ClanstvoPage() {
-  return (
-    <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <h1 className="font-display text-display font-bold">
-            <PublicText bs="Članstvo" en="Membership" />
-          </h1>
-          <p className="mt-2 text-text-muted">
-            <PublicText
-              bs="Postani dio kluba — podrži FK Gračanica i ostvari članske pogodnosti."
-              en="Become part of the club — support FK Gračanica and unlock member benefits."
-            />
-          </p>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-border bg-surface p-5 text-center">
-            <p className="text-2xl font-bold text-primary-light">50 KM</p>
-            <p className="mt-1 text-xs uppercase tracking-wider text-text-muted">
-              <PublicText bs="Godišnje" en="Per year" />
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface p-5 text-center">
-            <p className="text-2xl font-bold text-primary-light">20%</p>
-            <p className="mt-1 text-xs uppercase tracking-wider text-text-muted">
-              <PublicText bs="Popust na ulaznice" en="Ticket discount" />
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface p-5 text-center">
-            <p className="text-2xl font-bold text-primary-light">QR</p>
-            <p className="mt-1 text-xs uppercase tracking-wider text-text-muted">
-              <PublicText bs="Digitalna kartica" en="Digital card" />
-            </p>
-          </div>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-text-muted">
-              <PublicText bs="Učitavanje…" en="Loading…" />
-            </div>
-          }
-        >
-          <MembershipClient />
-        </Suspense>
-      </div>
-    </div>
-  );
+  return <div className="pb-16">
+    <header className="border-b border-[var(--border-subtle)] bg-[image:var(--gradient-page-hero)]"><div className="mx-auto max-w-6xl px-4 text-center sm:px-6 py-12 sm:py-16 md:py-20"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent sm:text-sm"><PublicText bs="Zajednica" en="Community" /></p><h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-text sm:mt-3 sm:text-4xl md:text-5xl"><PublicText bs="Članstvo" en="Membership" /></h1><p className="mx-auto mt-3 max-w-2xl text-base text-text-muted sm:mt-4 sm:text-lg"><PublicText bs="Pridružite se klubu i podržite FK Gračanica kao registrirani član." en="Join the club and support FK Gračanica as a registered member." /></p></div></header>
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6"><Suspense fallback={<div className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-text-muted"><PublicText bs="Učitavanje…" en="Loading…" /></div>}><MembershipClient /></Suspense></div>
+  </div>;
 }

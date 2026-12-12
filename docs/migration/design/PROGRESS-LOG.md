@@ -49,3 +49,5 @@ Klub takmičenja: kalendar, kola, utakmice i tabela sa postojećim modul-flagom;
 Igrač hero: public profil endpoint, pozicija, broj, fotografija i klub; lint, typecheck, unit, build, ISR, SSR, 404 i auth-proxy prošli. Kontrastni test zahtijeva adaptivni tekst i sm:flex-row; browser/vizual nije provjeren. Jedini ponovni E2E pokušaj 48953724151 otkazan zbog narednih pushova; uzrok hydrationa/club-profile ostaje nepotvrđen.
 
 Igrač biografija/statistika/historija: lint, typecheck, unit, build, ISR, SSR, 404 i auth-proxy prolaze; datum je u Sarajevo zoni. Historija se dohvaća na serveru, pa loading/greška nisu identični Vite queryju; browser i vizual nisu provjereni.
+
+Članstvo hero: PageHeroHeader za gosta prenesen; uklonjene nedokazane statične cijene/popusti. Postojeća potvrda plaćanja nije mijenjana. Lint/typecheck/unit/build/ISR/SSR/auth-proxy i F2 membership integracija prolaze; račun/forma i browser ostaju.
