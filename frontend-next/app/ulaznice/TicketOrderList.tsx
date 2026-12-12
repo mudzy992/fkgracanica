@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { QrCodeImage } from '../../components/public/QrCodeImage';
+import { TicketQrDialog } from '../../components/public/ticketing/TicketQrDialog';
 import type { PaymentProviderId } from '../../lib/payment-return';
 import type { PublicLanguage } from '../../lib/public-language';
 import {
@@ -42,6 +42,7 @@ export function TicketOrderList({
   onPayOnline,
   onCancelOrder,
   onRequestRefund,
+  onSessionExpired,
 }: {
   orders: TicketOrderRow[];
   providers: PaymentProviderId[];
@@ -50,9 +51,10 @@ export function TicketOrderList({
   onPayOnline: (orderId: string, provider: PaymentProviderId) => void;
   onCancelOrder: (orderId: string) => void;
   onRequestRefund: (orderId: string) => void;
+  onSessionExpired?: () => void;
 }) {
   const [filter, setFilter] = useState<TicketOrderFilter>('all');
-  const [enlargedTicketId, setEnlargedTicketId] = useState<string | null>(null);
+  const [selectedTicket, setSelectedTicket] = useState<{ orderId: string; ticketId: string } | null>(null);
   const filtered = filterTicketOrders(orders, filter);
 
   const filterLabels: Record<TicketOrderFilter, string> = language === 'en'
@@ -61,6 +63,7 @@ export function TicketOrderList({
 
   return (
     <div className="space-y-4">
+      {selectedTicket && <TicketQrDialog orderId={selectedTicket.orderId} ticketId={selectedTicket.ticketId} onClose={() => setSelectedTicket(null)} onExpired={() => { setSelectedTicket(null); onSessionExpired?.(); }} />}
       <div className="flex flex-wrap gap-2">
         {(['all', 'active', 'reserved', 'closed'] as const).map((key) => (
           <button
@@ -114,7 +117,6 @@ export function TicketOrderList({
                 <div className="space-y-3">
                   {(order.tickets ?? []).map((ticket) => {
                     const showQr = canShowTicketQr(ticket.status);
-                    const isEnlarged = enlargedTicketId === ticket.id;
 
                     return (
                       <div
@@ -141,23 +143,9 @@ export function TicketOrderList({
                           )}
                         </div>
 
-                        {showQr && ticket.qrCode && (
-                          <button
-                            type="button"
-                            onClick={() => setEnlargedTicketId(isEnlarged ? null : ticket.id)}
-                            className="flex flex-col items-center gap-1 self-start rounded-xl bg-white/5 p-2 transition hover:bg-white/10 sm:self-center"
-                            aria-label={language === 'en' ? 'Toggle QR ticket size' : 'Uvećaj ili smanji QR ulaznicu'}
-                          >
-                            <QrCodeImage
-                              value={ticket.qrCode}
-                              alt={`QR ${ticket.category}`}
-                              size={isEnlarged ? 220 : 112}
-                            />
-                            <span className="text-[10px] text-text-muted">
-                              {isEnlarged
-                                ? (language === 'en' ? 'Shrink QR' : 'Smanji QR')
-                                : (language === 'en' ? 'Enlarge QR' : 'Uvećaj QR')}
-                            </span>
+                        {showQr && (
+                          <button type="button" onClick={() => setSelectedTicket({ orderId: order.id, ticketId: ticket.id })} className="shrink-0 rounded-lg border-2 border-primary/30 bg-white p-2 text-sm font-semibold text-slate-900 transition hover:border-primary" aria-label={language === 'en' ? 'Show ticket QR' : 'Prikaži QR ulaznice'}>
+                            {language === 'en' ? 'Show QR' : 'Prikaži QR'}
                           </button>
                         )}
                       </div>

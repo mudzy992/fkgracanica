@@ -69,3 +69,5 @@ Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; saže
 | Članstvo | Tab ulaznica koristi Next listu narudžbi i pojednostavljenu sezonsku kartu umjesto Vite grupisanja/dijaloga i digitalne karte | Privremeni BFF port, kompletan vizual i ponašanje ostaju | `frontend-next/app/clanstvo/MemberTickets.tsx`, `frontend-next/app/ulaznice/TicketOrderList.tsx` |
 
 | Članstvo | Uvećani QR kartice je inline, Vite koristi dijalog | Potrebno portirati dijalog i provjeriti browser, print i HTML | `frontend-next/app/clanstvo/MembershipCardView.tsx` |
+
+| Ulaznice | QR dijalog koristi Vite modal efekte, ali ulazno dugme nije QR thumbnail; browser fokus, Escape, pozadina i scroll-lock nisu verificirani | Potrebna browser i vizual provjera, uskladiti prikaz ulaza | `frontend-next/components/public/ticketing/TicketQrDialog.tsx` |

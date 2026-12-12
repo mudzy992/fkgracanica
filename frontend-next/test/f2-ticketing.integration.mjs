@@ -3,6 +3,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadOwnedTicketQr } from '../lib/ticket-qr-dialog.mjs';
 import { generateQrCode } from '../../backend/src/common/utils/qr.util.ts';
 import { isHighEntropyTicketQrCode } from '../lib/ticketing-public.ts';
 
@@ -300,6 +301,15 @@ try {
   const foreignTicketId = await fetch(`${origin}/api/backend/ticketing/orders/tkt-a-1`, { headers: { Cookie: cookiesB } });
   assert.ok([403, 404].includes(foreignTicketId.status));
   assert.doesNotMatch(await foreignTicketId.text(), new RegExp(secretQr));
+
+  // Exercise the dialog loader through the actual BFF with each user's session.
+  const asUser = (cookie) => (path, options) => fetch(`${origin}${path}`, { ...options, headers: { Cookie: cookie } });
+  const deniedDialog = await loadOwnedTicketQr('ord-a-1', 'tkt-a-1', undefined, asUser(cookiesB));
+  assert.deepEqual(deniedDialog, { kind: 'unavailable' });
+  const ownerDialog = await loadOwnedTicketQr('ord-a-1', 'tkt-a-1', undefined, asUser(cookiesA));
+  assert.deepEqual(ownerDialog, { kind: 'ready', qr: secretQr });
+  const foreignTicketInOwnOrder = await loadOwnedTicketQr('ord-a-1', 'some-other-ticket', undefined, asUser(cookiesA));
+  assert.deepEqual(foreignTicketInOwnOrder, { kind: 'unavailable' });
 
   const userBList = await fetch(`${origin}/api/backend/ticketing/orders`, { headers: { Cookie: cookiesB } });
   assert.equal(userBList.status, 200);

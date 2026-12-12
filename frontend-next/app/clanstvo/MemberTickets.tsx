@@ -61,6 +61,6 @@ export function MemberTickets({ config, onExpired }: { config: PublicTicketingCo
   return <div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-lg font-semibold text-text">Moje ulaznice</h3><p className="text-sm text-text-muted">Pregled po utakmicama — kliknite za detalje.</p></div><Link href="/ulaznice" className="rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-sm font-medium text-text hover:bg-surface">Kupi ulaznice</Link></div>
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     {pass?.status === 'ACTIVE' && pass.qrCode && <div className="space-y-2"><h4 className="text-sm font-semibold text-text">Sezonska karta</h4><div className="rounded-xl border border-[var(--border-subtle)] bg-surface/20 p-4"><p>{pass.season?.name ?? 'Sezona'}</p><QrCodeImage value={pass.qrCode} alt="QR sezonske karte" size={148} /></div></div>}
-    {!error && <TicketOrderList orders={orders} providers={getReadyPaymentProviders(config)} busy={busy} language={language} onPayOnline={(id, provider) => void pay(id, provider)} onCancelOrder={(id) => void action(id, 'cancel')} onRequestRefund={(id) => void action(id, 'refund')} />}
+    {!error && <TicketOrderList onSessionExpired={onExpired} orders={orders} providers={getReadyPaymentProviders(config)} busy={busy} language={language} onPayOnline={(id, provider) => void pay(id, provider)} onCancelOrder={(id) => void action(id, 'cancel')} onRequestRefund={(id) => void action(id, 'refund')} />}
   </div>;
 }

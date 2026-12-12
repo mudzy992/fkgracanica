@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Članstvo — grupisanje ulaznica i QR dijalog.**
+**SLJEDEĆI SEGMENT: Članstvo — grupisanje ulaznica po utakmici.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -32,4 +32,4 @@
 
 ## Stanje CI
 
-CI 48983804558: success; vizual 48983804566: u toku pri provjeri; E2E 48953724151: 49/14/0, rerun korisnik pokreće. Detalji: PROGRESS-LOG.md.
+CI 48985501438: success; vizual 48985501416: success; E2E 48985501404: failure, detalji nisu pregledani; rerun korisnik pokreće. Detalji: PROGRESS-LOG.md.

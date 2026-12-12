@@ -587,6 +587,7 @@ export function TicketsClient() {
 
           {tab === 'orders' && (
             <TicketOrderList
+              onSessionExpired={() => setReturnStatus('unauthenticated')}
               orders={orders}
               providers={providers}
               busy={busy}
