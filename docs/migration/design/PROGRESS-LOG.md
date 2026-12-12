@@ -41,3 +41,5 @@ Klub hero: agregatni public endpoint, lokacija, KPI i link na tim; lint, typeche
 Klub stadion/sastav/statistika: lint, typecheck, unit, build, SSR, 404 i auth-proxy prolaze; vizual i interakcije nisu browser-verificirani. Spotlight trenutno bira igrače iz slotova umjesto cijele liste profila.
 
 CI regresija: `public-isr-build.mjs` nije odražavao oblik kalendara/izdanja uveden portom Lige; fixture sada uključuje ligu i provjerava edition ID bez slabljenja zahtjeva. Lokalni test prolazi. `matchCenterShareMeta` nije imao fiksnu Sarajevo zonu; ispravljeno i testirano u UTC i New York. Ovo nije dokaz da je E2E hydration pad riješen. E2E 48953724151 attempt 1: 49 prošlo, 14 palo, 0 flaky; test club-profile se vratio u odnosu na 48883541180; izvještaj nije dostupan osim skraćenog sažetka, puni log EOF. E2E rerun (isti ID, attempt 2) pokrenut jednom, bez čekanja.
+
+Liga: `Date.now()` u odabiru narednog meča premješten iz rendera u effect (inicijalni render determinističan); unit, lint, typecheck, build, ISR recovery i SSR prolaze. Nije dokazana veza s E2E hydration padovima detaljnih ruta.
