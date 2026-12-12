@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Tim — formacija i početna postava.**
+**SLJEDEĆI SEGMENT: Tim — spotlight i roster.**
 
 # Javni sajt — red rada
 
@@ -13,7 +13,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi, statistika, snimci, vijesti i odobrenje | Implementirano (neverifikovano) | match-related | — | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
 | 6 | Live centar | Ugovor, predutakmični hero, sponzori, teren, audio status, broadcast, live bez streama, poluvrijeme i završeno stanje | Implementirano (neverifikovano) | live-finished | — | Audio API, SEO detalji i vizual nisu verificirani; formacijski fallback približan |
 | 7 | Liga | Ugovor, hero, filter, tabela, utakmice, strijelci i rang-promjene | Implementirano (neverifikovano) | league-leaders | — | Animacije i browser/axe/vizual nisu verificirani |
-| 8 | Tim | Ugovor, cinematic hero, izbor sezone i sezonska statistika | U toku | team-season | — | Formacija i roster nisu portirani; animacija, interakcije, browser/axe/vizual nisu verificirani |
+| 8 | Tim | Ugovor, cinematic hero, izbor sezone, statistika i formacija | U toku | team-formation | — | Spotlight i roster nisu portirani; animacija, interakcije, browser/axe/vizual nisu verificirani |
 | 9 | Klub | — | Nije početo | — | — | — |
 | 10 | Igrač | — | Nije početo | — | — | — |
 | 11 | Članstvo | — | Nije početo | — | — | — |
@@ -61,3 +61,5 @@ Pregled e59685fd: CI 48883541175 i vizual 48883541202 uspješni; E2E 48883541180
 Provjera b05a6a8d: CI, E2E i vizualni runovi su bili u toku. Tim hero: lint, typecheck, unit, build, SSR i auth-proxy prolaze; postojeće Hall a11y lint upozorenje ostaje. Hero koristi jači kontrast teksta nego Vite; animacija nije portirana. Izbor sezone ostaje sljedeći segment.
 
 Provjera 5ee593d4: CI, E2E i vizual u toku; b05a6a8d CI/E2E otkazani, vizual u toku. Tim izbor sezone: lint, typecheck, unit, build, SSR i auth-proxy prolaze; browser izbor i vizual nisu provjereni. Nakon neuspješnog klijentskog dohvata zadržava se zadnja statistika.
+
+Tim formacija: portirani responsive teren, igrači i prazni slotovi; lint, typecheck, unit, build, SSR i auth-proxy prolaze. Vizual, axe i overflow u browseru nisu provjereni.

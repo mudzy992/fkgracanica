@@ -49,7 +49,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/cms/pages/home') return response.end(JSON.stringify(page));
   if (pathname === '/api/v1/cms/pages/engleska') return response.end(JSON.stringify({ ...page, slug: 'engleska' }));
   if (pathname === '/api/v1/clubs/own') return response.end(JSON.stringify({ id: 'club-1', name: 'FK Gračanica' }));
-  if (pathname === '/api/v1/clubs/club-1/squad') return response.end(JSON.stringify({ formation: { def: 4, mid: 4, fwd: 2 }, slots: [{ isBench: false, player: { id: 'p1', firstName: 'Amar', lastName: 'Igrač' } }] }));
+  if (pathname === '/api/v1/clubs/club-1/squad') return response.end(JSON.stringify({ formation: { def: 4, mid: 4, fwd: 2 }, slots: [{ id: 's1', lineRole: 'FWD', positionX: 75, positionY: 45, isBench: false, player: { id: 'p1', firstName: 'Amar', lastName: 'Igrač' } }] }));
   if (pathname === '/api/v1/clubs/club-1/participations') return response.end(JSON.stringify([]));
   if (pathname === '/api/v1/clubs/club-1/stats') return response.end(JSON.stringify({ season: { id: 'season-1', name: '2025/26' }, standing: null, totals: { goals: 9, assists: 3, appearances: 12, yellowCards: 2, redCards: 0 }, players: [] }));
   if (pathname === '/api/v1/players') { assert.match(request.url, /activeOnly=true/); assert.match(request.url, /clubId=club-1/); return response.end(JSON.stringify([{ id: 'p1', firstName: 'Asim', lastName: 'Softić', number: 9, position: 'Napadač' }, { id: 'p2', firstName: 'Marko', lastName: 'Hadžić', number: null, photoPath: 'originals/igrac.jpg' }, { id: 'p3', firstName: 'Treći', lastName: 'Igrač' }])); }
@@ -269,7 +269,7 @@ try {
   const teamResponse = await fetch(`${base}/tim`);
   const teamHtml = await teamResponse.text();
   assert.equal(teamResponse.status, 200);
-  for (const text of ['Profesionalni kadar', '4-4-2', '2025/26', 'Amar', 'Statistike sezone']) assert.ok(teamHtml.includes(text), `team missing ${text}`);
+  for (const text of ['Profesionalni kadar', '4-4-2', '2025/26', 'Amar', 'Startna postava', 'A. Igrač', 'Statistike sezone']) assert.ok(teamHtml.includes(text), `team missing ${text}`);
 
   const halftimeResponse = await fetch(`${base}/live/halftime-test`);
   const halftimeHtml = await halftimeResponse.text();

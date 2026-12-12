@@ -2,6 +2,7 @@ import { dynamicPublicData as publicData, dynamicPublicOptionalData as publicOpt
 import Link from 'next/link';
 import { MapPin, Shield, Users } from 'lucide-react';
 import { TeamSeasonStatsSection } from '@/components/team/TeamSeasonStatsSection';
+import { TeamFormationSection, type SquadSlot } from '@/components/team/TeamFormationSection';
 import type { ClubSeasonStats } from '@/components/team/types';
 import type { ClubParticipation } from '@/lib/club-participation';
 import Image from 'next/image';
@@ -20,7 +21,6 @@ export const metadata = staticPublicMetadata(
 
 type Club = { id: string; name: string; slug?: string | null; crestPath?: string | null; logoPath?: string | null; stadium?: string | null; city?: string | null; stadiumRel?: { name?: string | null; city?: string | null } | null };
 type ClubStats = ClubSeasonStats;
-type SquadSlot = { player?: { id: string; firstName: string; lastName: string; number?: number | null; photoPath?: string | null } | null; isBench?: boolean };
 
 async function getOwnClub(): Promise<Club | null> {
   const value = await publicData('/clubs/own', '/clubs/own', (v): v is Club | null => v === null || (!!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'name' in v && typeof v.name === 'string'));
@@ -55,6 +55,7 @@ export default async function TimPage() {
       {squad && players.length > 0 && <p className="mt-4 flex items-center justify-center gap-2 text-xs uppercase tracking-wider text-white/75"><Users size={12} />{squad.slots.filter((slot) => !slot.isBench && slot.player).length} u startnoj postavi · {squad.slots.filter((slot) => slot.isBench && slot.player).length} na klupi</p>}
       </div></header>
       <div className="mx-auto max-w-6xl space-y-14 px-4 pt-12 sm:px-6 sm:space-y-16">
+        {squad?.slots.length ? <TeamFormationSection squad={squad} /> : null}
         {!players.length ? (
           <div className="rounded-xl border border-border bg-surface p-12 text-center text-text-muted">
             <PublicText bs="Sastav trenutno nije dostupan." en="The squad is temporarily unavailable." />
