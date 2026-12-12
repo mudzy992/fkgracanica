@@ -245,3 +245,13 @@ test('member overview uses BFF with no browser token handling and fixed-zone dat
   assert.match(source, /formatSarajevoDateTime/);
   assert.doesNotMatch(source, /getAccessToken|getRefreshToken|localStorage|Authorization|toLocaleString/);
 });
+
+test('membership card export escapes member text and protects QR behind active status', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../app/clanstvo/MembershipCardView.tsx', import.meta.url), 'utf8');
+  const doc = await readFile(new URL('../lib/membership-card-document.ts', import.meta.url), 'utf8');
+  assert.match(source, /membership\.status === 'ACTIVE' && card\.qrCode/);
+  assert.match(source, /buildMembershipCardsHtml/);
+  assert.match(doc, /escapeHtml\(data\.memberName\)/);
+  assert.match(doc, /escapeHtml\(data\.cardNumber\)/);
+});

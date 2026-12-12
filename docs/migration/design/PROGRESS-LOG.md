@@ -61,3 +61,5 @@ Sigurnost članstvo/ulaznice: RED/GREEN za sanitizaciju povratne putanje, istekl
 Članstvo pregled: status, sljedeća utakmica i nepročitane obavijesti preko postojećih BFF endpointa; greške ne prikazuju izmišljene brojeve. Lint/typecheck/unit/build/ISR/F2/auth-proxy prolaze, browser/axe/vizual nisu provjereni.
 
 Članstvo tabovi: narudžbe, dozvoljene akcije i aktivna sezonska karta koriste BFF i backend statuse; potvrda cijene je serverska, submit zaštićen. Prikaz zasad ponovo koristi postojeću Next listu narudžbi, a ne Vite grupisanje/dijalog; potrebno portirati. Lint/typecheck/unit/build/F2/auth-proxy prolaze; browser, vizual, stvarni backend i axe nisu provjereni.
+
+Članstvo digitalna kartica: Vite raspored i offline HTML/print, QR samo uz aktivan backend status; tekst u dokumentu escapeovan. QR uvećanje je inline umjesto Vite dijaloga. Lint/typecheck/unit/build/ISR/F2/auth-proxy prolaze; browser/axe/vizual i stvarni backend nisu provjereni.

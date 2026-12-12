@@ -67,3 +67,5 @@ Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; saže
 | Igrač | Historija utakmica učitava se na serveru umjesto zasebnog Vite loading/query stanja; browser nije verificiran | SSR port | `frontend-next/app/igrac/[id]/page.tsx` |
 
 | Članstvo | Tab ulaznica koristi Next listu narudžbi i pojednostavljenu sezonsku kartu umjesto Vite grupisanja/dijaloga i digitalne karte | Privremeni BFF port, kompletan vizual i ponašanje ostaju | `frontend-next/app/clanstvo/MemberTickets.tsx`, `frontend-next/app/ulaznice/TicketOrderList.tsx` |
+
+| Članstvo | Uvećani QR kartice je inline, Vite koristi dijalog | Potrebno portirati dijalog i provjeriti browser, print i HTML | `frontend-next/app/clanstvo/MembershipCardView.tsx` |

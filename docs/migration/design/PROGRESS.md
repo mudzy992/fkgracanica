@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Članstvo — Vite prikaz kartice i grupisanje ulaznica.**
+**SLJEDEĆI SEGMENT: Članstvo — grupisanje ulaznica i QR dijalog.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | 8 | Tim | Ugovor, cinematic hero, izbor sezone, statistika, formacija, spotlight i roster | Implementirano (neverifikovano) | team-roster | — | Animacija, loading/retry i browser/axe/vizual nisu verificirani; grb koristi next/image |
 | 9 | Klub | Ugovor, hero, stadion, sastav, statistika i takmičenja | Implementirano (neverifikovano) | club-competitions | — | Animacije, interakcije, browser/axe/vizual nisu verificirani; djelimično drugačije rukovanje greškama |
 | 10 | Igrač | Ugovor, hero, biografija, statistika i historija | Implementirano (neverifikovano) | player-stats | — | Browser/axe/vizual nisu verificirani; loading i greške historije se razlikuju |
-| 11 | Članstvo | Ugovor, hero, FormShell, profil, obavijesti, pregled i tabovi | U toku | membership-tabs | — | Kartica i grupisanje ulaznica još nisu 1:1; browser/axe/vizual nisu verificirani |
+| 11 | Članstvo | Ugovor, hero, profil, pregled, tabovi i digitalna kartica | U toku | membership-card | — | Grupisanje ulaznica i QR dijalog nisu 1:1; browser/axe/vizual nisu verificirani |
 | 12 | Ulaznice | — | Nije početo | — | — | — |
 | 13 | Galerija | — | Nije početo | — | — | — |
 | 14 | Galerija detalj | — | Nije početo | — | — | — |
