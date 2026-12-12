@@ -75,3 +75,5 @@ Verifikacija: pokrenut izolovani ciljani Klub run 49005530667; bogat opt-in E2E 
 Galerija lista: Vite hero, šest bento rasporeda, fallback bez slike, broj i link; SSR mock test i stvarni HTTP 404 detalja prolaze uz lint/typecheck/unit/build/ISR. Segmentni loading.tsx uklonjen nakon što je izazvao soft-404 detalja; animacije, loading i browser/axe/vizual ostaju.
 
 Galerija detalj: Vite hero, SafeCmsHtml opis, postojeći foto bento i pravi 404; mock HTTP provjerava prikaz/putanju i uklanjanje script taga. Hero koristi adaptivne boje i next/image radi postojećih guardova; lightbox se još razlikuje. Lint/typecheck/unit/build/ISR i 7 dinamičkih 404 prolaze; browser/axe/vizual neprovjereni. Klub 49005530667 neuspješan, JSON prazan, log EOF.
+
+Galerija detalj lightbox: Vite izgled i navigacija bez kruženja, Escape/strelice, klik pozadine, fokus i scroll cleanup. Pure unit test granica i statička provjera lifecycle, mock SSR/404, lint/typecheck/unit/build/ISR prošli; ponašanje u browseru i axe nisu verificirani.

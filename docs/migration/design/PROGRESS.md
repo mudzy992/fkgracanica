@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Galerija detalj — Vite lightbox.**
+**SLJEDEĆI SEGMENT: O klubu — ugovor i hero/vremenska linija.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | 11 | Članstvo | Ugovor, hero, profil, pregled, tabovi i digitalna kartica | U toku | membership-card | 0,15 / 0,09 / 0,21 | Grupisanje ulaznica i QR dijalog nisu 1:1; browser/axe/vizual nisu verificirani |
 | 12 | Ulaznice | — | Nije početo | — | 0,06 / 0,02 / 0,20 | — |
 | 13 | Galerija | Ugovor, hero i bento lista | Implementirano (neverifikovano) | gallery-list | — | Animacije i loading nisu 1:1; browser/axe/vizual nisu verificirani |
-| 14 | Galerija detalj | Hero, opis, foto bento, 404 | U toku | gallery-detail-hero | — | Lightbox se razlikuje od Vitea; browser/axe/vizual nisu verificirani |
+| 14 | Galerija detalj | Hero, opis, foto bento, lightbox i 404 | Implementirano (neverifikovano) | gallery-lightbox | — | Adaptivne hero boje; browser/axe/vizual nisu verificirani |
 | 15 | Muzej | Ugovor; cinematic hero; filteri i kartice | U toku | museum-collection | 1,37 / 1,16 / 1,32 | Animacije, ponašanje u browseru i vizual još nisu verificirani |
 | 16 | O klubu | — | Nije početo | — | — | — |
 | 17 | Kuća slavnih | Ugovor; cinematic hero; grupisanje, kartice i dijalog | U toku | hof-collection | 0,00 / 0,00 / 0,07 | Animacije, dijalog u browseru i vizual nisu verificirani |

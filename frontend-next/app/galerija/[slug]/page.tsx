@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { mediaUrl } from '../../../lib/media';
 import { SafeCmsHtml } from '../../../lib/safe-cms-html';
 import { PublicText } from '../../../components/public/PublicText';
-import { GalleryPhotoGrid } from '@/components/public/GalleryPhotoGrid';
+import { GalleryAlbumBento } from '@/components/public/gallery/GalleryAlbumBento';
 import { NewsSectionTitle } from '@/components/news/NewsSectionTitle';
 import { ArrowLeft, Images } from 'lucide-react';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
@@ -87,7 +87,7 @@ export default async function GalleryDetailPage({
     </header>
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
       {data.description && <div className="glass-premium mb-10 rounded-2xl p-6 sm:p-8"><SafeCmsHtml html={data.description} className="text-base leading-relaxed text-text-muted" /></div>}
-      {photos.length > 0 && <section><NewsSectionTitle><PublicText bs="Fotografije" en="Photos" /></NewsSectionTitle><GalleryPhotoGrid photos={photos} newsBento /></section>}
+      {photos.length > 0 && <section><NewsSectionTitle><PublicText bs="Fotografije" en="Photos" /></NewsSectionTitle><GalleryAlbumBento photos={photos} /></section>}
     </div>
   </div>;
 }
