@@ -43,3 +43,5 @@
 | Liga tabela | Rang-promjene i označavanje vlastitog kluba nisu još spojeni; browser/axe/vizual nisu verificirani | Slijedi proširenje podataka | `app/liga/LeagueClient.tsx` |
 | Liga utakmice i rezultati | Datumi bez drugog reda s vremenom u tabeli, kontrastni tokeni i browser/interakcije/vizual nisu verificirani | Sarajevo timezone i postojeći kontrast očuvani | `app/liga/LeagueMatches.tsx` |
 | Liga strijelci i rang-promjene | Browser promjene sezone/kola, greške, own-club i vizual nisu provjereni; kontrastni tokeni odstupaju | Očuvani dostupnost/kontrast i sigurni fetch | `app/liga/LeagueClient.tsx`, `LeagueLeaders.tsx` |
+
+| Tim | Animacije hero/kartica nisu portirane; squad greška koristi Next error boundary umjesto Vite retry; browser/axe/overflow i vizual nisu verificirani | SSR port i nedostaje browser provjera | `frontend-next/app/tim/page.tsx`, `frontend-next/components/team/` |

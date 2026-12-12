@@ -2,7 +2,8 @@ import { mediaUrl } from '@/lib/media';
 import { NewsSectionTitle } from '../news/NewsSectionTitle';
 import { PitchMarkings } from './PitchMarkings';
 
-export type SquadSlot = { id: string; lineRole: string; positionX: number; positionY: number; isBench: boolean; player?: { id: string; firstName: string; lastName: string; number?: number | null; photoPath?: string | null } | null };
+export type TeamPlayer = { id: string; firstName: string; lastName: string; number?: number | null; photoPath?: string | null; position?: string | null };
+export type SquadSlot = { id: string; lineRole: string; positionX: number; positionY: number; isBench: boolean; player?: TeamPlayer | null };
 type Squad = { formation?: { def: number; mid: number; fwd: number } | null; slots: SquadSlot[] };
 const labels: Record<string, string> = { GK: 'Golman', DEF: 'Odbrana', MID: 'Vezni', FWD: 'Napadač' };
 function FormationPitch({ slots, horizontal }: { slots: SquadSlot[]; horizontal: boolean }) {
