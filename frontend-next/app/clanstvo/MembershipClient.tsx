@@ -38,7 +38,7 @@ const PROVIDER_LABELS: Record<PaymentProviderId, string> = {
   paypal: 'PayPal',
 };
 
-export function MembershipClient() {
+export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: boolean) => void }) {
   const { language } = usePublicLanguage();
   const searchParams = useSearchParams();
   const returnInfo = parsePaymentReturnParams(searchParams);
@@ -47,6 +47,7 @@ export function MembershipClient() {
   const [config, setConfig] = useState<PublicTicketingConfig | null>(null);
   const [user, setUser] = useState<AuthUserSummary | null>(null);
   const [memberships, setMemberships] = useState<MembershipRow[]>([]);
+  useEffect(() => { onAuthChange?.(Boolean(user)); }, [onAuthChange, user]);
   const [returnStatus, setReturnStatus] = useState<PaymentReturnOutcomeStatus>('idle');
   const [returnError, setReturnError] = useState<string | null>(null);
   const [awaitingPayId, setAwaitingPayId] = useState<string | null>(null);

@@ -51,3 +51,5 @@ Igrač hero: public profil endpoint, pozicija, broj, fotografija i klub; lint, t
 Igrač biografija/statistika/historija: lint, typecheck, unit, build, ISR, SSR, 404 i auth-proxy prolaze; datum je u Sarajevo zoni. Historija se dohvaća na serveru, pa loading/greška nisu identični Vite queryju; browser i vizual nisu provjereni.
 
 Članstvo hero: PageHeroHeader za gosta prenesen; uklonjene nedokazane statične cijene/popusti. Postojeća potvrda plaćanja nije mijenjana. Lint/typecheck/unit/build/ISR/SSR/auth-proxy i F2 membership integracija prolaze; račun/forma i browser ostaju.
+
+Članstvo FormShell: naslov i raspored reaguju na postojeći auth rezultat bez dodatnog auth dohvata; jedan h1. Nije mijenjan postupak potvrde plaćanja. Lint/typecheck/unit/build/ISR/SSR/F2 membership/auth-proxy prolaze; browser/axe/vizual nisu provjereni.

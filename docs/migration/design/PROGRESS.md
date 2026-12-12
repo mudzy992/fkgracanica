@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Članstvo — račun, pristup i forma.**
+**SLJEDEĆI SEGMENT: Članstvo — kartica, račun i ulaznice.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | 8 | Tim | Ugovor, cinematic hero, izbor sezone, statistika, formacija, spotlight i roster | Implementirano (neverifikovano) | team-roster | — | Animacija, loading/retry i browser/axe/vizual nisu verificirani; grb koristi next/image |
 | 9 | Klub | Ugovor, hero, stadion, sastav, statistika i takmičenja | Implementirano (neverifikovano) | club-competitions | — | Animacije, interakcije, browser/axe/vizual nisu verificirani; djelimično drugačije rukovanje greškama |
 | 10 | Igrač | Ugovor, hero, biografija, statistika i historija | Implementirano (neverifikovano) | player-stats | — | Browser/axe/vizual nisu verificirani; loading i greške historije se razlikuju |
-| 11 | Članstvo | Ugovor i hero za gosta | U toku | membership-hero | — | Hero za prijavljenog korisnika i Vite FormShell nisu portirani; browser/axe/vizual nisu verificirani |
+| 11 | Članstvo | Ugovor, hero gosta/računa i FormShell raspored | U toku | membership-layout | — | Kartica/račun/ulaznice nisu provjereni prema Vite; browser/axe/vizual nisu verificirani |
 | 12 | Ulaznice | — | Nije početo | — | — | — |
 | 13 | Galerija | — | Nije početo | — | — | — |
 | 14 | Galerija detalj | — | Nije početo | — | — | — |
