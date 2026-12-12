@@ -45,3 +45,5 @@
 | Liga strijelci i rang-promjene | Browser promjene sezone/kola, greške, own-club i vizual nisu provjereni; kontrastni tokeni odstupaju | Očuvani dostupnost/kontrast i sigurni fetch | `app/liga/LeagueClient.tsx`, `LeagueLeaders.tsx` |
 
 | Tim | Animacije hero/kartica nisu portirane; squad greška koristi Next error boundary umjesto Vite retry; browser/axe/overflow i vizual nisu verificirani | SSR port i nedostaje browser provjera | `frontend-next/app/tim/page.tsx`, `frontend-next/components/team/` |
+
+| Klub | Hero koristi adaptivne tekstualne tokene umjesto Vite bijele i nema ulazne animacije | Postojeći test kontrasta i SSR port | `frontend-next/app/klub/[slug]/page.tsx` |
