@@ -1,6 +1,9 @@
 import { dynamicPublicData as publicData, dynamicPublicOptionalData as publicOptionalData } from '@/lib/public-data';
 import Link from 'next/link';
 import { MapPin, Shield, Users } from 'lucide-react';
+import { TeamSeasonStatsSection } from '@/components/team/TeamSeasonStatsSection';
+import type { ClubSeasonStats } from '@/components/team/types';
+import type { ClubParticipation } from '@/lib/club-participation';
 import Image from 'next/image';
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import { mediaUrl } from '../../lib/media';
@@ -16,7 +19,7 @@ export const metadata = staticPublicMetadata(
 );
 
 type Club = { id: string; name: string; slug?: string | null; crestPath?: string | null; logoPath?: string | null; stadium?: string | null; city?: string | null; stadiumRel?: { name?: string | null; city?: string | null } | null };
-type ClubStats = { season?: { name: string } | null; standing?: { points: number } | null };
+type ClubStats = ClubSeasonStats;
 type SquadSlot = { player?: { id: string; firstName: string; lastName: string; number?: number | null; photoPath?: string | null } | null; isBench?: boolean };
 
 async function getOwnClub(): Promise<Club | null> {
@@ -37,7 +40,7 @@ function Kpi({ label, value }: { label: string; value: string | number }) {
 }
 export default async function TimPage() {
   const club = await getOwnClub();
-  const [squad, stats] = club?.id ? await Promise.all([getSquad(club.id), getStats(club.id)]) : [null, null];
+  const [squad, stats, participations] = club?.id ? await Promise.all([getSquad(club.id), getStats(club.id), publicOptionalData(`/clubs/${encodeURIComponent(club.id)}/participations`, "/clubs/:id/participations", (v): v is ClubParticipation[] => Array.isArray(v))]) : [null, null, null];
   const showKpis = Boolean(squad) || Boolean(stats?.season) || Boolean(stats?.standing);
   const players = squad?.slots.filter((s) => s.player).map((s) => s.player!) ?? [];
 
@@ -79,6 +82,7 @@ export default async function TimPage() {
             })}
           </div>
         )}
+        {club?.id && <TeamSeasonStatsSection clubId={club.id} items={participations ?? []} initialStats={stats} />}
       </div>
     </div>
   );
