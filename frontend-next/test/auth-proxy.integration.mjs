@@ -609,6 +609,23 @@ const backend = createServer(async (request, response) => {
   if (request.url.startsWith('/api/v1/media/assets?') && request.method === 'GET') {
     return send(200, { data: mediaAssets, meta: { total: mediaAssets.length, page: 1, limit: 24, totalPages: 1 } });
   }
+  if (request.url === '/api/v1/upload' && request.method === 'POST') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    assert.match(request.headers['content-type'] ?? '', /^multipart\/form-data; boundary=/);
+    return send(201, { path: 'originals/avatar.png' });
+  }
+  if (request.url === '/api/v1/auth/profile' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    return send(200, { avatarPath: JSON.parse(body).avatarPath });
+  }
+  if (request.url === '/api/v1/auth/preferences' && request.method === 'PATCH') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    return send(200, { notifyLiveMatch: JSON.parse(body).notifyLiveMatch });
+  }
+  if (request.url === '/api/v1/auth/profile/avatar' && request.method === 'DELETE') {
+    if (auth !== 'Bearer access-1' && auth !== 'Bearer access-2') return send(401, { message: 'unauthorized' });
+    return send(200, { avatarPath: null });
+  }
   if (request.url === '/api/v1/media/upload' && request.method === 'POST') {
     const asset = { id: 'media-1', filename: 'crest.png', originalPath: 'originals/crest.png', thumbPath: null, mediumPath: null, mimeType: 'image/png', size: 128, folderId: 'folder-1', tags: null };
     mediaAssets.push(asset);
@@ -1128,6 +1145,21 @@ try {
   assert.equal(submitReport.status, 200, 'report submission should pass through authenticated BFF');
   const unauthenticatedLiveEvent = await fetch(`${base}/api/backend/live/matches/live-test/events`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'GOAL' }) });
   assert.equal(unauthenticatedLiveEvent.status, 401, 'live event mutations must require a session');
+
+  const avatarForm = new FormData();
+  avatarForm.append('file', new Blob(['mock-image'], { type: 'image/png' }), 'avatar.png');
+  const avatarUpload = await fetch(`${base}/api/backend/upload`, { method: 'POST', headers: { origin: base, cookie: cookieHeader(loginCookies) }, body: avatarForm });
+  assert.equal(avatarUpload.status, 201, 'profile image upload must use the authenticated BFF');
+  const avatar = await avatarUpload.json();
+  const profileUpdate = await fetch(`${base}/api/backend/auth/profile`, { method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ avatarPath: avatar.path }) });
+  assert.equal(profileUpdate.status, 200);
+  assert.equal((await profileUpdate.json()).avatarPath, 'originals/avatar.png');
+  const profilePreferences = await fetch(`${base}/api/backend/auth/preferences`, { method: 'PATCH', headers: { origin: base, cookie: cookieHeader(loginCookies), 'content-type': 'application/json' }, body: JSON.stringify({ notifyLiveMatch: false }) });
+  assert.equal(profilePreferences.status, 200);
+  assert.equal((await profilePreferences.json()).notifyLiveMatch, false);
+  const profileDelete = await fetch(`${base}/api/backend/auth/profile/avatar`, { method: 'DELETE', headers: { origin: base, cookie: cookieHeader(loginCookies) } });
+  assert.equal(profileDelete.status, 200);
+  assert.equal((await profileDelete.json()).avatarPath, null);
 
   const mediaFoldersResponse = await fetch(`${base}/api/backend/media/folders`, { headers: { cookie: cookieHeader(loginCookies) } });
   assert.equal(mediaFoldersResponse.status, 200, 'media folder tree should pass through authenticated BFF');

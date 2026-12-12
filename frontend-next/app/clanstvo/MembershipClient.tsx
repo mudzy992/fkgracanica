@@ -24,13 +24,9 @@ import {
   type PublicTicketingConfig,
 } from '../../lib/membership-public';
 import { MembershipCardView } from './MembershipCardView';
+import { AccountProfile, type AccountUser } from './AccountProfile';
 
-interface AuthUserSummary {
-  id: string;
-  email: string;
-  firstName?: string | null;
-  lastName?: string | null;
-}
+type AuthUserSummary = AccountUser;
 
 const PROVIDER_LABELS: Record<PaymentProviderId, string> = {
   monri: 'Monri (kartica)',
@@ -361,6 +357,8 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
           {actionError}
         </div>
       )}
+
+      {user && <AccountProfile user={user} onChange={setUser} onExpired={() => setReturnStatus('unauthenticated')} />}
 
       {awaitingPayId && onlineAllowed ? (
         <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">

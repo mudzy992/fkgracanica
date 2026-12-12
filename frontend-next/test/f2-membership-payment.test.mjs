@@ -227,3 +227,12 @@ test('missing public config never invents a membership or season-pass price', as
   assert.doesNotMatch(member, /membershipAnnualPrice\s*\?\?\s*50/);
   assert.doesNotMatch(tickets, /seasonPassPrice\s*\?\?\s*0/);
 });
+
+test('account avatar and live preference actions use the cookie BFF without token access', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../app/clanstvo/AccountProfile.tsx', import.meta.url), 'utf8');
+  assert.match(source, /fetch\(`\/api\/backend\$\{path\}`/);
+  assert.match(source, /credentials: 'same-origin'/);
+  assert.doesNotMatch(source, /getAccessToken|getRefreshToken|localStorage|Authorization/);
+  assert.match(source, /onExpired\(\)/);
+});
