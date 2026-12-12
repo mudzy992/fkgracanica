@@ -49,7 +49,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/cms/pages/home') return response.end(JSON.stringify(page));
   if (pathname === '/api/v1/cms/pages/engleska') return response.end(JSON.stringify({ ...page, slug: 'engleska' }));
   if (pathname === '/api/v1/clubs/own') return response.end(JSON.stringify({ id: 'club-1', name: 'FK Gračanica' }));
-  if (pathname === '/api/v1/clubs/public/club-test') return response.end(JSON.stringify({ club: { id: 'club-1', slug: 'club-test', name: 'FK Test', isOwnClub: true }, stadium: { name: 'Gradski stadion', city: 'Gračanica' }, squad: { formation: { def: 4, mid: 3, fwd: 3 }, slots: [{ id: 's1', lineRole: 'FWD', positionX: 75, positionY: 45, isBench: false, player: { id: 'p1', firstName: 'Amar', lastName: 'Igrač' } }] }, seasonStats: { season: { id: 'season-1', name: '2025/26' }, standing: { points: 42, goalsFor: 12, goalsAgainst: 5, played: 6, won: 4, drawn: 1, lost: 1, form: 'WD', clubName: 'FK Test' }, totals: { goals: 12, assists: 7, appearances: 60, yellowCards: 3, redCards: 0 }, players: [] } }));
+  if (pathname === '/api/v1/clubs/public/club-test') return response.end(JSON.stringify({ club: { id: 'club-1', slug: 'club-test', name: 'FK Test', isOwnClub: true }, stadium: { name: 'Gradski stadion', city: 'Gračanica' }, participations: [{ seasonId: 'edition-1', seasonName: '2025/26', yearStart: 2025, yearEnd: 2026, isActive: true, isLeague: true, competitionId: 'league-1', competitionName: 'Liga' }], squad: { formation: { def: 4, mid: 3, fwd: 3 }, slots: [{ id: 's1', lineRole: 'FWD', positionX: 75, positionY: 45, isBench: false, player: { id: 'p1', firstName: 'Amar', lastName: 'Igrač' } }] }, seasonStats: { season: { id: 'season-1', name: '2025/26' }, standing: { points: 42, goalsFor: 12, goalsAgainst: 5, played: 6, won: 4, drawn: 1, lost: 1, form: 'WD', clubName: 'FK Test' }, totals: { goals: 12, assists: 7, appearances: 60, yellowCards: 3, redCards: 0 }, players: [] } }));
   if (pathname === '/api/v1/clubs/club-1/squad') return response.end(JSON.stringify({ formation: { def: 4, mid: 4, fwd: 2 }, slots: [{ id: 's1', lineRole: 'FWD', positionX: 75, positionY: 45, isBench: false, player: { id: 'p1', firstName: 'Amar', lastName: 'Igrač', position: 'FWD' } }] }));
   if (pathname === '/api/v1/clubs/club-1/participations') return response.end(JSON.stringify([]));
   if (pathname === '/api/v1/clubs/club-1/stats') return response.end(JSON.stringify({ season: { id: 'season-1', name: '2025/26' }, standing: null, totals: { goals: 9, assists: 3, appearances: 12, yellowCards: 2, redCards: 0 }, players: [] }));
@@ -270,7 +270,7 @@ try {
   const clubResponse = await fetch(`${base}/klub/club-test`);
   const clubHtml = await clubResponse.text();
   assert.equal(clubResponse.status, 200);
-  for (const text of ['Profil kluba', 'FK Test', 'Gradski stadion', '4-3-3', '2025/26', 'Stranica prvog tima', 'Startna postava', 'Statistike sezone']) assert.ok(clubHtml.includes(text), `club missing ${text}`);
+  for (const text of ['Profil kluba', 'FK Test', 'Gradski stadion', '4-3-3', '2025/26', 'Stranica prvog tima', 'Startna postava', 'Takmičenja', '2025/26', 'Statistike sezone']) assert.ok(clubHtml.includes(text), `club missing ${text}`);
 
   const teamResponse = await fetch(`${base}/tim`);
   const teamHtml = await teamResponse.text();

@@ -59,3 +59,5 @@
 | axe desktop/mobile (48953724151) | Nedostaju elementi i omjeri; raniji E2E-AXE-01 | Nepoznat |
 
 Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; sažetak ne omogućava pouzdanu atribuciju konkretnih uzroka.
+
+| Klub | Takmičenja koriste zajedničko stanje greške za kola/utakmice/tabelu; nije provjereno prebacivanje u browseru | Next klijentski dohvat; browser E2E nedostupan | `frontend-next/components/public/clubs/ClubCompetitionTabs.tsx` |

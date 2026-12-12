@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Klub — takmičenja, kola i tabela.**
+**SLJEDEĆI SEGMENT: Igrač — ugovor i cinematic hero.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -10,7 +10,7 @@
 | 6 | Live centar | Ugovor, predutakmični hero, sponzori, teren, audio status, broadcast, live bez streama, poluvrijeme i završeno stanje | Implementirano (neverifikovano) | live-finished | — | Audio API, SEO detalji i vizual nisu verificirani; formacijski fallback približan |
 | 7 | Liga | Ugovor, hero, filter, tabela, utakmice, strijelci i rang-promjene | Implementirano (neverifikovano) | league-leaders | — | Animacije i browser/axe/vizual nisu verificirani |
 | 8 | Tim | Ugovor, cinematic hero, izbor sezone, statistika, formacija, spotlight i roster | Implementirano (neverifikovano) | team-roster | — | Animacija, loading/retry i browser/axe/vizual nisu verificirani; grb koristi next/image |
-| 9 | Klub | Ugovor, cinematic hero, stadion, sastav i statistika | U toku | club-squad | — | Takmičenja nisu portirana; animacije i browser/axe/vizual nisu verificirani |
+| 9 | Klub | Ugovor, hero, stadion, sastav, statistika i takmičenja | Implementirano (neverifikovano) | club-competitions | — | Animacije, interakcije, browser/axe/vizual nisu verificirani; djelimično drugačije rukovanje greškama |
 | 10 | Igrač | — | Nije početo | — | — | — |
 | 11 | Članstvo | — | Nije početo | — | — | — |
 | 12 | Ulaznice | — | Nije početo | — | — | — |

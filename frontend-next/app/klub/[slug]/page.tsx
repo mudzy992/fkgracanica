@@ -11,6 +11,8 @@ import { PlayerPortraitCard } from '@/components/team/PlayerPortraitCard';
 import { TeamSeasonStats } from '@/components/team/TeamSeasonStats';
 import { NewsSectionTitle } from '@/components/news/NewsSectionTitle';
 import { ClubInfoSection, type Stadium } from '@/components/public/clubs/ClubInfoSection';
+import { ClubCompetitionTabs } from '@/components/public/clubs/ClubCompetitionTabs';
+import type { ClubParticipation } from '@/lib/club-participation';
 import type { ClubSeasonStats } from '@/components/team/types';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
@@ -19,7 +21,7 @@ export const revalidate = 60;
 export const dynamicParams = true;
 
 type Club = { id: string; name: string; slug: string; city?: string | null; stadium?: string | null; description?: string | null; logoPath?: string | null; crestPath?: string | null; isOwnClub?: boolean };
-type Profile = { club: Club; stadium?: Stadium | null; squad?: { formation?: { def: number; mid: number; fwd: number } | null; slots: SquadSlot[] } | null; seasonStats?: ClubSeasonStats | null; players?: TeamPlayer[] };
+type Profile = { club: Club; stadium?: Stadium | null; squad?: { formation?: { def: number; mid: number; fwd: number } | null; slots: SquadSlot[] } | null; seasonStats?: ClubSeasonStats | null; players?: TeamPlayer[]; participations?: ClubParticipation[] };
 
 async function getProfile(slug: string): Promise<Profile | null> {
   const language = await getRequestPublicLanguage();
@@ -89,6 +91,7 @@ export default async function KlubPage({ params }: { params: Promise<{ slug: str
     <div className="mx-auto max-w-6xl space-y-14 px-4 pt-10 sm:px-6 sm:space-y-16">
       {stadium && <ClubInfoSection stadium={stadium} />}
       {squad?.slots.length ? <><TeamFormationSection squad={squad} /><TeamRosterSections slots={squad.slots} stats={seasonStats ?? null} /></> : profile.players?.length ? <ClubPlayers players={profile.players} stats={seasonStats ?? null} /> : <p className="py-12 text-center text-text-muted">Sastav trenutno nije dostupan.</p>}
+      {profile.participations?.length ? <ClubCompetitionTabs clubId={club.id} participations={profile.participations} /> : null}
       <TeamSeasonStats stats={seasonStats} />
     </div></div>;
 }
