@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Galerija — ugovor i hero/lista.**
+**SLJEDEĆI SEGMENT: Galerija detalj — hero i foto bento/lightbox.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -14,7 +14,7 @@
 | 10 | Igrač | Ugovor, hero, biografija, statistika i historija | Implementirano (neverifikovano) | player-stats | 0,18 / 0,12 / 0,20 | Browser/axe/vizual nisu verificirani; loading i greške historije se razlikuju |
 | 11 | Članstvo | Ugovor, hero, profil, pregled, tabovi i digitalna kartica | U toku | membership-card | 0,15 / 0,09 / 0,21 | Grupisanje ulaznica i QR dijalog nisu 1:1; browser/axe/vizual nisu verificirani |
 | 12 | Ulaznice | — | Nije početo | — | 0,06 / 0,02 / 0,20 | — |
-| 13 | Galerija | — | Nije početo | — | — | — |
+| 13 | Galerija | Ugovor, hero i bento lista | Implementirano (neverifikovano) | gallery-list | — | Animacije i loading nisu 1:1; browser/axe/vizual nisu verificirani |
 | 14 | Galerija detalj | — | Nije početo | — | — | — |
 | 15 | Muzej | Ugovor; cinematic hero; filteri i kartice | U toku | museum-collection | 1,37 / 1,16 / 1,32 | Animacije, ponašanje u browseru i vizual još nisu verificirani |
 | 16 | O klubu | — | Nije početo | — | — | — |

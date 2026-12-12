@@ -1,98 +1,21 @@
 import { dynamicPublicList as publicList } from '@/lib/public-data';
 import { staticPublicMetadata } from '@/lib/public-metadata';
-import Link from 'next/link';
-import { mediaUrl } from '../../lib/media';
-import { PublicText } from '../../components/public/PublicText';
+import { getRequestPublicLanguage } from '@/lib/public-language-server';
 import { localizeCmsValue } from '@/lib/cms-localization';
+import { PublicText } from '@/components/public/PublicText';
+import { GalleryListBento, type GalleryListItem } from '@/components/public/gallery/GalleryListBento';
 
 export const dynamic = 'force-dynamic';
-
 export const metadata = staticPublicMetadata(
   { bs: 'FK Gračanica — Galerija', en: 'FK Gračanica — Gallery' },
   { bs: 'Foto galerije i albumi FK Gračanica', en: 'FK Gračanica photo galleries and albums' },
   { alternates: { canonical: '/galerija' } },
 );
 
-type GalleryItem = {
-  id: string;
-  title: string;
-  slug: string;
-  photos?: { id: string; path: string }[];
-};
-
-async function getGalleries(): Promise<GalleryItem[]> {
-  return publicList<GalleryItem>('/gallery?status=PUBLISHED', '/gallery');
-}
-
 export default async function GalerijaPage() {
-  const itemsData = await getGalleries();
-  const items = localizeCmsValue(itemsData, 'bs') as GalleryItem[];
-
-  if (!items.length) {
-    return (
-      <div className="min-h-screen bg-background text-text">
-        <div className="border-b border-border bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-            <h1 className="font-display text-display font-bold"><PublicText bs="Galerija" en="Gallery" /></h1>
-            <p className="mt-2 text-text-muted"><PublicText bs="Foto galerije kluba." en="The club's photo galleries." /></p>
-          </div>
-        </div>
-        <div className="mx-auto max-w-6xl px-4 py-12 text-center text-text-muted">
-          <PublicText bs="Galerije trenutno nisu dostupne. Pokušaj ponovo kasnije." en="Galleries are temporarily unavailable. Please try again later." />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-background text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Galerija" en="Gallery" /></h1>
-          <p className="mt-3 text-text-muted"><PublicText bs="Foto galerije i albumi kluba." en="The club's photo galleries and albums." /></p>
-        </div>
-      </div>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          {items.map((g, i) => {
-            const cover = g.photos?.[0]?.path;
-            const src = cover ? mediaUrl(cover, 'medium') : undefined;
-            const count = g.photos?.length ?? 0;
-            const span =
-              i % 6 === 0
-                ? 'col-span-2 row-span-2 min-h-[200px]'
-                : i % 6 === 3
-                  ? 'col-span-1 row-span-2 min-h-[200px]'
-                  : 'min-h-[120px]';
-            return (
-              <Link
-                key={g.id}
-                href={`/galerija/${g.slug}`}
-                className={`group relative block overflow-hidden rounded-2xl border border-border bg-surface-deep ${span}`}
-              >
-                {src ? (
-                          <img
-                    src={src}
-                    alt=""
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm">{g.title}</div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/30 to-transparent" />
-                {count > 0 ? (
-                  <span className="absolute right-3 top-3 rounded-full bg-black/40 px-2.5 py-1 text-xs text-white/80">
-                    {count} 📷
-                  </span>
-                ) : null}
-                <p className="absolute bottom-0 p-4 text-sm font-bold uppercase text-white group-hover:text-primary-light">
-                  {g.title}
-                </p>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
+  const [data, language] = await Promise.all([publicList<GalleryListItem>('/gallery?status=PUBLISHED', '/gallery'), getRequestPublicLanguage()]);
+  const items = localizeCmsValue(data, language) as GalleryListItem[];
+  return <div className="pb-16"><header className="border-b border-[var(--border-subtle)] bg-[image:var(--gradient-page-hero)]"><div className="mx-auto max-w-6xl px-4 text-center sm:px-6 py-12 sm:py-16 md:py-20"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent sm:text-sm"><PublicText bs="Mediji" en="Media" /></p><h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-text sm:mt-3 sm:text-4xl md:text-5xl"><PublicText bs="Galerija" en="Gallery" /></h1><p className="mx-auto mt-3 max-w-2xl text-base text-text-muted sm:mt-4 sm:text-lg"><PublicText bs="Fotografije s utakmica, događaja i iza kulisa." en="Photos from matches, events and behind the scenes." /></p></div></header>
+    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">{items.length ? <GalleryListBento items={items} /> : <p className="py-16 text-center text-text-muted"><PublicText bs="Nema objavljenih galerija." en="No published galleries." /></p>}</div>
+  </div>;
 }

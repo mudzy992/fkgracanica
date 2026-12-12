@@ -71,3 +71,5 @@ Vizualna verifikacija: 48999419486 i 49001257990 djelimično uspješno izmjerili
 Ciljano ponovno mjerenje 49003683134 (bf8ef8bd) success: gostujuće ulaznice i članstvo sada 0,02–0,21%, Match 0,78–1,96%, početna 1,78–7,16%; Kontakt ostaje 2,47–4,45% i bez dokazanog uzroka. Mjerenje ne pokriva prijavljene tokove. Klub profil i dalje nema rezultat; nisu dokazani ni konzolni uzroci ni konkretni axe/overflow elementi. Lokalni lint/typecheck/unit/build/F2/auth-proxy/ISR prolaze.
 
 Verifikacija: pokrenut izolovani ciljani Klub run 49005530667; bogat opt-in E2E vizualni seed i mjerenje članskog storageState dodani, DB i browser izvršavanje zasad neprovjereni (Docker nedostupan, prisma engine download TLS); bez čekanja na CI. Match/Live neupareni su sr-only h1; Kontakt uzrok nije izolovan.
+
+Galerija lista: Vite hero, šest bento rasporeda, fallback bez slike, broj i link; SSR mock test i stvarni HTTP 404 detalja prolaze uz lint/typecheck/unit/build/ISR. Segmentni loading.tsx uklonjen nakon što je izazvao soft-404 detalja; animacije, loading i browser/axe/vizual ostaju.

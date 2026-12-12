@@ -66,6 +66,10 @@ function startMockBackend() {
       }));
       return;
     }
+    if (url === '/api/v1/gallery?status=PUBLISHED') {
+      res.end(JSON.stringify([{ id: 'g1', slug: 'album-jedan', title: 'Album jedan', photos: [{ id: 'p1', path: 'originals/test.jpg' }, { id: 'p2', path: 'originals/test2.jpg' }] }, { id: 'g2', slug: 'album-dva', title: 'Album dva', photos: [] }]));
+      return;
+    }
     if (url === '/api/v1/gallery/slug/ok-album') {
       res.end(JSON.stringify({
         id: 'gal-ok',
@@ -149,6 +153,17 @@ try {
     assert.match(okHtml, route.okMatch);
     console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
   }
+
+  const listResponse = await fetch(`${origin}/galerija`);
+  assert.equal(listResponse.status, 200);
+  const listHtml = await listResponse.text();
+  assert.match(listHtml, /Fotografije s utakmica/);
+  assert.match(listHtml, /href="\/galerija\/album-jedan"/);
+  assert.match(listHtml, /\/api\/backend\/uploads\/files\/medium\/test.webp/);
+  assert.match(listHtml, /Album dva/);
+  assert.match(listHtml, /col-span-2 row-span-2/);
+  assert.match(listHtml, /col-span-1 row-span-1/);
+  console.log('Gallery list: hero, image, fallback and bento link SSR passed.');
 
   console.log('F3-1 dynamic routes real HTTP 404 check passed (7/7 routes).');
 } finally {

@@ -106,3 +106,5 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 | Prijavljeni član | Dodane ciljane member rute sa zasebnim storageState u memoriji za Vite i Next, bez zapisivanja sesija; potreban rezultat workflowa. Vite nema samostalne /moj-racun ni /kartica: račun se poredi s Vite /clanstvo, a kartica je stanje /clanstvo. |
 | Match / Live landmark | U oba slučaja dodatni neupareni Next `h1` je `sr-only` pristupačni naslov utakmice; Vite ga nema, ne uklanjati zbog metrike. |
 | Kontakt | Iz jednog dostupnog pokušaja s JSON landmarkovima: prvi relevantni pomak je Pišite nam +8 px na 375, dugme +10 px; 768 −6 i 1280 −12 px u ukupnoj visini. Tačan uzrok nije vidljiv u mjerenim landmarkovima; nije potvrđen. |
+
+| Galerija | Ulazne animacije nisu portirane; listni loading skeleton nije prikazan | Segmentni loading je uzrokovao HTTP 200 za nepostojeći detalj, pa je uklonjen; browser/axe/vizual nisu provjereni | `frontend-next/app/galerija/page.tsx`, `frontend-next/components/public/gallery/GalleryListBento.tsx` |
