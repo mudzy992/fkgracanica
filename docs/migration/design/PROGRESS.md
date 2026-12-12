@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Tim — ugovor, cinematic hero i izbor sezone.**
+**SLJEDEĆI SEGMENT: Tim — izbor sezone i sezonska statistika.**
 
 # Javni sajt — red rada
 
@@ -13,7 +13,7 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi, statistika, snimci, vijesti i odobrenje | Implementirano (neverifikovano) | match-related | — | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
 | 6 | Live centar | Ugovor, predutakmični hero, sponzori, teren, audio status, broadcast, live bez streama, poluvrijeme i završeno stanje | Implementirano (neverifikovano) | live-finished | — | Audio API, SEO detalji i vizual nisu verificirani; formacijski fallback približan |
 | 7 | Liga | Ugovor, hero, filter, tabela, utakmice, strijelci i rang-promjene | Implementirano (neverifikovano) | league-leaders | — | Animacije i browser/axe/vizual nisu verificirani |
-| 8 | Tim | — | Nije početo | — | — | — |
+| 8 | Tim | Ugovor i cinematic hero | U toku | team-hero | — | Izbor sezone, formacija i roster nisu portirani; animacija, browser/axe/vizual nisu verificirani |
 | 9 | Klub | — | Nije početo | — | — | — |
 | 10 | Igrač | — | Nije početo | — | — | — |
 | 11 | Članstvo | — | Nije početo | — | — | — |
@@ -57,3 +57,5 @@ Push commita bf6f1e2a nije uspio zbog GitHub TLS prekida; lokalni commitovi od 7
 Push commita 1b8acdd1 nije uspio zbog GitHub TLS prekida; lokalni commitovi od 799439dd trebaju push.
 
 Pregled e59685fd: CI 48883541175 i vizual 48883541202 uspješni; E2E 48883541180 ima 49 prošlih, 13 neuspjelih i 1 flaky (uključujući hydration, kontrast, overflow i shell). Detaljni log i artefakt nisu dohvatljivi (EOF); uzrok dodatnih padova nije utvrđen i zahtijeva provjeru, bez tvrdnje da je baseline. Raniji nezapushani commit objekti nisu preživjeli rekonstrukciju workspacea; postojeće promjene su provjerene prema udaljenom e59685fd i ponovo sačuvane u oporavnom commitu.
+
+Provjera b05a6a8d: CI, E2E i vizualni runovi su bili u toku. Tim hero: lint, typecheck, unit, build, SSR i auth-proxy prolaze; postojeće Hall a11y lint upozorenje ostaje. Hero koristi jači kontrast teksta nego Vite; animacija nije portirana. Izbor sezone ostaje sljedeći segment.
