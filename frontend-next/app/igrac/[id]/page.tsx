@@ -6,13 +6,17 @@ import { notFound } from 'next/navigation';
 import { mediaUrl } from '../../../lib/media';
 import { ArrowLeft } from 'lucide-react';
 import { ClubCrest } from '@/components/public/cms/league/shared';
+import { NewsSectionTitle } from '@/components/news/NewsSectionTitle';
+import { formatSarajevoDateTime } from '@/lib/public-date';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
 
 export const revalidate = 60;
 export const dynamicParams = true;
 
-type Player = { id: string; firstName: string; lastName: string; number?: number | null; position?: string | null; photoPath?: string | null; bio?: string | null; club?: { id: string; name: string; slug?: string | null; crestPath?: string | null; logoPath?: string | null } | null };
+type PlayerStats = { appearances?: number | null; goals?: number | null; assists?: number | null; minutes?: number | null; yellowCards?: number | null; redCards?: number | null };
+type PlayerMatch = { matchId: string; scheduledAt: string; status: string; home: string; away: string; homeScore: number; awayScore: number; isStarter: boolean; events: { type: string; minute: number }[] };
+type Player = { id: string; firstName: string; lastName: string; number?: number | null; position?: string | null; photoPath?: string | null; bio?: string | null; season?: { id: string; name: string } | null; seasonStats?: PlayerStats | null; careerTotals?: PlayerStats | null; club?: { id: string; name: string; slug?: string | null; crestPath?: string | null; logoPath?: string | null } | null };
 
 async function getPlayer(id: string): Promise<Player | null> {
   for (const [path, endpoint] of [
@@ -65,6 +69,8 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
 
   const photo = data.photoPath ? mediaUrl(data.photoPath, 'original') : undefined;
   const portrait = data.photoPath ? mediaUrl(data.photoPath, 'medium') : undefined;
+  const language = await getRequestPublicLanguage();
+  const history = await publicOptionalData(`/players/${encodeURIComponent(id)}/matches`, '/players/:id/matches', (value): value is PlayerMatch[] => Array.isArray(value));
   const positionLabels: Record<string, string> = { GK: 'Golman', DEF: 'Odbrana', MID: 'Vezni', FWD: 'Napadač' };
   const position = data.position ? positionLabels[data.position] ?? data.position : null;
   return <div className="pb-20"><header className="relative min-h-[55vh] overflow-hidden md:min-h-[65vh]">
@@ -80,5 +86,16 @@ export default async function IgracPage({ params }: { params: Promise<{ id: stri
           {data.club && <Link href={`/klub/${encodeURIComponent(data.club.slug ?? data.club.id)}`} className="inline-flex items-center gap-2 text-sm text-text-muted transition hover:text-primary-light"><ClubCrest club={{ name: data.club.name, crestPath: data.club.crestPath ?? data.club.logoPath }} size="sm" />{data.club.name}</Link>}
         </div>
       </div>
-    </div></header></div>;
+    </div></header>
+    <div className="mx-auto max-w-4xl space-y-12 px-4 pt-10 sm:px-6">
+      {data.bio && <div className="glass-premium rounded-2xl p-6 sm:p-8"><NewsSectionTitle>{language === 'en' ? 'About the player' : 'O igraču'}</NewsSectionTitle><p className="leading-relaxed text-text-muted">{data.bio}</p></div>}
+      {data.season && <PlayerStatsSection title={`${language === 'en' ? 'Season' : 'Sezona'} ${data.season.name}`} stats={data.seasonStats} language="bs" />}
+      <PlayerStatsSection title={language === 'en' ? 'Career (total)' : 'Karijera (ukupno)'} stats={data.careerTotals} language={language} />
+      {history?.length ? <section><NewsSectionTitle>{language === 'en' ? 'Matches' : 'Utakmice'}</NewsSectionTitle><ul className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)]">{history.map((row) => { const goals = row.events.filter((event) => event.type === 'GOAL' || event.type === 'PENALTY_SCORED').length; return <li key={row.matchId} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm"><div><p className="font-medium text-text">{row.home} {row.status === 'FINISHED' ? `${row.homeScore}:${row.awayScore}` : '–'} {row.away}</p><p className="text-xs text-text-muted">{formatSarajevoDateTime(row.scheduledAt)} · {row.isStarter ? 'start' : language === 'en' ? 'bench' : 'klupa'}{goals ? ` · ${goals} ${language === 'en' ? 'goal(s)' : 'gol'}` : ''}</p></div></li>; })}</ul></section> : null}
+    </div></div>;
+}
+function PlayerStatsSection({ title, stats, language }: { title: string; stats?: PlayerStats | null; language: 'bs' | 'en' }) {
+  const labels = language === 'en' ? ['Appearances', 'Goals', 'Assists', 'Minutes', 'Yellow', 'Red'] : ['Nastupi', 'Golovi', 'Asist.', 'Minute', 'Žuti', 'Crveni'];
+  const values = [stats?.appearances, stats?.goals, stats?.assists, stats?.minutes, stats?.yellowCards, stats?.redCards];
+  return <section><NewsSectionTitle>{title}</NewsSectionTitle><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{labels.map((label, index) => <div key={label} className={`glass-premium rounded-xl p-4 text-center ${index === 1 ? 'border-gradient-club glow-blue' : ''}`}><p className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">{label}</p><p className="font-display mt-2 text-2xl font-bold text-text">{values[index] ?? 0}</p></div>)}</div></section>;
 }

@@ -47,3 +47,5 @@ Liga: `Date.now()` u odabiru narednog meča premješten iz rendera u effect (ini
 Klub takmičenja: kalendar, kola, utakmice i tabela sa postojećim modul-flagom; lint/typecheck/unit/build/ISR/SSR/404/auth-proxy prošli, browser interakcije i axe nisu provjereni. Tri API zahtjeva dijele stanje greške, za razliku od odvojenih Vite queryja.
 
 Igrač hero: public profil endpoint, pozicija, broj, fotografija i klub; lint, typecheck, unit, build, ISR, SSR, 404 i auth-proxy prošli. Kontrastni test zahtijeva adaptivni tekst i sm:flex-row; browser/vizual nije provjeren. Jedini ponovni E2E pokušaj 48953724151 otkazan zbog narednih pushova; uzrok hydrationa/club-profile ostaje nepotvrđen.
+
+Igrač biografija/statistika/historija: lint, typecheck, unit, build, ISR, SSR, 404 i auth-proxy prolaze; datum je u Sarajevo zoni. Historija se dohvaća na serveru, pa loading/greška nisu identični Vite queryju; browser i vizual nisu provjereni.

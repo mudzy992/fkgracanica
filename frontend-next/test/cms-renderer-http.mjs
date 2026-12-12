@@ -49,7 +49,8 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/cms/pages/home') return response.end(JSON.stringify(page));
   if (pathname === '/api/v1/cms/pages/engleska') return response.end(JSON.stringify({ ...page, slug: 'engleska' }));
   if (pathname === '/api/v1/clubs/own') return response.end(JSON.stringify({ id: 'club-1', name: 'FK Gračanica' }));
-  if (pathname === '/api/v1/players/p1/public') return response.end(JSON.stringify({ id: 'p1', firstName: 'Amar', lastName: 'Igrač', number: 9, position: 'FWD', club: { id: 'club-1', slug: 'club-test', name: 'FK Test' } }));
+  if (pathname === '/api/v1/players/p1/matches') return response.end(JSON.stringify([{ matchId: 'm1', scheduledAt: '2026-01-01T12:00:00Z', status: 'FINISHED', home: 'FK Test', away: 'Drugi klub', homeScore: 1, awayScore: 0, isStarter: true, events: [{ type: 'GOAL', minute: 5 }] }]));
+  if (pathname === '/api/v1/players/p1/public') return response.end(JSON.stringify({ id: 'p1', firstName: 'Amar', lastName: 'Igrač', number: 9, position: 'FWD', season: { id: 'season-1', name: '2025/26' }, seasonStats: { goals: 3 }, careerTotals: { goals: 8 }, bio: 'Biografija igrača', club: { id: 'club-1', slug: 'club-test', name: 'FK Test' } }));
   if (pathname === '/api/v1/clubs/public/club-test') return response.end(JSON.stringify({ club: { id: 'club-1', slug: 'club-test', name: 'FK Test', isOwnClub: true }, stadium: { name: 'Gradski stadion', city: 'Gračanica' }, participations: [{ seasonId: 'edition-1', seasonName: '2025/26', yearStart: 2025, yearEnd: 2026, isActive: true, isLeague: true, competitionId: 'league-1', competitionName: 'Liga' }], squad: { formation: { def: 4, mid: 3, fwd: 3 }, slots: [{ id: 's1', lineRole: 'FWD', positionX: 75, positionY: 45, isBench: false, player: { id: 'p1', firstName: 'Amar', lastName: 'Igrač' } }] }, seasonStats: { season: { id: 'season-1', name: '2025/26' }, standing: { points: 42, goalsFor: 12, goalsAgainst: 5, played: 6, won: 4, drawn: 1, lost: 1, form: 'WD', clubName: 'FK Test' }, totals: { goals: 12, assists: 7, appearances: 60, yellowCards: 3, redCards: 0 }, players: [] } }));
   if (pathname === '/api/v1/clubs/club-1/squad') return response.end(JSON.stringify({ formation: { def: 4, mid: 4, fwd: 2 }, slots: [{ id: 's1', lineRole: 'FWD', positionX: 75, positionY: 45, isBench: false, player: { id: 'p1', firstName: 'Amar', lastName: 'Igrač', position: 'FWD' } }] }));
   if (pathname === '/api/v1/clubs/club-1/participations') return response.end(JSON.stringify([]));
@@ -271,7 +272,7 @@ try {
   const playerResponse = await fetch(`${base}/igrac/p1`);
   const playerHtml = await playerResponse.text();
   assert.equal(playerResponse.status, 200);
-  for (const text of ['Amar', 'Igrač', 'Napadač', 'FK Test', '/klub/club-test']) assert.ok(playerHtml.includes(text), `player missing ${text}`);
+  for (const text of ['Amar', 'Igrač', 'Napadač', 'FK Test', '/klub/club-test', 'Biografija igrača', 'Karijera (ukupno)', 'Drugi klub']) assert.ok(playerHtml.includes(text), `player missing ${text}`);
 
   const clubResponse = await fetch(`${base}/klub/club-test`);
   const clubHtml = await clubResponse.text();

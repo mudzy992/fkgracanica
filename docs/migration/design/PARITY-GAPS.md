@@ -63,3 +63,5 @@ Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; saže
 | Klub | Takmičenja koriste zajedničko stanje greške za kola/utakmice/tabelu; nije provjereno prebacivanje u browseru | Next klijentski dohvat; browser E2E nedostupan | `frontend-next/components/public/clubs/ClubCompetitionTabs.tsx` |
 
 | Igrač | Hero koristi adaptivne boje i horizontalni raspored od sm umjesto md; browser/axe/vizual nisu verificirani | Postojeći kontrastni i responsive guard | `frontend-next/app/igrac/[id]/page.tsx` |
+
+| Igrač | Historija utakmica učitava se na serveru umjesto zasebnog Vite loading/query stanja; browser nije verificiran | SSR port | `frontend-next/app/igrac/[id]/page.tsx` |

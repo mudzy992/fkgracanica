@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Igrač — biografija, statistika i historija utakmica.**
+**SLJEDEĆI SEGMENT: Članstvo — ugovor i hero.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -11,7 +11,7 @@
 | 7 | Liga | Ugovor, hero, filter, tabela, utakmice, strijelci i rang-promjene | Implementirano (neverifikovano) | league-leaders | — | Animacije i browser/axe/vizual nisu verificirani |
 | 8 | Tim | Ugovor, cinematic hero, izbor sezone, statistika, formacija, spotlight i roster | Implementirano (neverifikovano) | team-roster | — | Animacija, loading/retry i browser/axe/vizual nisu verificirani; grb koristi next/image |
 | 9 | Klub | Ugovor, hero, stadion, sastav, statistika i takmičenja | Implementirano (neverifikovano) | club-competitions | — | Animacije, interakcije, browser/axe/vizual nisu verificirani; djelimično drugačije rukovanje greškama |
-| 10 | Igrač | Ugovor i cinematic hero | U toku | player-hero | — | Biografija, statistika i historija nisu portirani; browser/axe/vizual nisu verificirani |
+| 10 | Igrač | Ugovor, hero, biografija, statistika i historija | Implementirano (neverifikovano) | player-stats | — | Browser/axe/vizual nisu verificirani; loading i greške historije se razlikuju |
 | 11 | Članstvo | — | Nije početo | — | — | — |
 | 12 | Ulaznice | — | Nije početo | — | — | — |
 | 13 | Galerija | — | Nije početo | — | — | — |
