@@ -6,6 +6,9 @@ import { notFound } from 'next/navigation';
 import { mediaUrl } from '../../../lib/media';
 import { SafeCmsHtml } from '../../../lib/safe-cms-html';
 import { PublicText } from '../../../components/public/PublicText';
+import { GalleryPhotoGrid } from '@/components/public/GalleryPhotoGrid';
+import { NewsSectionTitle } from '@/components/news/NewsSectionTitle';
+import { ArrowLeft, Images } from 'lucide-react';
 import { getRequestPublicLanguage } from '../../../lib/public-language-server';
 import { localizeCmsValue } from '../../../lib/cms-localization';
 
@@ -71,53 +74,20 @@ export default async function GalleryDetailPage({
 
   const photos = data.photos ?? [];
   const cover = photos[0]?.path;
+  const coverUrl = cover ? mediaUrl(cover, 'original') : undefined;
 
-  const coverUrl = cover ? mediaUrl(cover, 'medium') : undefined;
-
-  return (
-    <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="relative overflow-hidden border-b border-border bg-surface-deep">
-        {coverUrl ? (
-          <Image src={coverUrl} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
-        <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <Link href="/galerija" className="mb-4 inline-block text-xs text-text-muted hover:text-text">
-            ← <PublicText bs="Galerija" en="Gallery" />
-          </Link>
-          <h1 className="font-display text-display font-bold text-text">{data.title}</h1>
-          <p className="mt-2 text-sm text-text-muted">{photos.length} <PublicText bs="fotografija" en="photos" /></p>
-        </div>
+  return <div className="pb-16">
+    <header className="relative min-h-[40vh] overflow-hidden md:min-h-[50vh]">
+      {coverUrl ? <Image src={coverUrl} alt="" fill priority sizes="100vw" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[image:var(--gradient-page-hero)]" />}
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-background/25" /><div className="absolute inset-0 bg-gradient-to-r from-background/50 to-transparent" />
+      <div className="relative mx-auto flex min-h-[40vh] max-w-6xl flex-col justify-end px-4 pb-10 pt-24 sm:px-6 md:min-h-[50vh] md:pb-14">
+        <Link href="/galerija" className="glass-premium absolute left-4 top-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider text-text-muted transition hover:text-text sm:left-6"><ArrowLeft size={14} />Galerija</Link>
+        <div className="space-y-4"><span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary-light">Album</span><h1 className="font-display text-3xl font-bold uppercase leading-tight tracking-tight text-text sm:text-4xl md:text-5xl">{data.title}</h1>{photos.length > 0 && <p className="flex items-center gap-2 text-sm text-text-muted"><Images size={14} />{photos.length} {photos.length >= 2 && photos.length <= 4 ? 'fotografije' : 'fotografija'}</p>}</div>
       </div>
-
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        {data.description ? (
-          <div className="glass-premium mb-10 rounded-2xl border border-border bg-surface p-6 text-text-muted">
-            <SafeCmsHtml html={data.description} />
-          </div>
-        ) : null}
-
-        {photos.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {photos.map((p) => {
-              const url = mediaUrl(p.path, 'medium');
-              return (
-                <figure key={p.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-                  {url ? (
-                    <div className="relative h-64 w-full">
-                      <Image src={url} alt={p.caption ?? ''} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
-                    </div>
-                  ) : null}
-                  {p.caption ? <figcaption className="p-3 text-xs text-text-muted">{p.caption}</figcaption> : null}
-                </figure>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="py-12 text-center text-text-muted"><PublicText bs="Nema fotografija." en="No photos yet." /></p>
-        )}
-
-      </div>
+    </header>
+    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+      {data.description && <div className="glass-premium mb-10 rounded-2xl p-6 sm:p-8"><SafeCmsHtml html={data.description} className="text-base leading-relaxed text-text-muted" /></div>}
+      {photos.length > 0 && <section><NewsSectionTitle><PublicText bs="Fotografije" en="Photos" /></NewsSectionTitle><GalleryPhotoGrid photos={photos} newsBento /></section>}
     </div>
-  );
+  </div>;
 }

@@ -101,10 +101,12 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 
 | Stavka | Nalaz / status |
 |---|---|
-| Klub | Ciljani vizualni run 49005530667 pokrenut; ishod još nepoznat. |
+| Klub | Ciljani vizualni run 49005530667 failure, JSON je prazan; log vraća EOF. Bez novog pokušaja. |
 | Seed | Demo kod ima samo 3 vijesti, 2 kluba u sezoni, 13 domaćih igrača, prazne albume, 1 sponzora po većini tierova, 3 trofeja, 6 timeline i 3 legende. Dodan izolovani opt-in E2E vizualni seed; bez lokalnog Dockera i Prisma engine download završio TLS greškom, stvarna DB egzekucija još nije potvrđena. |
 | Prijavljeni član | Dodane ciljane member rute sa zasebnim storageState u memoriji za Vite i Next, bez zapisivanja sesija; potreban rezultat workflowa. Vite nema samostalne /moj-racun ni /kartica: račun se poredi s Vite /clanstvo, a kartica je stanje /clanstvo. |
 | Match / Live landmark | U oba slučaja dodatni neupareni Next `h1` je `sr-only` pristupačni naslov utakmice; Vite ga nema, ne uklanjati zbog metrike. |
 | Kontakt | Iz jednog dostupnog pokušaja s JSON landmarkovima: prvi relevantni pomak je Pišite nam +8 px na 375, dugme +10 px; 768 −6 i 1280 −12 px u ukupnoj visini. Tačan uzrok nije vidljiv u mjerenim landmarkovima; nije potvrđen. |
 
 | Galerija | Ulazne animacije nisu portirane; listni loading skeleton nije prikazan | Segmentni loading je uzrokovao HTTP 200 za nepostojeći detalj, pa je uklonjen; browser/axe/vizual nisu provjereni | `frontend-next/app/galerija/page.tsx`, `frontend-next/components/public/gallery/GalleryListBento.tsx` |
+
+| Galerija detalj | Bento koristi postojeći lightbox s kružnom navigacijom, Vite se zaustavlja na krajevima; hero koristi adaptivne boje i next/image | Kontrast i LCP guard, lightbox tek slijedi; browser/axe/vizual nisu provjereni | `frontend-next/app/galerija/[slug]/page.tsx`, `frontend-next/components/public/GalleryPhotoGrid.tsx` |

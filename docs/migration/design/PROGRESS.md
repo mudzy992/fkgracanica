@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Galerija detalj — hero i foto bento/lightbox.**
+**SLJEDEĆI SEGMENT: Galerija detalj — Vite lightbox.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 | 11 | Članstvo | Ugovor, hero, profil, pregled, tabovi i digitalna kartica | U toku | membership-card | 0,15 / 0,09 / 0,21 | Grupisanje ulaznica i QR dijalog nisu 1:1; browser/axe/vizual nisu verificirani |
 | 12 | Ulaznice | — | Nije početo | — | 0,06 / 0,02 / 0,20 | — |
 | 13 | Galerija | Ugovor, hero i bento lista | Implementirano (neverifikovano) | gallery-list | — | Animacije i loading nisu 1:1; browser/axe/vizual nisu verificirani |
-| 14 | Galerija detalj | — | Nije početo | — | — | — |
+| 14 | Galerija detalj | Hero, opis, foto bento, 404 | U toku | gallery-detail-hero | — | Lightbox se razlikuje od Vitea; browser/axe/vizual nisu verificirani |
 | 15 | Muzej | Ugovor; cinematic hero; filteri i kartice | U toku | museum-collection | 1,37 / 1,16 / 1,32 | Animacije, ponašanje u browseru i vizual još nisu verificirani |
 | 16 | O klubu | — | Nije početo | — | — | — |
 | 17 | Kuća slavnih | Ugovor; cinematic hero; grupisanje, kartice i dijalog | U toku | hof-collection | 0,00 / 0,00 / 0,07 | Animacije, dijalog u browseru i vizual nisu verificirani |
@@ -32,7 +32,7 @@
 
 ## Vizualno mjerenje (tamna tema, pixelmatch)
 
-Pet ciljano ponovljenih stranica: run 49003683134, commit bf8ef8bd; ostale: run 49001257990, commit a0b00886. Klub nije izmjeren jer je izvršavanje prekinuto, razlog nije dostupan. Visine i neupareni landmarkovi redom za 375/768/1280; broj može uključivati skrivene pristupačne naslove. Članstvo i ulaznice su gostujuće stanje. Vite ponovljeni snimak na ulaznicama 375 razlikuje se 0,001%.
+Pet ciljano ponovljenih stranica: run 49003683134, commit bf8ef8bd; ostale: run 49001257990, commit a0b00886. Klub nije izmjeren: ciljani run 49005530667 neuspješan, log nedostupan. Visine i neupareni landmarkovi redom za 375/768/1280; broj može uključivati skrivene pristupačne naslove. Članstvo i ulaznice su gostujuće stanje. Vite ponovljeni snimak na ulaznicama 375 razlikuje se 0,001%.
 
 | Stranica | 375 | 768 | 1280 | Razlika visine (Next−Vite) 375/768/1280 | Landmarkovi bez para 375/768/1280 |
 |---|---:|---:|---:|---|---|

@@ -73,3 +73,5 @@ Ciljano ponovno mjerenje 49003683134 (bf8ef8bd) success: gostujuće ulaznice i �
 Verifikacija: pokrenut izolovani ciljani Klub run 49005530667; bogat opt-in E2E vizualni seed i mjerenje članskog storageState dodani, DB i browser izvršavanje zasad neprovjereni (Docker nedostupan, prisma engine download TLS); bez čekanja na CI. Match/Live neupareni su sr-only h1; Kontakt uzrok nije izolovan.
 
 Galerija lista: Vite hero, šest bento rasporeda, fallback bez slike, broj i link; SSR mock test i stvarni HTTP 404 detalja prolaze uz lint/typecheck/unit/build/ISR. Segmentni loading.tsx uklonjen nakon što je izazvao soft-404 detalja; animacije, loading i browser/axe/vizual ostaju.
+
+Galerija detalj: Vite hero, SafeCmsHtml opis, postojeći foto bento i pravi 404; mock HTTP provjerava prikaz/putanju i uklanjanje script taga. Hero koristi adaptivne boje i next/image radi postojećih guardova; lightbox se još razlikuje. Lint/typecheck/unit/build/ISR i 7 dinamičkih 404 prolaze; browser/axe/vizual neprovjereni. Klub 49005530667 neuspješan, JSON prazan, log EOF.

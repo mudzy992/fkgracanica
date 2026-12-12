@@ -75,7 +75,8 @@ function startMockBackend() {
         id: 'gal-ok',
         slug: 'ok-album',
         title: 'Testni album',
-        photos: [],
+        description: '<p>Siguran opis</p><script>alert(1)</script>',
+        photos: [{ id: 'photo-1', path: 'originals/test.jpg', caption: 'Testna slika' }],
       }));
       return;
     }
@@ -153,6 +154,14 @@ try {
     assert.match(okHtml, route.okMatch);
     console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
   }
+
+  const detailResponse = await fetch(`${origin}/galerija/ok-album`);
+  const detailHtml = await detailResponse.text();
+  assert.match(detailHtml, /Testna slika/);
+  assert.match(detailHtml, /Otvori: Testna slika/);
+  assert.match(detailHtml, /Siguran opis/);
+  assert.doesNotMatch(detailHtml, /<script>alert\(1\)<\/script>/);
+  assert.match(detailHtml, /\/api\/backend\/uploads\/files\/medium\/test.webp/);
 
   const listResponse = await fetch(`${origin}/galerija`);
   assert.equal(listResponse.status, 200);
