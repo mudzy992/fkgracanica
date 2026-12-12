@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Live centar — live centar bez streama, događaji i poluvrijeme.**
+**SLJEDEĆI SEGMENT: Liga — strijelci/asistencije i rang-promjene.**
 
 # Javni sajt — red rada
 
@@ -11,8 +11,8 @@ Referenca: `vite-final` (0f799ff). Statusi nisu korisničko prihvatanje. Vizualn
 | 3 | Vijesti | Hero, filter, kartice i stanja | Implementirano (neverifikovano) | news-list-filter | 6,42 / 8,27 / 6,63 | Stari baseline; browser, animacija, filter izgled i vizual nisu provjereni |
 | 4 | Vijest | Ugovor, hero, članak, galerija, povezani sadržaj i komentari | Implementirano (neverifikovano) | news-detail-comments | 6,59 / 11,00 / 9,62 | Stari baseline; lightbox, browser, axe i vizual nisu verificirani |
 | 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi, statistika, snimci, vijesti i odobrenje | Implementirano (neverifikovano) | match-related | — | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
-| 6 | Live centar | Ugovor, predutakmični hero, sponzori, teren, audio status i broadcast | U toku | live-broadcast | — | Audio API, halftime, live bez streama i vizual nisu završeni; formacijski fallback približan |
-| 7 | Liga | — | Nije početo | — | — | — |
+| 6 | Live centar | Ugovor, predutakmični hero, sponzori, teren, audio status, broadcast, live bez streama, poluvrijeme i završeno stanje | Implementirano (neverifikovano) | live-finished | — | Audio API, SEO detalji i vizual nisu verificirani; formacijski fallback približan |
+| 7 | Liga | Ugovor, hero, filter, tabela, live/sljedeća utakmica i rezultati | U toku | league-matches | — | Igrači, rang-promjene i animacije su sljedeći; browser/axe/vizual nisu verificirani |
 | 8 | Tim | — | Nije početo | — | — | — |
 | 9 | Klub | — | Nije početo | — | — | — |
 | 10 | Igrač | — | Nije početo | — | — | — |
@@ -43,3 +43,17 @@ CI 48848580296 uspješan; vizual 48848580293 uspješan; E2E 48848580303: 58 pro�
 CI/E2E za b5220893 i vizual za zadnje segmente bili su u toku pri provjeri; stariji CI/E2E otkazani, vizual 7a002d15, eb430575 i cf14396c uspješan.
 
 CI/E2E za ad437e99 bili su u toku pri provjeri; stariji CI/E2E otkazani, vizual dbdf7b9a i a6b01012 uspješan; noviji vizualni runovi su bili u toku.
+
+Provjera CI/E2E/vizualnih runova pri početku turna: GitHub API je dvaput vratio EOF; rezultati nisu dostupni, ponovo provjeriti u idućem turnu.
+
+Push commita 799439dd nije uspio: GitHub TLS handshake prekinut; lokalni commit ostaje na dodijeljenoj grani i treba push.
+
+Push commita d726b920 također nije uspio zbog GitHub TLS prekida; oba prethodna commita ostaju lokalno na zadanoj grani.
+
+Push commita 7313741f nije uspio zbog GitHub TLS prekida; tri commita ostaju lokalno i treba ih pushati.
+
+Push commita bf6f1e2a nije uspio zbog GitHub TLS prekida; lokalni commitovi od 799439dd trebaju push.
+
+Push commita 1b8acdd1 nije uspio zbog GitHub TLS prekida; lokalni commitovi od 799439dd trebaju push.
+
+Pregled e59685fd: CI 48883541175 i vizual 48883541202 uspješni; E2E 48883541180 ima 49 prošlih, 13 neuspjelih i 1 flaky (uključujući hydration, kontrast, overflow i shell). Detaljni log i artefakt nisu dohvatljivi (EOF); uzrok dodatnih padova nije utvrđen i zahtijeva provjeru, bez tvrdnje da je baseline. Raniji nezapushani commit objekti nisu preživjeli rekonstrukciju workspacea; postojeće promjene su provjerene prema udaljenom e59685fd i ponovo sačuvane u oporavnom commitu.

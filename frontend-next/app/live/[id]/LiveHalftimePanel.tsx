@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { LiveMatchData } from '../../../lib/live-match';
 import { mediaUrl } from '../../../lib/media';
+import { SponsorMarquee } from './SponsorMarquee';
 import { LivePrematchAudio } from './LivePrematchAudio';
 import { usePublicLanguage } from '../../../components/public/PublicLanguageProvider';
 import { localizeCmsValue } from '../../../lib/cms-localization';
@@ -24,25 +25,15 @@ const ROWS: Array<[keyof TeamStats, string, string]> = [
   ['fouls', 'Prekršaji', 'Fouls'], ['yellowCards', 'Žuti kartoni', 'Yellow cards'], ['redCards', 'Crveni kartoni', 'Red cards'],
 ];
 
-function safeSponsorUrl(value?: string | null) {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : null;
-  } catch { return null; }
-}
 
-export function LiveHalftimePanel({ match }: { match: LiveMatchData }) {
+export function LiveHalftimePanel({ match, compact = false }: { match: LiveMatchData; compact?: boolean }) {
   const { language } = usePublicLanguage();
   const [overview, setOverview] = useState<MatchOverview | null>(null);
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
   const [audioUrl, setAudioUrl] = useState('');
   const [loading, setLoading] = useState(true);
-  const finalPhase = match.liveBreak === 'POST_REGULATION' || match.liveBreak === 'POST_EXTRA';
   const showStats = !match.liveBreak || match.liveBreak === 'REGULAR_HT' || match.liveBreak === 'ET_HT' || match.liveBreak === 'NONE';
-  const heading = language === 'en'
-    ? (match.liveBreak === 'ET_HT' ? 'Extra-time break' : finalPhase ? 'Break before the decision' : 'Half-time')
-    : (match.liveBreak === 'ET_HT' ? 'Pauza produžetaka' : finalPhase ? 'Pauza prije odluke' : 'Poluvrijeme');
+  const heading = match.liveBreak === 'ET_HT' ? 'Pauza produžetaka' : match.liveBreak === 'POST_REGULATION' ? 'Neriješeno — čeka se odluka' : match.liveBreak === 'POST_EXTRA' ? 'Neriješeno — penali uskoro' : 'Poluvrijeme';
 
   useEffect(() => {
     let active = true;
@@ -64,53 +55,15 @@ export function LiveHalftimePanel({ match }: { match: LiveMatchData }) {
 
   const home = overview?.team?.home ?? EMPTY;
   const away = overview?.team?.away ?? EMPTY;
-  const hasStats = ROWS.some(([key]) => (home[key] ?? 0) + (away[key] ?? 0) > 0);
-  return (
-    <section aria-labelledby="halftime-title" className="border-t border-white/10 bg-gradient-to-b from-slate-950 to-black px-4 py-8 sm:px-8 sm:py-10">
-      <div className="mx-auto max-w-3xl">
-        <div className="text-center">
-          <span className="rounded-full bg-amber-400 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-black">{heading}</span>
-          <h2 id="halftime-title" className="sr-only">{heading} — {language === 'en' ? 'statistics and sponsors' : 'statistika i partneri'}</h2>
-          <p className="mt-3 font-display text-3xl font-bold tabular-nums">{match.homeScore ?? 0} <span className="text-white/75">:</span> {match.awayScore ?? 0}</p>
-          <p className="mt-1 text-sm text-white/75">{match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaćin')} — {match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gost')}</p>
-        </div>
-
-        <LivePrematchAudio url={audioUrl} />
-        {showStats ? <div className="mt-8">
-          <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/75">{language === 'en' ? 'Match statistics' : 'Statistika utakmice'}</h3>
-          {loading ? <div className="h-48 animate-pulse rounded-2xl bg-white/5" aria-label={language === 'en' ? 'Loading statistics' : 'Učitavanje statistike'} /> : hasStats ? (
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
-              <div className="grid grid-cols-[1fr_auto_1fr] gap-3 border-b border-white/10 px-4 py-3 text-xs text-white/75">
-                <span className="truncate text-right">{match.homeClub?.name ?? (language === 'en' ? 'Home' : 'Domaći')}</span><span>{language === 'en' ? 'Statistics' : 'Statistika'}</span><span className="truncate">{match.awayClub?.name ?? (language === 'en' ? 'Away' : 'Gosti')}</span>
-              </div>
-              <dl className="divide-y divide-white/5">
-                {ROWS.filter(([key]) => key !== 'redCards' || home.redCards + away.redCards > 0).map(([key, bsLabel, enLabel]) => (
-                  <div key={key} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2.5 text-sm">
-                    <dd className="text-right font-semibold tabular-nums">{home[key] ?? 0}</dd><dt className="text-center text-xs text-white/75">{language === 'en' ? enLabel : bsLabel}</dt><dd className="font-semibold tabular-nums">{away[key] ?? 0}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ) : <p className="rounded-2xl border border-dashed border-white/15 px-4 py-8 text-center text-sm text-white/75">{language === 'en' ? 'Statistics are temporarily unavailable.' : 'Statistika trenutno nije dostupna.'}</p>}
-        </div> : finalPhase ? <p className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/5 px-4 py-6 text-center text-sm text-amber-100">{language === 'en'
-            ? (match.liveBreak === 'POST_REGULATION' ? 'The score is level after regulation. Extra time follows.' : `Extra time ended level. Penalties follow${match.penaltyHomeScore != null ? ` (${match.penaltyHomeScore}:${match.penaltyAwayScore ?? 0})` : ''}.`)
-            : (match.liveBreak === 'POST_REGULATION' ? 'Rezultat je neriješen nakon regularnog dijela. Slijede produžeci.' : `Produžeci su završeni neriješeno. Slijede penali${match.penaltyHomeScore != null ? ` (${match.penaltyHomeScore}:${match.penaltyAwayScore ?? 0})` : ''}.`)}</p> : null}
-
-        <div className="mt-8">
-          <h3 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-amber-200/70">{language === 'en' ? 'Our partners' : 'Naši partneri'}</h3>
-          {loading ? <div className="h-16 animate-pulse rounded-2xl bg-white/5" /> : sponsors.length ? (
-            <ul className="flex flex-wrap items-center justify-center gap-3">
-              {sponsors.map((sponsor) => {
-                const logo = mediaUrl(sponsor.logoPath, 'medium');
-                const href = safeSponsorUrl(sponsor.url);
-                return <li key={sponsor.id} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-                  {href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={sponsor.name} className="flex min-h-8 items-center justify-center">{logo ? <img src={logo} alt={sponsor.name} className="max-h-10 max-w-36 object-contain" /> : sponsor.name}</a> : <span className="flex min-h-8 items-center justify-center">{logo ? <img src={logo} alt={sponsor.name} className="max-h-10 max-w-36 object-contain" /> : sponsor.name}</span>}
-                </li>;
-              })}
-            </ul>
-          ) : <p className="text-center text-sm text-white/75">{language === 'en' ? 'Thank you to our partners.' : 'Hvala našim partnerima.'}</p>}
-        </div>
-      </div>
-    </section>
-  );
+  const hasStats = (home.shots ?? 0) + (away.shots ?? 0) + (home.corners ?? 0) + (away.corners ?? 0) + (home.fouls ?? 0) + (away.fouls ?? 0) + (home.yellowCards ?? 0) + (away.yellowCards ?? 0) + (home.redCards ?? 0) + (away.redCards ?? 0) + (home.goals ?? 0) + (away.goals ?? 0) > 0;
+  const crest = (club: LiveMatchData['homeClub']) => {
+    const path = club?.crestPath ?? club?.logoPath;
+    return path ? <img src={mediaUrl(path, 'medium')} alt={club?.name ?? ''} loading="lazy" decoding="async" className="h-16 w-16 object-contain" /> : <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{club?.name?.slice(0, 2).toUpperCase() ?? 'FK'}</span>;
+  };
+  return <div className={compact ? 'space-y-6' : 'absolute inset-0 z-10 flex flex-col overflow-y-auto bg-gradient-to-b from-slate-950 via-slate-900 to-black px-4 py-6 sm:px-8 sm:py-10'}>
+    <LivePrematchAudio url={audioUrl} />
+    {!compact && <div className="mx-auto w-full max-w-3xl text-center"><span className="rounded bg-amber-500 px-3 py-1 text-xs font-bold uppercase tracking-wider text-black">{heading}</span><div className="mt-6 flex items-center justify-center gap-4 sm:gap-8"><div className="flex min-w-0 flex-1 flex-col items-center gap-2">{crest(match.homeClub)}<span className="truncate text-sm font-semibold text-white">{match.homeClub?.name}</span></div><div className="font-display text-4xl font-bold tabular-nums text-white sm:text-5xl">{match.homeScore}<span className="mx-1 text-white/75">:</span>{match.awayScore}</div><div className="flex min-w-0 flex-1 flex-col items-center gap-2">{crest(match.awayClub)}<span className="truncate text-sm font-semibold text-white">{match.awayClub?.name}</span></div></div></div>}
+    <div className={compact ? 'space-y-6' : 'mx-auto w-full max-w-3xl flex-1 space-y-8'}><section><h2 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.2em] text-amber-300/80">Naši partneri</h2>{loading ? <div className="h-24 animate-pulse rounded-xl bg-white/5" /> : sponsors.length ? <div className="space-y-3"><SponsorMarquee sponsors={sponsors.slice(0, Math.ceil(sponsors.length / 2))} /><SponsorMarquee sponsors={sponsors.slice(Math.ceil(sponsors.length / 2))} reverse /></div> : <p className="text-center text-sm text-white/75">Nema sponzora.</p>}</section>
+    {showStats && <section><h2 className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.2em] text-white/75">{match.liveBreak === 'ET_HT' ? 'Statistika — produžeci' : 'Statistika — 1. poluvrijeme'}</h2>{loading ? <div className="h-40 animate-pulse rounded-xl bg-white/5" /> : !overview || !hasStats ? <p className="text-center text-sm text-white/75">Statistika 1. poluvremena nije dostupna.</p> : <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm sm:p-5"><div className="grid grid-cols-3 text-xs font-medium text-white/80"><span className="truncate text-right">{match.homeClub?.name ?? 'Domaći'}</span><span className="text-center">1. poluvrijeme</span><span className="truncate">{match.awayClub?.name ?? 'Gosti'}</span></div>{ROWS.filter(([key]) => key !== 'redCards' || (home.redCards ?? 0) + (away.redCards ?? 0) > 0).map(([key, label]) => { const h = home[key] ?? 0; const a = away[key] ?? 0; const pct = h + a > 0 ? Math.round(h / (h + a) * 100) : 50; return <div key={key} className="space-y-1.5"><div className="grid grid-cols-3 text-sm"><span className="text-right font-semibold tabular-nums text-white">{h}</span><span className="text-center text-white/75">{label === 'Žuti kartoni' ? 'Žuti' : label === 'Crveni kartoni' ? 'Crveni' : label}</span><span className="font-semibold tabular-nums text-white">{a}</span></div><div className="flex h-2 overflow-hidden rounded-full bg-white/10"><div className="bg-amber-400 transition-all" style={{ width: `${pct}%` }} /><div className="bg-white/25 transition-all" style={{ width: `${100 - pct}%` }} /></div></div>; })}</div>}</section>}</div>
+  </div>;
 }

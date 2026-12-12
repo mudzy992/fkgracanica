@@ -50,7 +50,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/cms/pages/engleska') return response.end(JSON.stringify({ ...page, slug: 'engleska' }));
   if (pathname === '/api/v1/clubs/own') return response.end(JSON.stringify({ id: 'club-1', name: 'FK Gračanica' }));
   if (pathname === '/api/v1/players') { assert.match(request.url, /activeOnly=true/); assert.match(request.url, /clubId=club-1/); return response.end(JSON.stringify([{ id: 'p1', firstName: 'Asim', lastName: 'Softić', number: 9, position: 'Napadač' }, { id: 'p2', firstName: 'Marko', lastName: 'Hadžić', number: null, photoPath: 'originals/igrac.jpg' }, { id: 'p3', firstName: 'Treći', lastName: 'Igrač' }])); }
-  if (pathname === '/api/v1/seasons') return response.end(JSON.stringify([{ id: 'old', yearStart: 2022, competitions: [] }, { id: 'active', yearStart: 2025, isActive: true, competitions: [{ id: 'cup', competition: { name: 'Kup', isLeague: false } }, { id: 'liga', competition: { name: 'Prva liga', isLeague: true } }] }]));
+  if (pathname === '/api/v1/seasons') return response.end(JSON.stringify([{ id: 'old', name: 'Stara sezona', yearStart: 2022, competitions: [] }, { id: 'active', name: 'Aktivna sezona', yearStart: 2025, isActive: true, competitions: [{ id: 'cup', competition: { name: 'Kup', isLeague: false } }, { id: 'liga', competition: { name: 'Prva liga', isLeague: true } }] }]));
   if (pathname === '/api/v1/statistics/standings') { assert.match(request.url, /seasonId=liga/); return response.end(JSON.stringify([{ clubId: 'club-1', clubName: 'FK Gračanica', clubSlug: 'gracanica', played: 4, won: 3, drawn: 1, lost: 0, goalsFor: 8, goalsAgainst: 2, goalDifference: 6, points: 10, form: 'WWDW' }])); }
   if (pathname === '/api/v1/club-timeline') return response.end(JSON.stringify([{ year: 1968 }, { year: 1945, imagePath: 'originals/story.jpg' }]));
   if (pathname === '/api/v1/hall-of-fame') return response.end(JSON.stringify([{ photoPath: 'originals/legend.jpg' }]));
@@ -64,6 +64,7 @@ const backend = http.createServer((request, response) => {
   if (pathname === '/api/v1/gallery') return response.end(JSON.stringify([{ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [] }, { id: 'album-2', slug: 'trening', title: 'Album treninga', photos: [{ id: 'cover', path: 'originals/trening.jpg' }] }, { id: 'album-3', slug: 'treci', title: 'Treći album', photos: [] }]));
   if (pathname === '/api/v1/gallery/slug/hero-album') return response.end(JSON.stringify({ id: 'album-1', slug: 'hero-album', title: 'Album naslov', photos: [{ id: 'photo-1', path: 'originals/kapiten.webp', caption: 'Kapiten' }] }));
   if (pathname === '/api/v1/statistics/matches/live-test/overview') return response.end(JSON.stringify({ team: { home: { goals: 1, shots: 2 }, away: { goals: 0, shots: 1 } }, players: { home: [], away: [] } }));
+  if (pathname === '/api/v1/matches/live-no-stream') return response.end(JSON.stringify({ id: 'live-no-stream', status: 'LIVE', scheduledAt: '2026-01-01T12:00:00Z', homeScore: 2, awayScore: 1, homeClub: { name: 'Domaći klub' }, awayClub: { name: 'Gostujući klub' }, events: [{ id: 'e1', type: 'GOAL', minute: 42, description: 'Pogodak', description_en: 'English goal description' }] }));
   if (pathname === '/api/v1/matches/broadcast-test' || pathname === '/api/v1/matches/halftime-test') return response.end(JSON.stringify({ id: pathname.endsWith('broadcast-test') ? 'broadcast-test' : 'halftime-test', status: pathname.endsWith('broadcast-test') ? 'LIVE' : 'HALFTIME', liveStreamUrl: 'javascript:alert(1)', scheduledAt: '2026-01-01T12:00:00Z', homeScore: 2, awayScore: 1, homeClub: { name: 'Domaći klub' }, awayClub: { name: 'Gostujući klub' }, events: [] }));
   if (pathname === '/api/v1/matches/scheduled-test') return response.end(JSON.stringify({ id: 'scheduled-test', status: 'SCHEDULED', scheduledAt: '2099-01-01T12:00:00Z', homeClub: { name: 'Domaći klub' }, awayClub: { name: 'Gostujući klub' } }));
   if (pathname === '/api/v1/matches/live-test') return response.end(JSON.stringify({ id: 'live-test', status: 'FINISHED', youtubeUrl: 'javascript:alert(1)', highlights: [{ id: 'clip-1', title: 'Sažetak utakmice', youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', startSeconds: 75 }], homeScore: 1, awayScore: 0, scheduledAt: '2026-01-01T12:00:00Z', homeClubId: 'home', awayClubId: 'away', lineup: [{ id: 'lineup-1', clubId: 'home', isStarter: true, player: { id: 'player-1', firstName: 'Test', lastName: 'Igrač' } }], homeClub: { id: 'home', name: 'Domaći klub', name_en: 'Home Town FC' }, awayClub: { id: 'away', name: 'Gostujući klub', name_en: 'Away FC' }, events: [{ id: 'event-1', type: 'GOAL', minute: 42, description: 'Opis pogotka', description_en: 'English goal description' }] }));
@@ -203,6 +204,18 @@ try {
   assert.match(englishArticleHtml, /English headline/);
   assert.match(englishArticleHtml, /English story body/);
 
+  const leagueResponse = await fetch(`${base}/liga`);
+  const leagueHtml = await leagueResponse.text();
+  assert.equal(leagueResponse.status, 200);
+  assert.match(leagueHtml, /Prvenstvo/);
+  assert.match(leagueHtml, /Aktivna sezona/);
+  assert.match(leagueHtml, /Stara sezona/);
+  assert.match(leagueHtml, /Bodovi lidera/);
+  assert.match(leagueHtml, /Ukupna tabela/);
+  assert.match(leagueHtml, /href="\/klub\/gracanica"/);
+  assert.match(leagueHtml, /<th scope="col"/);
+  assert.match(leagueHtml, /FK Gračanica/);
+
   const matchResponse = await fetch(`${base}/utakmice/live-test`);
   const matchHtml = await matchResponse.text();
   assert.equal(matchResponse.status, 200);
@@ -235,6 +248,14 @@ try {
   assert.match(scheduledHtml, /href="\/utakmice\/scheduled-test"/);
   assert.doesNotMatch(scheduledHtml, /Rezultat/);
 
+  const noStreamResponse = await fetch(`${base}/live/live-no-stream`);
+  const noStreamHtml = await noStreamResponse.text();
+  assert.equal(noStreamResponse.status, 200);
+  assert.match(noStreamHtml, /Live centar/);
+  assert.match(noStreamHtml, /Događaji/);
+  assert.match(noStreamHtml, /Pogodak/);
+  assert.match(noStreamHtml, /href="\/utakmice\/live-no-stream"/);
+
   const broadcastResponse = await fetch(`${base}/live/broadcast-test`);
   const broadcastHtml = await broadcastResponse.text();
   assert.equal(broadcastResponse.status, 200);
@@ -246,6 +267,8 @@ try {
   const halftimeHtml = await halftimeResponse.text();
   assert.equal(halftimeResponse.status, 200);
   assert.match(halftimeHtml, /Poluvrijeme/);
+  assert.match(halftimeHtml, /Naši partneri/);
+  assert.match(halftimeHtml, /Statistika — 1\. poluvrijeme/);
   assert.doesNotMatch(halftimeHtml, /aria-expanded="false"/);
 
   const englishLiveResponse = await fetch(`${base}/live/live-test`, { headers: { cookie: 'fk_lang=en' } });
@@ -253,7 +276,10 @@ try {
   assert.equal(englishLiveResponse.status, 200);
   assert.match(englishLiveHtml, /Home Town FC/);
   assert.match(englishLiveHtml, /Away FC/);
-  assert.match(englishLiveHtml, /English goal description/);
+  const englishOngoingResponse = await fetch(`${base}/live/live-no-stream`, { headers: { cookie: 'fk_lang=en' } });
+  const englishOngoingHtml = await englishOngoingResponse.text();
+  assert.equal(englishOngoingResponse.status, 200);
+  assert.match(englishOngoingHtml, /English goal description/);
   assert.match(englishLiveHtml, /<title>[^<]*Home Town FC – Away FC/);
   console.log('Next SSR smoke: bilingual CMS/home/news/live, localized route SEO, widgets, module flags and safe rich text — OK');
 } finally {

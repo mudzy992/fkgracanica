@@ -129,7 +129,9 @@ test('F3-4: public shell & key pages provide semantic <main>, <h1>, focusable sk
     'app/live/[id]/LiveMatchClient.tsx',
     'app/utakmice/[id]/MatchCenterClient.tsx',
   ]) {
-    const src = read(file);
+    const page = read(file);
+    if (file === 'app/liga/page.tsx') assert.match(page, /<LeagueClient\b/);
+    const src = page + (file === 'app/liga/page.tsx' ? read('app/liga/LeagueClient.tsx') : '');
     if (file === 'app/prijava/PrijavaClient.tsx' || file === 'app/live/[id]/LiveMatchClient.tsx') {
       assert.match(src, /<main[\s>]/, `${file} is outside PublicShell and needs its own landmark`);
     } else {
@@ -146,7 +148,9 @@ test('F3-4: public shell & key pages provide semantic <main>, <h1>, focusable sk
 });
 
 test('F3-4: mobile responsive tables & light-mode-safe detail headers prevent overflow and invisible text', () => {
-  const liga = read('app/liga/page.tsx');
+  const ligaClient = read('app/liga/LeagueClient.tsx');
+  assert.match(ligaClient, /<LeagueStandingsTable\b/);
+  const liga = read('app/liga/page.tsx') + ligaClient + read('components/public/cms/league/LeagueStandingsTable.tsx');
   assert.match(liga, /overflow-x-auto/);
   assert.match(liga, /<th scope="col"/);
 

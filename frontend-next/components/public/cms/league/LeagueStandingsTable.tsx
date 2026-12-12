@@ -20,22 +20,22 @@ export function LeagueStandingsTable({ rows, compact, highlightClubId, positionC
     <table className="w-full min-w-[720px] text-sm">
       <thead>
         <tr className="border-b border-white/10 text-left text-[10px] font-semibold uppercase tracking-wider text-white/80">
-          <th className="w-10 px-4 py-3">#</th>
-          {showMovement && <th className="w-10 px-2 py-3 text-center">±</th>}
-          <th className="px-4 py-3">Klub</th>
-          <th className="px-3 py-3 text-center">O</th>
+          <th scope="col" className="w-10 px-4 py-3">#</th>
+          {showMovement && <th scope="col" className="w-10 px-2 py-3 text-center">±</th>}
+          <th scope="col" className="px-4 py-3">Klub</th>
+          <th scope="col" className="px-3 py-3 text-center">O</th>
           {!compact && (
             <>
-              <th className="hidden px-3 py-3 text-center md:table-cell">P</th>
-              <th className="hidden px-3 py-3 text-center md:table-cell">N</th>
-              <th className="hidden px-3 py-3 text-center md:table-cell">I</th>
+              <th scope="col" className="hidden px-3 py-3 text-center md:table-cell">P</th>
+              <th scope="col" className="hidden px-3 py-3 text-center md:table-cell">N</th>
+              <th scope="col" className="hidden px-3 py-3 text-center md:table-cell">I</th>
             </>
           )}
-          <th className="hidden px-3 py-3 text-center lg:table-cell">G+</th>
-          <th className="hidden px-3 py-3 text-center lg:table-cell">G-</th>
-          <th className="px-3 py-3 text-center">GR</th>
-          <th className="px-4 py-3 text-center font-bold">Bod</th>
-          {!compact && <th className="hidden px-4 py-3 xl:table-cell">Forma</th>}
+          <th scope="col" className="hidden px-3 py-3 text-center lg:table-cell">G+</th>
+          <th scope="col" className="hidden px-3 py-3 text-center lg:table-cell">G-</th>
+          <th scope="col" className="px-3 py-3 text-center">GR</th>
+          <th scope="col" className="px-4 py-3 text-center font-bold">Bod</th>
+          {!compact && <th scope="col" className="hidden px-4 py-3 xl:table-cell">Forma</th>}
         </tr>
       </thead>
       <tbody>

@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const score = live || match.status === 'FINISHED' ? ` ${match.homeScore}:${match.awayScore}` : '';
   const title = `${home} – ${away}${score}${live ? ' — LIVE' : scheduled ? (language === 'en' ? ' — Upcoming' : ' — Uskoro') : ''}`;
   const date = new Date(match.scheduledAt);
-  const kickoff = Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'bs-BA', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  const kickoff = Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'bs-BA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Sarajevo' }).format(date);
   const description = language === 'en'
     ? `${live ? 'Follow the match live' : match.status === 'FINISHED' ? 'Match result' : 'Match'}: ${home} – ${away}${kickoff ? `, ${kickoff}` : ''}${match.venue ? `, ${match.venue}` : ''}.`
     : `${live ? 'Pratite utakmicu uživo' : match.status === 'FINISHED' ? 'Rezultat utakmice' : 'Utakmica'}: ${home} – ${away}${kickoff ? `, ${kickoff}` : ''}${match.venue ? `, ${match.venue}` : ''}.`;
