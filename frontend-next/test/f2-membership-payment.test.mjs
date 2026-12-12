@@ -236,3 +236,12 @@ test('account avatar and live preference actions use the cookie BFF without toke
   assert.doesNotMatch(source, /getAccessToken|getRefreshToken|localStorage|Authorization/);
   assert.match(source, /onExpired\(\)/);
 });
+
+test('member overview uses BFF with no browser token handling and fixed-zone dates', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../app/clanstvo/MemberHomeStrip.tsx', import.meta.url), 'utf8');
+  assert.match(source, /\/api\/backend\/public\/next-home-match/);
+  assert.match(source, /\/api\/backend\/notifications\?unreadOnly=true/);
+  assert.match(source, /formatSarajevoDateTime/);
+  assert.doesNotMatch(source, /getAccessToken|getRefreshToken|localStorage|Authorization|toLocaleString/);
+});

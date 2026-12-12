@@ -57,3 +57,5 @@ Igrač biografija/statistika/historija: lint, typecheck, unit, build, ISR, SSR, 
 Sigurnost članstvo/ulaznice: RED/GREEN za sanitizaciju povratne putanje, isteklu sesiju i izostanak izmišljene cijene; BFF mock integracija potvrđuje 401/404 za tuđu narudžbu/ID i bez QR-a, ne zamjenjuje test stvarnog backenda. Postojeći testovi potvrde, duplog submit-a i refresha prolaze. Lint/typecheck/unit/build/ISR/SSR/F2/auth-proxy prolaze. CI 48983804558 uspješan, vizual 48983804566 bio u toku; E2E se ne pokreće.
 
 Članstvo profil: slika i live obavijesti preko postojećih BFF ruta, bez tokena u JS. RED/GREEN BFF mock provjerava multipart, izmjenu/brisanje slike i postavke. Unit/lint/typecheck/build/ISR/SSR/F2 i auth-proxy prolaze; pravi browser i backend nisu provjereni.
+
+Članstvo pregled: status, sljedeća utakmica i nepročitane obavijesti preko postojećih BFF endpointa; greške ne prikazuju izmišljene brojeve. Lint/typecheck/unit/build/ISR/F2/auth-proxy prolaze, browser/axe/vizual nisu provjereni.

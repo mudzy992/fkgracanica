@@ -25,6 +25,7 @@ import {
 } from '../../lib/membership-public';
 import { MembershipCardView } from './MembershipCardView';
 import { AccountProfile, type AccountUser } from './AccountProfile';
+import { MemberHomeStrip } from './MemberHomeStrip';
 
 type AuthUserSummary = AccountUser;
 
@@ -264,6 +265,8 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
     });
   }
 
+  const handleSessionExpired = useCallback(() => setReturnStatus('unauthenticated'), []);
+
   const returnHref = buildSignInReturnHref(
     `/clanstvo${searchParams.toString() ? `?${searchParams.toString()}` : ''}`,
     '/clanstvo',
@@ -358,7 +361,8 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
         </div>
       )}
 
-      {user && <AccountProfile user={user} onChange={setUser} onExpired={() => setReturnStatus('unauthenticated')} />}
+      {user && <MemberHomeStrip current={current} onExpired={handleSessionExpired} />}
+      {user && <AccountProfile user={user} onChange={setUser} onExpired={handleSessionExpired} />}
 
       {awaitingPayId && onlineAllowed ? (
         <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
