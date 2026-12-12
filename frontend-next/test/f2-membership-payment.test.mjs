@@ -147,6 +147,8 @@ test('membership return: EXPIRED SESSION (401/403) returns unauthenticated and b
   );
   // Open redirect attempt falls back to safe path
   assert.equal(buildSignInReturnHref('//evil.example/steal'), '/prijava?next=%2Fclanstvo');
+  assert.equal(buildSignInReturnHref('/clanstvo\r\nInjected: true'), '/prijava?next=%2Fclanstvo');
+  assert.equal(buildSignInReturnHref('/prijava'), '/prijava?next=%2Fclanstvo');
 });
 
 test('double-submit guard and single-flight confirm prevent duplicate memberships/orders', async () => {
@@ -209,4 +211,19 @@ test('membership helpers pick active > pending > fallback and validate guest joi
   assert.equal(pickCurrentMembership([{ id: 'm1', status: 'PENDING' }])?.id, 'm1');
   assert.ok(validateMembershipJoinInput({ email: 'bad', password: '123' }, 'bs'));
   assert.equal(validateMembershipJoinInput({ email: 'clan@fkgracanica.ba', password: 'secret123' }, 'bs'), null);
+});
+
+test('membership registration handles an expired session before generic errors', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../app/clanstvo/MembershipClient.tsx', import.meta.url), 'utf8');
+  const register = source.slice(source.indexOf('async function handleSignedInRegisterAndPay'), source.indexOf('async function handleGuestJoin'));
+  assert.match(register, /res\.status === 401[^\n]*403[^\n]*\n\s*setReturnStatus\('unauthenticated'\)/);
+});
+
+test('missing public config never invents a membership or season-pass price', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const member = await readFile(new URL('../app/clanstvo/MembershipClient.tsx', import.meta.url), 'utf8');
+  const tickets = await readFile(new URL('../app/ulaznice/TicketsClient.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(member, /membershipAnnualPrice\s*\?\?\s*50/);
+  assert.doesNotMatch(tickets, /seasonPassPrice\s*\?\?\s*0/);
 });

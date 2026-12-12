@@ -53,3 +53,5 @@ Igrač biografija/statistika/historija: lint, typecheck, unit, build, ISR, SSR, 
 Članstvo hero: PageHeroHeader za gosta prenesen; uklonjene nedokazane statične cijene/popusti. Postojeća potvrda plaćanja nije mijenjana. Lint/typecheck/unit/build/ISR/SSR/auth-proxy i F2 membership integracija prolaze; račun/forma i browser ostaju.
 
 Članstvo FormShell: naslov i raspored reaguju na postojeći auth rezultat bez dodatnog auth dohvata; jedan h1. Nije mijenjan postupak potvrde plaćanja. Lint/typecheck/unit/build/ISR/SSR/F2 membership/auth-proxy prolaze; browser/axe/vizual nisu provjereni.
+
+Sigurnost članstvo/ulaznice: RED/GREEN za sanitizaciju povratne putanje, isteklu sesiju i izostanak izmišljene cijene; BFF mock integracija potvrđuje 401/404 za tuđu narudžbu/ID i bez QR-a, ne zamjenjuje test stvarnog backenda. Postojeći testovi potvrde, duplog submit-a i refresha prolaze. Lint/typecheck/unit/build/ISR/SSR/F2/auth-proxy prolaze. CI 48983804558 uspješan, vizual 48983804566 bio u toku; E2E se ne pokreće.

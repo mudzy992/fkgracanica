@@ -144,7 +144,7 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
   }, [loading, loadData, retryCounter, returnInfo.paid, returnInfo.provider, returnInfo.sessionId, user?.id]);
 
   const providers = getReadyPaymentProviders(config);
-  const annualPrice = config?.membershipAnnualPrice ?? 50;
+  const annualPrice = config?.membershipAnnualPrice ?? '—';
   const moduleOn = config?.modulesMembership !== false;
   const onlineAllowed = Boolean(config?.membershipOnlineEnabled && config?.onlineReady && providers.length > 0);
   const current = pickCurrentMembership(memberships);
@@ -198,6 +198,10 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
           method: 'POST',
           credentials: 'same-origin',
         });
+        if (res.status === 401 || res.status === 403) {
+          setReturnStatus('unauthenticated');
+          return;
+        }
         const created = (await res.json().catch(() => ({}))) as MembershipRow & { message?: string };
         if (!res.ok || !created.id) {
           throw new Error(created.message || (language === 'en' ? 'Registration failed.' : 'Registracija članstva nije uspjela.'));

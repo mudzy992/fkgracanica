@@ -221,6 +221,10 @@ export function TicketsClient() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(reserveBody),
         });
+        if (res.status === 401 || res.status === 403) {
+          setReturnStatus('unauthenticated');
+          return;
+        }
         const order = (await res.json().catch(() => ({}))) as TicketOrderRow & { message?: string };
         if (!res.ok || !order.id) {
           throw new Error(order.message || (language === 'en' ? 'Reservation failed.' : 'Rezervacija ulaznica nije uspjela.'));
@@ -262,6 +266,10 @@ export function TicketsClient() {
           method: 'POST',
           credentials: 'same-origin',
         });
+        if (res.status === 401 || res.status === 403) {
+          setReturnStatus('unauthenticated');
+          return;
+        }
         if (!res.ok) {
           const payload = (await res.json().catch(() => ({}))) as { message?: string };
           throw new Error(payload.message || 'Akcija nije uspjela.');
@@ -286,6 +294,10 @@ export function TicketsClient() {
             method: 'POST',
             credentials: 'same-origin',
           });
+          if (openRes.status === 401 || openRes.status === 403) {
+            setReturnStatus('unauthenticated');
+            return;
+          }
           const opened = (await openRes.json().catch(() => ({}))) as SeasonPassRow & { message?: string };
           if (!openRes.ok || !opened.id) {
             throw new Error(opened.message || 'Nije moguće otvoriti sezonsku kartu.');
@@ -299,6 +311,10 @@ export function TicketsClient() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
+        if (checkoutRes.status === 401 || checkoutRes.status === 403) {
+          setReturnStatus('unauthenticated');
+          return;
+        }
         const payload = (await checkoutRes.json().catch(() => ({}))) as { url?: string; message?: string };
         if (!checkoutRes.ok || !isSafeCheckoutRedirectUrl(payload.url, window.location.origin)) {
           throw new Error(payload.message || 'Plaćanje sezonske karte nije dostupno.');
@@ -604,8 +620,8 @@ export function TicketsClient() {
                 <div className="space-y-3">
                   <p className="text-sm text-text-muted">
                     {language === 'en'
-                      ? `Season pass price: ${config?.seasonPassPrice ?? 0} KM (verified on server).`
-                      : `Cijena sezonske karte: ${config?.seasonPassPrice ?? 0} KM (obračun na serveru).`}
+                      ? `Season pass price: ${config?.seasonPassPrice ?? '—'} KM (verified on server).`
+                      : `Cijena sezonske karte: ${config?.seasonPassPrice ?? '—'} KM (obračun na serveru).`}
                   </p>
                   {online && providers.length > 0 && (
                     <div className="flex flex-wrap gap-3">

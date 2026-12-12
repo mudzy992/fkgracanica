@@ -1,3 +1,5 @@
+import { sanitizeNextPath } from './sanitize-next-path.mjs';
+
 export type PaymentProviderId = 'monri' | 'stripe' | 'paypal';
 
 export type PaymentKind = 'membership' | 'tickets' | 'season';
@@ -140,10 +142,7 @@ export function isSafeCheckoutRedirectUrl(url: string | null | undefined, origin
 }
 
 export function buildSignInReturnHref(returnPath: string, fallback = '/clanstvo'): string {
-  const safePath =
-    returnPath.startsWith('/') && !returnPath.startsWith('//') && !/^\/\\/.test(returnPath)
-      ? returnPath
-      : fallback;
+  const safePath = sanitizeNextPath(returnPath, sanitizeNextPath(fallback, '/clanstvo'));
   return `/prijava?next=${encodeURIComponent(safePath)}`;
 }
 

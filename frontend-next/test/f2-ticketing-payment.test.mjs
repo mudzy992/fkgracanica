@@ -213,3 +213,13 @@ test('order state helpers enforce payment, cancellation, refund, and filter rule
   assert.equal(filterTicketOrders([pendingOrder, paidOrder], 'active').length, 1);
   assert.equal(filterTicketOrders([pendingOrder, paidOrder], 'reserved').length, 1);
 });
+
+test('ticket reservation and actions preserve the sign-in return on expired session', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../app/ulaznice/TicketsClient.tsx', import.meta.url), 'utf8');
+  for (const [start, end] of [['handleReserveAndOptionallyPay', 'handlePayExistingOrder'], ['handleOrderAction', 'handleSeasonPassCheckout'], ['handleSeasonPassCheckout', 'const returnHref']]) {
+    const section = source.slice(source.indexOf(`async function ${start}`), source.indexOf(end === 'const returnHref' ? end : `async function ${end}`));
+    assert.match(section, /status === 401[^\n]*403[^\n]*\n\s*setReturnStatus\('unauthenticated'\)/, start);
+    if (start === 'handleSeasonPassCheckout') assert.match(section, /checkoutRes\.status === 401[^\n]*403[^\n]*\n\s*setReturnStatus\('unauthenticated'\)/);
+  }
+});

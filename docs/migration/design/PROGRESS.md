@@ -32,4 +32,4 @@
 
 ## Stanje CI
 
-CI 48953724169: failed (lokalno reproduciran ISR fixture); E2E 48953724151: 49/14/0, jedini rerun otkazan; vizual 48953724158: success. Detalji: PROGRESS-LOG.md.
+CI 48983804558: success; vizual 48983804566: u toku pri provjeri; E2E 48953724151: 49/14/0, rerun korisnik pokreće. Detalji: PROGRESS-LOG.md.

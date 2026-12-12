@@ -296,6 +296,11 @@ try {
   const userBDirectText = await userBDirect.text();
   assert.doesNotMatch(userBDirectText, new RegExp(secretQr));
 
+  // There is no public ticket-by-ID route; submitting a foreign ticket ID to the existing order route cannot reveal QR.
+  const foreignTicketId = await fetch(`${origin}/api/backend/ticketing/orders/tkt-a-1`, { headers: { Cookie: cookiesB } });
+  assert.ok([403, 404].includes(foreignTicketId.status));
+  assert.doesNotMatch(await foreignTicketId.text(), new RegExp(secretQr));
+
   const userBList = await fetch(`${origin}/api/backend/ticketing/orders`, { headers: { Cookie: cookiesB } });
   assert.equal(userBList.status, 200);
   assert.deepEqual(await userBList.json(), []);
