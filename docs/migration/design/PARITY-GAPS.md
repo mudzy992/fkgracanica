@@ -84,3 +84,15 @@ Kontrast, overflow, RBAC i premium language imaju otvorene backlog stavke; saže
 | Klub | Run 48999419486 prestao nakon Tima; run 49001257990 prestao prije Kluba; log/artefakt nije dostupan (EOF) | N/A, ne tvrditi vizualni rezultat |
 
 E2E 48999419439: sažetak navodi neuspjeh hydration testa za Vijest/Match u UTC i Sarajevo, axe testa desktop/mobile i overflow testa na 375 desktop; 44 prošla. Detaljne greške, elementi, axe pravila i tačna pogođena ruta nisu dostupni: tekstualni izvještaj prevelik za anotacije, artefakt i log vraćaju EOF. Ne tvrditi da je uzrok hidratacija ili da su ostale stranice bez povreda.
+
+### Nakon ciljane iteracije (49003683134)
+
+| Stranica | Preostala razlika 375/768/1280 i nalaz |
+|---|---|
+| Ulaznice | 0,06/0,02/0,20%; visine jednake i 0 neuparenih. Samo gostujuće stanje; narudžbe, plaćanje, QR i browser pristupačnost nisu obuhvaćeni ovim mjerenjem. |
+| Članstvo | 0,15/0,09/0,21%; visine jednake i 0 neuparenih. Samo gostujuće stanje; račun i kartica nisu obuhvaćeni. |
+| Početna | 7,16/4,19/1,78%; 375 visina još +60 px, trake 2100–2400 px i 6700–6800 px; 0 neuparenih. U tekstualnim landmarkovima pomak +44 px počinje do naslova Budi dio kluba; dodatni uzrok nije izolovan. |
+| Match centar | 1,02/0,78/1,96%; 375/768 visina jednaka, 1280 +4 px. Jedan neupareni h1 je pristupačni sr-only naslov Nexta, nije dokaz vidljivo nedostajućeg sadržaja. |
+| Kontakt | 4,45/2,49/2,47%; na 375 Pišite nam +8 px i stranica +10 px; 0 neuparenih. Uzrok nije dokazan; nije popravljeno. |
+
+Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (desktop/mobile) te flaky test javnih ruta/konzole; 44 passed. Anotacije su truncirane, puni log i artefakt na ovom okruženju nisu dostupni; konkretna konzolna poruka i povrede nisu potvrđene. Raniji run 48999419439 ima neuspjeh overflow testa na 375, bez podatka o tačnom elementu. Ne pokretati novi E2E u ovom turnu.

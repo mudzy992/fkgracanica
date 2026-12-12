@@ -6,14 +6,14 @@
 | 2 | Početna i CMS widgeti | PageRenderer; hero i match dock; news-feed i kartice (bez animacija); deprecated next-match/last-result; club-about-cta; featured-players; league-table; gallery; sponsors; ClubActions (membership/tickets/newsletter); trophies; rich-text/custom-html; cta-band; news-feed kategorija i hero datum | U toku | home-news-category-date | 54,03 / 52,79 / 47,15 | Hero i news animacije nisu portirane; manjak sadržaja i landmarkova; axe/overflow/console za nove segmente i vizualni rezultati još nisu provjereni; SSR smoke fixture dopunjen za hero |
 | 3 | Vijesti | Hero, filter, kartice i stanja | Implementirano (neverifikovano) | news-list-filter | 2,38 / 1,62 / 0,40 | Stari baseline; browser, animacija, filter izgled i vizual nisu provjereni |
 | 4 | Vijest | Ugovor, hero, članak, galerija, povezani sadržaj i komentari | Implementirano (neverifikovano) | news-detail-comments | 0,04 / 0,02 / 0,15 | Stari baseline; lightbox, browser, axe i vizual nisu verificirani |
-| 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi, statistika, snimci, vijesti i odobrenje | Implementirano (neverifikovano) | match-related | 4,49 / 4,69 / 4,50 | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
+| 5 | Match centar | Ugovor, hero, toolbar, događaji, sastavi, statistika, snimci, vijesti i odobrenje | Implementirano (neverifikovano) | match-related | 1,02 / 0,78 / 1,96 | Animacije, realtime dodatak, browser/axe i vizual nisu verificirani |
 | 6 | Live centar | Ugovor, predutakmični hero, sponzori, teren, audio status, broadcast, live bez streama, poluvrijeme i završeno stanje | Implementirano (neverifikovano) | live-finished | 1,23 / 0,65 / 0,38 | Audio API, SEO detalji i vizual nisu verificirani; formacijski fallback približan |
 | 7 | Liga | Ugovor, hero, filter, tabela, utakmice, strijelci i rang-promjene | Implementirano (neverifikovano) | league-leaders | 0,51 / 0,45 / 0,49 | Animacije i browser/axe/vizual nisu verificirani |
 | 8 | Tim | Ugovor, cinematic hero, izbor sezone, statistika, formacija, spotlight i roster | Implementirano (neverifikovano) | team-roster | 0,18 / 0,16 / 0,14 | Animacija, loading/retry i browser/axe/vizual nisu verificirani; grb koristi next/image |
 | 9 | Klub | Ugovor, hero, stadion, sastav, statistika i takmičenja | Implementirano (neverifikovano) | club-competitions | — | Animacije, interakcije, browser/axe/vizual nisu verificirani; djelimično drugačije rukovanje greškama |
 | 10 | Igrač | Ugovor, hero, biografija, statistika i historija | Implementirano (neverifikovano) | player-stats | 0,18 / 0,12 / 0,20 | Browser/axe/vizual nisu verificirani; loading i greške historije se razlikuju |
-| 11 | Članstvo | Ugovor, hero, profil, pregled, tabovi i digitalna kartica | U toku | membership-card | 11,69 / 14,47 / 10,42 | Grupisanje ulaznica i QR dijalog nisu 1:1; browser/axe/vizual nisu verificirani |
-| 12 | Ulaznice | — | Nije početo | — | 22,30 / 16,76 / 23,46 | — |
+| 11 | Članstvo | Ugovor, hero, profil, pregled, tabovi i digitalna kartica | U toku | membership-card | 0,15 / 0,09 / 0,21 | Grupisanje ulaznica i QR dijalog nisu 1:1; browser/axe/vizual nisu verificirani |
+| 12 | Ulaznice | — | Nije početo | — | 0,06 / 0,02 / 0,20 | — |
 | 13 | Galerija | — | Nije početo | — | — | — |
 | 14 | Galerija detalj | — | Nije početo | — | — | — |
 | 15 | Muzej | Ugovor; cinematic hero; filteri i kartice | U toku | museum-collection | 1,37 / 1,16 / 1,32 | Animacije, ponašanje u browseru i vizual još nisu verificirani |
@@ -32,25 +32,25 @@
 
 ## Vizualno mjerenje (tamna tema, pixelmatch)
 
-Run 49001257990, commit a0b00886, posljednji završeni pokus; klub nije izmjeren jer je izvršavanje prekinuto, razlog nije dostupan. Mjerenja prije ispravki. Visine i neupareni landmarkovi po redoslijedu 375/768/1280; broj može uključivati skrivene pristupačne naslove. Članstvo i ulaznice su gostujuće stanje.
+Pet ciljano ponovljenih stranica: run 49003683134, commit bf8ef8bd; ostale: run 49001257990, commit a0b00886. Klub nije izmjeren jer je izvršavanje prekinuto, razlog nije dostupan. Visine i neupareni landmarkovi redom za 375/768/1280; broj može uključivati skrivene pristupačne naslove. Članstvo i ulaznice su gostujuće stanje. Vite ponovljeni snimak na ulaznicama 375 razlikuje se 0,001%.
 
 | Stranica | 375 | 768 | 1280 | Razlika visine (Next−Vite) 375/768/1280 | Landmarkovi bez para 375/768/1280 |
 |---|---:|---:|---:|---|---|
-| Početna | 8.36% | 5.99% | 2.10% | +120 px / +72 px / +10 px | 0 / 0 / 0 |
+| Početna | 7.16% | 4.19% | 1.78% | +60 px / +24 px / +10 px | 0 / 0 / 0 |
 | Vijesti | 2.38% | 1.62% | 0.40% | +4 px / +4 px / +0 px | 0 / 0 / 0 |
 | Vijest | 0.04% | 0.02% | 0.15% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
-| Match centar | 4.49% | 4.69% | 4.50% | +37 px / +37 px / +41 px | 1 / 1 / 1 |
+| Match centar | 1.02% | 0.78% | 1.96% | +0 px / +0 px / +4 px | 1 / 1 / 1 |
 | Live centar | 1.23% | 0.65% | 0.38% | +0 px / +0 px / +0 px | 1 / 1 / 1 |
 | Liga | 0.51% | 0.45% | 0.49% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 | Tim | 0.18% | 0.16% | 0.14% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 | Klub | N/A | N/A | N/A | N/A / N/A / N/A | N/A / N/A / N/A |
 | Igrač | 0.18% | 0.12% | 0.20% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
-| Članstvo | 11.69% | 14.47% | 10.42% | +106 px / +118 px / +98 px | 3 / 3 / 3 |
-| Ulaznice | 22.30% | 16.76% | 23.46% | +273 px / +149 px / +273 px | 3 / 3 / 3 |
+| Članstvo | 0.15% | 0.09% | 0.21% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
+| Ulaznice | 0.06% | 0.02% | 0.20% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 | Kontakt | 4.45% | 2.49% | 2.47% | +10 px / -6 px / -12 px | 0 / 0 / 0 |
 | Muzej | 1.37% | 1.16% | 1.32% | +0 px / +0 px / +1 px | 0 / 0 / 0 |
 | Kuća slavnih | 0.00% | 0.00% | 0.07% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 
 ## Stanje CI
 
-CI 48999419438: success; vizual 49001257990: failure, djelimični rezultati; E2E 48999419439: failure. Detalji: PROGRESS-LOG.md.
+CI 49001258032: success; vizual 49001257990: djelimičan/failure, ciljani 49003683134: success; E2E 49001257992: failure. Detalji: PROGRESS-LOG.md.
