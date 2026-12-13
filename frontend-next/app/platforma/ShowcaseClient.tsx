@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { HeroSection } from '@/components/public/showcase/HeroSection';
+import '@/components/public/showcase/showcase-motion.css';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { usePublicLanguage } from '../../components/public/PublicLanguageProvider';
 import { mediaUrl } from '../../lib/media';
@@ -128,7 +130,6 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
     [sections],
   );
   const progress = clampPercent(payload.overallPercent);
-  const crest = mediaUrl(payload.club?.crestUrl, 'medium');
   const crestThumb = mediaUrl(payload.club?.crestUrl, 'thumb');
   useEffect(() => {
     const root = document.documentElement;
@@ -239,134 +240,7 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
       </header>
 
       <main id="showcase-main" tabIndex={-1}>
-        <section className="relative isolate min-h-[calc(100dvh-4rem)] overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_15%_10%,rgba(37,99,235,.28),transparent_38%),radial-gradient(ellipse_at_90%_35%,rgba(14,165,233,.14),transparent_32%),linear-gradient(180deg,#080d19_0%,#070b16_100%)]"
-          />
-          <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:py-20">
-            <div>
-              {crest && <img src={crest} alt="" className="mb-6 h-16 w-16 object-contain" />}
-              <Kicker>
-                {t('Digitalna platforma · u izradi', 'Digital platform · in progress')}
-              </Kicker>
-              <h1 className="mt-4 font-display text-4xl font-black tracking-tight sm:text-6xl">
-                {payload.club.name}
-              </h1>
-              {payload.club.tagline && (
-                <p className="mt-4 text-xl text-blue-100/80">{payload.club.tagline}</p>
-              )}
-              <p className="mt-6 max-w-xl text-base leading-7 text-blue-100/65 sm:text-lg">
-                {t(
-                  'Web, administracija i mobilna aplikacija — jedna povezana platforma za navijače, osoblje i klub.',
-                  'Web, administration, and a mobile app — one connected platform for fans, staff, and the club.',
-                )}
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href="#povrsine"
-                  className="rounded-full bg-blue-500 px-5 py-3 text-sm font-semibold shadow-lg shadow-blue-900/40 transition hover:bg-blue-400"
-                >
-                  {t('Istraži platformu', 'Explore the platform')}
-                </a>
-                <a
-                  href="#kontakt"
-                  className="rounded-full border border-white/20 px-5 py-3 text-sm font-semibold transition hover:bg-white/10"
-                >
-                  {t('Pišite nam', 'Contact us')}
-                </a>
-              </div>
-              {payload.club.launchNote && (
-                <p className="mt-6 max-w-xl rounded-2xl border border-blue-300/20 bg-blue-400/10 px-4 py-3 text-sm leading-6 text-blue-50">
-                  {payload.club.launchNote}
-                </p>
-              )}
-              <div className="mt-10 flex items-center gap-4">
-                <div
-                  className="relative grid h-20 w-20 shrink-0 place-items-center rounded-full"
-                  style={{
-                    background: `conic-gradient(#60a5fa ${progress * 3.6}deg,rgba(255,255,255,.1) 0deg)`,
-                  }}
-                >
-                  <div className="grid h-[4.1rem] w-[4.1rem] place-items-center rounded-full bg-[#0b1222] font-display text-xl font-bold">
-                    {progress}%
-                  </div>
-                </div>
-                <p className="max-w-[11rem] text-xs uppercase leading-5 tracking-[0.18em] text-blue-100/55">
-                  {t('spremnost za lansiranje', 'launch readiness')}
-                </p>
-              </div>
-            </div>
-            <div className="relative mx-auto w-full max-w-xl">
-              <div
-                aria-hidden="true"
-                className="absolute -inset-8 rounded-[3rem] bg-blue-500/15 blur-3xl"
-              />
-              <div className="relative rotate-[-2deg] rounded-[1.5rem] border border-white/15 bg-[#111a2b] p-3 shadow-2xl shadow-black/60 sm:p-4">
-                <div className="flex items-center gap-2 border-b border-white/10 px-2 pb-3">
-                  <span className="h-2 w-2 rounded-full bg-red-400/80" />
-                  <span className="h-2 w-2 rounded-full bg-amber-300/80" />
-                  <span className="h-2 w-2 rounded-full bg-emerald-300/80" />
-                  <span className="ml-3 h-5 flex-1 rounded-full bg-white/5" />
-                </div>
-                <div className="grid min-h-[18rem] gap-3 p-3 sm:min-h-[23rem] sm:grid-cols-[1fr_.7fr]">
-                  <div className="rounded-2xl bg-gradient-to-br from-blue-700/70 via-slate-800 to-slate-950 p-5">
-                    <p className="text-[9px] uppercase tracking-[.22em] text-blue-100/60">
-                      {t('Dan utakmice', 'Match day')}
-                    </p>
-                    <p className="mt-2 font-display text-xl font-bold">{payload.club.name}</p>
-                    <div className="mt-10 flex items-center justify-between rounded-xl border border-white/10 bg-black/20 p-4">
-                      <span className="text-xs text-white/70">FKG</span>
-                      <span className="font-mono text-2xl font-bold">2 : 1</span>
-                      <span className="text-xs text-white/70">{t('GOST', 'AWAY')}</span>
-                    </div>
-                    <div className="mt-3 h-2 rounded bg-white/10" />
-                    <div className="mt-2 h-2 w-2/3 rounded bg-white/10" />
-                  </div>
-                  <div className="grid gap-3">
-                    <div className="rounded-2xl border border-white/10 bg-white/[.04] p-4">
-                      <p className="text-[9px] uppercase tracking-widest text-blue-200/60">
-                        {t('Administracija', 'Administration')}
-                      </p>
-                      <div className="mt-4 grid grid-cols-2 gap-2">
-                        {(isEnglish
-                          ? ['News', 'Matches', 'Members', 'Gallery']
-                          : ['Vijesti', 'Utakmice', 'Članovi', 'Galerija']
-                        ).map((x) => (
-                          <span
-                            key={x}
-                            className="rounded-lg bg-white/5 p-2 text-[10px] text-white/70"
-                          >
-                            {x}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800 to-slate-950 p-4">
-                      <p className="text-[9px] uppercase tracking-widest text-blue-200/60">
-                        {t('Mobilno', 'Mobile')}
-                      </p>
-                      <div className="mx-auto mt-3 h-20 w-12 rounded-xl border border-white/20 bg-blue-500/10" />
-                      <p className="mt-2 text-center text-[9px] text-white/55">
-                        {t('Klub u džepu', 'Your club in your pocket')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="absolute -bottom-6 -right-2 w-36 rotate-[5deg] rounded-[1.4rem] border border-white/20 bg-[#0b1220] p-2 shadow-xl sm:-right-5 sm:w-40">
-                <div className="rounded-[1rem] bg-gradient-to-b from-blue-900 to-slate-950 p-3">
-                  <p className="text-[8px] uppercase tracking-wider text-blue-200/60">
-                    {t('Novosti', 'News')}
-                  </p>
-                  <div className="mt-2 h-12 rounded-lg bg-white/10" />
-                  <div className="mt-2 h-2 w-4/5 rounded bg-white/10" />
-                  <div className="mt-1 h-2 w-3/5 rounded bg-white/10" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <HeroSection club={payload.club} percent={progress} />
 
         {surfaces && (
           <section id="povrsine" className="scroll-mt-20 border-t border-white/5 py-20 sm:py-28">

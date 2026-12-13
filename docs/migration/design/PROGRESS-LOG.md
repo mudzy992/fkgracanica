@@ -112,3 +112,5 @@ CMS: Vite prazan renderer, SafeCmsHtml za oba HTML widgeta i stvarni 404; lint/t
 ShowcaseGate: zadano isključen, hidden SSR ostaje i u showcase načinu, greška flagova vidljiva bez javnog flasha; lint/typecheck/unit/build/ISR i 404 prošli; browser/axe/vizual nisu provjereni.
 
 Showcase chrome: Vite navigacija i breakpointi, login i dinamični favicon s cleanupom; lint/typecheck/unit/build/ISR i SSR mock prošli. Browser/axe/vizual nisu provjereni.
+
+Showcase hero: Vite hero, device mockovi, pozadina i reduced-motion CSS, lint/typecheck/unit/build/ISR/HTTP prošli; browser/axe/vizual nisu provjereni.
