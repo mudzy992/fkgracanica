@@ -82,3 +82,5 @@ Na kodnom vrhu `f32b8fb9`: CI [49101862618](https://github.com/mudzy992/fkgracan
 ## Stabilizacija
 
 CI 49176719749 zelen; E2E 49176719777 48 prošlo / 16 palo. Uzroci i naredne neprovjerene izmjene: [STABILIZATION.md](STABILIZATION.md).
+
+Druga iteracija: CI 49178427140 uspješan, E2E 49178426987 55 prošlo / 8 palo / 1 flaky; ispod baseline. [STABILIZATION.md](STABILIZATION.md) ima tačne dostupne poruke i neriješene stavke.

@@ -159,3 +159,7 @@ GitHub job tekst potvrđuje da je `Serve Vite and compare` trajao do limita od 3
 ### Stabilizacija jezika / ISR
 
 Početni globalni shell renderuje `bs` čak i uz `fk_lang=en`; browser primjenjuje spremljeni jezik nakon hidratacije. To nije isti zahtjev kao server-side lokalizacija cookiejem: vidi `../08-DECISIONS-AND-OPEN-QUESTIONS.md`. Stanje E2E testova jezika i vidljivi flash nisu potvrđeni.
+
+### Drugi stabilizacijski run 49178426987
+
+E2E 55/8/1: club profil HTTP 500; admin/moderator login HTTP 429 u traceu; dva language testa očekuju zastarjeli Hall of Fame naslov; `/liga` četiri kontrastna čvora; matrix dodatni kontrast/label/list i neskenirani admin; tablet overflow test flaky zbog privremeno dva `main` u streamu. Detalji i granice dokaza: [STABILIZATION.md](STABILIZATION.md). Nije potvrđeno da su svi preostali kontrastni čvorovi grbovi.
