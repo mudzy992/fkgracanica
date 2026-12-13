@@ -40,6 +40,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
+    if (url === '/api/v1/public/showcase') { res.end(JSON.stringify({ modeOn: false, overallPercent: 42, club: { name: 'FK Primjer', tagline: 'Naš klub', crestUrl: '', email: '', phone: '', address: '', launchNote: '' }, modules: [], sections: [], roles: [] })); return; }
     if (url.startsWith('/api/v1/newsletter/unsubscribe?')) { const token = new URL(url, 'http://localhost').searchParams.get('token'); res.statusCode = token === 'valid-secret-token' ? 200 : 404; res.end('{}'); return; }
     if (url === '/api/v1/public/app-releases/android/latest') { if (!appReleaseAvailable) { res.statusCode = 404; res.end('{}'); } else res.end(JSON.stringify({ version: '1.2.3', apkSizeBytes: 2097152, releaseNotes: 'Sigurno izdanje' })); return; }
     if (url.startsWith('/api/v1/search?')) { const params = new URL(url, 'http://localhost').searchParams; res.end(JSON.stringify(params.get('q') === 'test' ? { news: [{ id: 'n', slug: 'vijest', title: 'Naslov' }], clubs: [{ id: 'c', name: 'Klub bez sluga' }], facets: { news: 3, clubs: 1 }, meta: { totalPages: 3 } } : { news: [], players: [], matches: [] })); return; }
@@ -170,6 +171,12 @@ try {
     console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
   }
 
+  const showcaseResponse = await fetch(`${origin}/platforma`);
+  assert.equal(showcaseResponse.status, 200);
+  const showcaseHtml = await showcaseResponse.text();
+  assert.match(showcaseHtml, /FK Primjer/);
+  assert.match(showcaseHtml, /U izradi/);
+  assert.match(showcaseHtml, /href="\/prijava"/);
   const invalidNewsletter = await (await fetch(`${origin}/newsletter/unsubscribe?token=invalid-secret-token`)).text();
   assert.match(invalidNewsletter, /Link nije validan ili je već iskorišten/);
   assert.doesNotMatch(invalidNewsletter.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''), /invalid-secret-token/);

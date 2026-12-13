@@ -110,3 +110,5 @@ Newsletter odjava: Vite neutralna stanja, no-referrer i bez analytics na token r
 CMS: Vite prazan renderer, SafeCmsHtml za oba HTML widgeta i stvarni 404; lint/typecheck/unit/build, dvojezični HTTP CMS/XSS smoke, ISR i 7 404 prošli. Browser/axe/vizual nisu provjereni.
 
 ShowcaseGate: zadano isključen, hidden SSR ostaje i u showcase načinu, greška flagova vidljiva bez javnog flasha; lint/typecheck/unit/build/ISR i 404 prošli; browser/axe/vizual nisu provjereni.
+
+Showcase chrome: Vite navigacija i breakpointi, login i dinamični favicon s cleanupom; lint/typecheck/unit/build/ISR i SSR mock prošli. Browser/axe/vizual nisu provjereni.

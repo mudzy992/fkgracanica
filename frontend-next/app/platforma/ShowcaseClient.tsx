@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { usePublicLanguage } from '../../components/public/PublicLanguageProvider';
-import { Menu, X } from 'lucide-react';
 import { mediaUrl } from '../../lib/media';
 import {
   clampPercent,
@@ -16,9 +15,9 @@ import {
 
 const NAV = [
   { href: '#povrsine', label: 'Površine', en: 'Features' },
-  { href: '#put', label: 'Put navijača', en: 'Fan journey' },
+  { href: '#put', label: 'Put', en: 'Journey' },
   { href: '#uloge', label: 'Uloge', en: 'Roles' },
-  { href: '#kontakt', label: 'Kontakt', en: 'Contact' },
+  { href: '#kontakt', label: 'Pišite nam', en: 'Contact us' },
 ];
 const CATALOG_IDS = [
   'identity',
@@ -108,7 +107,6 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
   const { language } = usePublicLanguage();
   const isEnglish = language === 'en';
   const t = (bs: string, en: string) => (isEnglish ? en : bs);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [contactSent, setContactSent] = useState(false);
   const [contactPending, setContactPending] = useState(false);
   const [contactError, setContactError] = useState('');
@@ -131,6 +129,29 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
   );
   const progress = clampPercent(payload.overallPercent);
   const crest = mediaUrl(payload.club?.crestUrl, 'medium');
+  const crestThumb = mediaUrl(payload.club?.crestUrl, 'thumb');
+  useEffect(() => {
+    const root = document.documentElement;
+    const hadSmooth = root.classList.contains('scroll-smooth');
+    root.classList.add('scroll-smooth');
+    const existing = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+    const previousHref = existing?.getAttribute('href');
+    const previousType = existing?.getAttribute('type');
+    let added: HTMLLinkElement | null = null;
+    if (crestThumb) {
+      const link = existing ?? document.createElement('link');
+      if (!existing) { link.rel = 'icon'; document.head.appendChild(link); added = link; }
+      link.href = crestThumb; link.type = 'image/png';
+    }
+    return () => {
+      if (!hadSmooth) root.classList.remove('scroll-smooth');
+      if (added) added.remove();
+      else if (existing && crestThumb) {
+        if (previousHref === null) existing.removeAttribute('href'); else if (previousHref !== undefined) existing.setAttribute('href', previousHref);
+        if (previousType === null) existing.removeAttribute('type'); else if (previousType !== undefined) existing.setAttribute('type', previousType);
+      }
+    };
+  }, [crestThumb]);
 
   const submitContact = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -209,87 +230,12 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
       >
         {t('Preskoči na sadržaj', 'Skip to content')}
       </a>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#080d19]/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-surface-chrome/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <a
-            href="#top"
-            className="flex min-w-0 items-center gap-3"
-            aria-label={`${payload.club.name} — ${t('vrh stranice', 'top of page')}`}
-          >
-            {crest ? (
-              <img src={crest} alt="" className="h-9 w-9 object-contain" />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="grid h-9 w-9 place-items-center rounded-xl bg-blue-500/15 font-bold text-blue-200"
-              >
-                G
-              </span>
-            )}
-            <span className="min-w-0">
-              <span className="block truncate font-display text-sm font-bold sm:text-base">
-                {payload.club.name}
-              </span>
-              <span className="block text-[10px] uppercase tracking-[0.18em] text-blue-200/65">
-                {t('Digitalna platforma', 'Digital platform')}
-              </span>
-            </span>
-          </a>
-          <nav
-            aria-label={t('Navigacija prezentacije', 'Showcase navigation')}
-            className="hidden items-center gap-1 md:flex"
-          >
-            {NAV.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="rounded-full px-3 py-2 text-xs font-medium text-blue-100/75 transition hover:bg-white/10 hover:text-white"
-              >
-                {isEnglish ? item.en : item.label}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/prijava"
-              className="hidden rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/85 transition hover:bg-white/10 sm:inline-flex"
-            >
-              {t('Prijava', 'Sign in')}
-            </Link>
-            <button
-              type="button"
-              aria-label={
-                menuOpen ? t('Zatvori meni', 'Close menu') : t('Otvori meni', 'Open menu')
-              }
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-              className="grid h-10 w-10 place-items-center rounded-xl border border-white/15 md:hidden"
-            >
-              {menuOpen ? (
-                <X aria-hidden className="h-4 w-4" />
-              ) : (
-                <Menu aria-hidden className="h-4 w-4" />
-              )}
-            </button>
-          </div>
+          <a href="#top" className="flex min-w-0 items-center gap-3">{crestThumb && <img src={crestThumb} alt={payload.club.name} className="h-10 w-10 object-contain" />}<div className="min-w-0"><p className="font-display truncate text-sm font-bold text-white sm:text-base">{payload.club.name}</p><p className="text-[11px] uppercase tracking-wider text-blue-200/80">{t('U izradi', 'In progress')}</p></div></a>
+          <nav aria-label={t('Navigacija prezentacije', 'Showcase navigation')} className="hidden items-center gap-1 md:flex">{NAV.map(item => <a key={item.href} href={item.href} className="rounded-full px-3 py-1.5 text-xs font-medium text-blue-100/80 hover:bg-white/10 hover:text-white">{isEnglish ? item.en : item.label}</a>)}</nav>
+          <Link href="/prijava" className="shrink-0 rounded-full border border-white/20 px-4 py-1.5 text-sm font-medium text-white hover:bg-white/10">{t('Prijava', 'Sign in')}</Link>
         </div>
-        {menuOpen && (
-          <nav
-            aria-label={t('Mobilna navigacija prezentacije', 'Mobile showcase navigation')}
-            className="grid gap-1 border-t border-white/10 bg-black/40 px-4 py-3 md:hidden"
-          >
-            {NAV.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="rounded-lg px-3 py-3 text-sm text-blue-50/80 hover:bg-white/10"
-              >
-                {isEnglish ? item.en : item.label}
-              </a>
-            ))}
-          </nav>
-        )}
       </header>
 
       <main id="showcase-main" tabIndex={-1}>
