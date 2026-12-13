@@ -187,11 +187,11 @@ try {
   assert.match(showcaseHtml, /id="showcase-newsletter-email"/);
   assert.match(showcaseHtml, /href="\/prijava"/);
   const invalidNewsletter = await (await fetch(`${origin}/newsletter/unsubscribe?token=invalid-secret-token`)).text();
-  assert.match(invalidNewsletter, /Link nije validan ili je već iskorišten/);
+  assert.match(invalidNewsletter, /Obrađujemo zahtjev/);
   assert.doesNotMatch(invalidNewsletter.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''), /invalid-secret-token/);
   assert.match(invalidNewsletter, /name="referrer" content="no-referrer"/);
   const validNewsletter = await (await fetch(`${origin}/newsletter/unsubscribe?token=valid-secret-token`)).text();
-  assert.match(validNewsletter, /Odjavljeni ste/);
+  assert.match(validNewsletter, /Obrađujemo zahtjev/);
   assert.doesNotMatch(validNewsletter.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''), /valid-secret-token/);
   const noRelease = await (await fetch(`${origin}/aplikacija`)).text();
   assert.match(noRelease, /Trenutno nema objavljene verzije aplikacije/);

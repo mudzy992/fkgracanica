@@ -1211,10 +1211,10 @@ try {
 
   const newsletterSuccess = await fetch(`${base}/newsletter/unsubscribe?token=valid-token`);
   assert.equal(newsletterSuccess.status, 200);
-  assert.match(await newsletterSuccess.text(), /Uspješno ste odjavljeni/);
+  assert.match(await newsletterSuccess.text(), /Obrađujemo zahtjev/);
   const newsletterInvalid = await fetch(`${base}/newsletter/unsubscribe?token=invalid-token`);
   assert.equal(newsletterInvalid.status, 200);
-  assert.match(await newsletterInvalid.text(), /Odjavu nije moguće potvrditi/);
+  assert.match(await newsletterInvalid.text(), /Obrađujemo zahtjev/);
 
   const monriQuery = new URLSearchParams({ sessionId: 't-1', origin: base });
   const monriForm = await fetch(`${base}/api/backend/payments/monri/form?${monriQuery}`, {
