@@ -59,6 +59,8 @@ function startMockBackend() {
       res.end(JSON.stringify({ club: { id: 'c1', name: 'FK Gračanica', slug: 'fk-gracanica', city: 'Gračanica' }, squad: {}, players: [] }));
       return;
     }
+    // Nest returns an empty 200 body when findUnique returns null.
+    if (url === '/api/v1/players/nepostojeci-igrac/public' || url === '/api/v1/players/nepostojeci-igrac') { res.end(''); return; }
     if (url === '/api/v1/players/p-ok') {
       res.end(JSON.stringify({ id: 'p-ok', firstName: 'Amar', lastName: 'Karić', number: 9, position: 'FW' }));
       return;

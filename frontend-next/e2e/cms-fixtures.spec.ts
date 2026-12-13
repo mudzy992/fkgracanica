@@ -9,6 +9,10 @@ for (const [slug, title] of [['privatnost', 'E2E test privatnosti'], ['uslovi', 
     expect(body).toMatchObject({ slug, status: 'PUBLISHED', title });
     const response = await page.goto(`/p/${slug}`);
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    // Vite PageRenderer uses the page title for SEO; an empty section list renders no heading.
+    expect(body).toHaveProperty('title', title);
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
   });
 }
