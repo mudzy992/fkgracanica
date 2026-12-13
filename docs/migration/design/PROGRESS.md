@@ -78,3 +78,7 @@ Bogati seed je izvršen u uspješnom izolovanom workflowu 49005827168; pojedina�
 ## Stanje CI
 
 Na kodnom vrhu `f32b8fb9`: CI [49101862618](https://github.com/mudzy992/fkgracanica/actions/runs/49101862618) i E2E [49101862615](https://github.com/mudzy992/fkgracanica/actions/runs/49101862615) pali; vizual push run otkazan. Ručno pokrenut [49132523180](https://github.com/mudzy992/fkgracanica/actions/runs/49132523180) je u toku, ali postojeći comparator **ne obuhvata sve tražene rute**, stoga nije puni presjek. Uzroci i ograničenja su u [završnom izvještaju](FINAL-REPORT.md).
+
+## Stabilizacija
+
+CI 49176719749 zelen; E2E 49176719777 48 prošlo / 16 palo. Uzroci i naredne neprovjerene izmjene: [STABILIZATION.md](STABILIZATION.md).

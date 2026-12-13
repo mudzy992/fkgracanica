@@ -1,17 +1,23 @@
 # Stabilizacija — stanje dokazi
 
-| Test / provjera | Uzrok iz dostupne poruke ili koda | Status / ID |
-|---|---|---|
-| CI auth-proxy newsletter | `Uspješno ste odjavljeni` nije Vite tekst; Vite prvo renderuje učitavanje pa backend rezultat | SSR loading + browser mock test; lokalni auth-proxy prošao, CI još nepotvrđen |
-| CI CMS SSR | Lokalno reproducirano: `newsletter labels have unique targets`, 4 !== 2; streaming fallback i rezultat u HTML-u | Test jače provjerava jedinstvenost svih input ID-jeva i labela; lokalno prošao, CI još nepotvrđen |
-| E2E public-flows showcase/shell | Korisnik dostavio: `locator('header')` hvata i contact hero | Precizan banner i provjera hero unutar main; browser još nepotvrđen |
-| E2E hydration UTC/Sarajevo | Iz koda: novi browser context bez baseURL i zastarjeli Vite nazivi kontrola; stvarni hydration čvor nije vidljiv u dostupnim logovima | Harness RED/GREEN; stvarna hidratacija ostaje neprovjerena, 49101862615 |
-| E2E resource-not-found | Tekst asercije nije dostupan; lokalni mock produkcijski 404 za sedam ruta prošao | Ostaje realni seeded browser dokaz, 49101862615 |
-| E2E Monri članstvo/ulaznice | Tačna asercija nije dostupna preko GitHub API-ja; log blob EOF | Ostaje, 49101862615; backend autoritativan, bez izmišljene dijagnoze |
-| E2E club-profile i CMS privatnost/uslovi | Tačna asercija nije dostupna; log blob EOF | Ostaje, 49101862615 |
-| E2E jezik | Root shell server default bs bez cookie varijante; nije dokazano da je to uzrok svih padova | Ostaje, 49101862615; odluka/cache granice u `../08-DECISIONS-AND-OPEN-QUESTIONS.md` |
-| E2E roles-rbac | Tačna asercija nije dostupna | Ostaje, 49101862615 |
-| E2E overflow/axe/contrast | Tačan element/pravilo nije dostupno | Ostaje, 49101862615 |
-| Visual 49132523180 | Tekst posla: `Serve Vite and compare` prekoračio 3h; podkorak/stranica nisu dostupni | Job 30 min; comparator po pokušaju 6 min, timeout je pad, ne uspjeh |
+Runovi na `7d503db`: CI [49176719749](https://github.com/mudzy992/fkgracanica/actions/runs/49176719749) **success**, E2E [49176719777](https://github.com/mudzy992/fkgracanica/actions/runs/49176719777) **48 passed / 16 failed** (u odnosu na raniji 58/5/0; nije dostignut prethodni nivo). Konkretne prve greške dostupne su kao tekstualne anotacije checka 151279973267, ne artefakt. Kodne promjene nakon tog runa nisu još potvrđene novim CI/E2E.
 
-Lokalno: lint (dvije ranije poznate a11y opomene), typecheck, build, ISR, auth-proxy, CMS smoke i 7 mock HTTP 404 su prošli. Lokalni Playwright nije pokrenut: preuzimanje Chromiuma vraća `ECONNRESET`; Docker nije dostupan. Ne proglašavati CI/E2E zelenim bez rezultata runa na zadnjem kodnom commitu.
+| Test / provjera | Uzrok iz poruke / koda | Status |
+|---|---|---|
+| CI auth-proxy newsletter | Stari tekst uspjeha u SSR; Vite prvo učitavanje pa rezultat | Popravljeno, CI 49176719749 zelen |
+| CI CMS SSR | `4 !== 2`: fallback i resolved stream nose zasebne forme | Test provjerava jedinstvenost i label svih formi, CI zelen |
+| Showcase gate / shell desktop+mobile | `locator('header')` hvata page hero i shell | Banner selector, potvrđeno u E2E 49176719777 (nisu među padovima) |
+| Hydration UTC/Sarajevo | Harness: novi context bez baseURL i stari nazivi kontrola | Ispravljen harness; oba nisu među 16 padova E2E 49176719777 |
+| Resource not found bs/en | `/igrac/e2e-nepostojeci-igrac` očekivan 404, dobiven 500; Nest null profil vraća prazni 200 body | RED→GREEN lokalni HTTP mock; čeka seed E2E |
+| Club profile | Seed profil očekivan 200, dobiven 500 | Uzrok još nije dokazan; dodatne sintetičke server-error anotacije u narednom runu |
+| CMS privatnost/uslovi | Očekivan naslov kao vidljiv heading, nije nađen; Vite PageRenderer stranice bez sekcija koristi naslov samo za SEO | Test usklađen s Vite i dalje provjerava backend, 200 i title; čeka run |
+| Monri članstvo | Stari locator `Uvećaj ili smanji QR kod` nije nađen | Vite naziv `Povećaj QR članske kartice`; test promijenjen, čeka run; backend i dalje potvrđuje |
+| Monri ulaznice | Stari locator `Uvećaj ili smanji QR ulaznicu` nije nađen | Test potvrđuje plaćanje, otvara sigurni QR dijalog i provjerava sliku; čeka run |
+| Jezik initial / switch desktop+mobile | Nedostaje heading `About the club`; Vite story prikazuje bosanski naslov; mobile initial je ostao `bs` nakon kasnog postavljanja cookieja | Test postavlja cookie prije navigacije i traži stvarni Vite naslov; čeka run; SSR ograničenje u `../08-DECISIONS-AND-OPEN-QUESTIONS.md` |
+| Writer i komentator RBAC | `loginAs` timeout 15 s čekajući URL `/admin` | Uzrok nije utvrđen, ostaje; Redar nije među padovima |
+| Axe desktop/mobile `/liga` | `color-contrast`, 5 čvorova; `Zakazano` 1.81:1 (#1e3a8a na #081125) | Kontrastni token popravljen uz RED→GREEN statički test; ostali čvorovi i axe čeka browser |
+| Contrast all routes | Prijavljeni admin `select-name`, `label`, kontrast, `aria-prohibited-attr`, neskenirane rute, te `/liga`, `/platforma`, `/tim` | Ostaje, 49176719777; detalji u anotaciji |
+| Overflow | Nije među padovima 49176719777 | Nema tvrdnje za sve ranije viewport slučajeve |
+| Visual 49132523180 | Korak `Serve Vite and compare` prekoračio 3h; tačna stranica nije dostupna | Job 30 min; svaki comparator 6 min; timeout je pad, ne uspjeh |
+
+Lokalno: lint (dvije poznate a11y opomene), typecheck, build, ISR, auth-proxy, CMS smoke i mock HTTP 404 prolaze. Lokalni Chromium download vraća `ECONNRESET`, Docker nedostupan. Zaštićeni diff za `package-lock.json backend/ mobile/` prazan.
