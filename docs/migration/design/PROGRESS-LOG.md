@@ -106,3 +106,5 @@ Prijava: Vite standalone kartica, validacija i redirect prijavljenog, sanitizaci
 Monri: vizualni bridge, allowlist/BFF, backend potvrda i neutralna cancel poruka; postojeća uspješna idempotentnost zadržana. API ne daje dokaz otkazivanja/failure status, dokumentovano kao bloker bez izmjene backenda. lint/typecheck/unit/build/F0/F2/ISR i test neutralne poruke prošli; live Monri nije provjeren.
 
 Newsletter odjava: Vite neutralna stanja, no-referrer i bez analytics na token ruti; unit/typecheck/lint/build/ISR i SSR mock nevalidno/uspješno prošli. Next Flight sadrži searchParams, access log redakcija upstreama nije provjerena; browser/axe/vizual nisu provjereni.
+
+CMS: Vite prazan renderer, SafeCmsHtml za oba HTML widgeta i stvarni 404; lint/typecheck/unit/build, dvojezični HTTP CMS/XSS smoke, ISR i 7 404 prošli. Browser/axe/vizual nisu provjereni.

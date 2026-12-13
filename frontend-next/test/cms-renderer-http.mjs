@@ -182,6 +182,10 @@ try {
   assert.match(englishCmsHtml, /name="description" content="CMS SEO description in English"/);
   assert.match(englishCmsHtml, /Welcome to Gračanica/);
   assert.match(englishCmsHtml, /Safe CMS text/);
+  const cmsPageMarkup = englishCmsHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  assert.match(cmsPageMarkup, /Prilagođeni tekst/);
+  assert.doesNotMatch(cmsPageMarkup, /onerror|javascript:alert/i);
+  assert.doesNotMatch(englishCmsHtml, /<script>window\.cmsInjected|<script>customUnsafe/);
 
   const englishNewsResponse = await fetch(`${base}/vijesti`, { headers: { cookie: 'fk_lang=en' } });
   const englishNewsHtml = await englishNewsResponse.text();
