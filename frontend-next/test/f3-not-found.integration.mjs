@@ -39,7 +39,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/club-timeline') {
-      res.end(JSON.stringify([{ id: 'era2', year: 2000, title: 'Druga era' }, { id: 'era1', year: 1950, title: 'Prva era' }]));
+      res.end(JSON.stringify([{ id: 'era2', year: 2000, title: 'Druga era' }, { id: 'era1', year: 1950, title: 'Prva era', description: '<p>Povijest</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Više</a>' }]));
       return;
     }
     if (url === '/api/v1/news/published') {
@@ -170,6 +170,9 @@ try {
   assert.match(storyHtml, /href="#story-film"/);
   assert.ok(storyHtml.indexOf('Prva era') < storyHtml.indexOf('Druga era'));
   assert.match(storyHtml, /crest/);
+  assert.match(storyHtml, /Povijest/);
+  assert.doesNotMatch(storyHtml, /<script>alert\(42\)<\/script>|onerror=alert\(43\)|href="javascript:alert\(44\)"/);
+  assert.match(storyHtml, /data-chapter-id="era1"/);
   console.log('Club story cold open and sorted chapters SSR passed.');
   const detailResponse = await fetch(`${origin}/galerija/ok-album`);
   const detailHtml = await detailResponse.text();

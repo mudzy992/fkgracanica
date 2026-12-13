@@ -79,3 +79,5 @@ Galerija detalj: Vite hero, SafeCmsHtml opis, postojeći foto bento i pravi 404;
 Galerija detalj lightbox: Vite izgled i navigacija bez kruženja, Escape/strelice, klik pozadine, fokus i scroll cleanup. Pure unit test granica i statička provjera lifecycle, mock SSR/404, lint/typecheck/unit/build/ISR prošli; ponašanje u browseru i axe nisu verificirani.
 
 49005827168: uspješno podignut izolovani stack s E2E_VISUAL_FIXTURES=1 i prijavom odvojeno za Vite/Next; rezultati i ograničenja u tabeli. 49005824651 otkazan, bez brojeva za bogati seed. E2E 49006528454 failure, anotacija E2E-REPORT-TOO-LARGE, tragovi ne dokazuju uzrok; ne tvrditi regresiju niti uspjeh. CI 49006528575 success. O klubu cold open: lint (2 postojeća warninga), typecheck, 235 unit, build, ISR i SSR test cold open/sort plus 7 HTTP 404 prošli; browser/axe nisu provjereni.
+
+O klubu film: poglavlja, era progress i reducirano kretanje, SafeCmsHtml opis i proširenje; lint/typecheck/235 unit/build/ISR/7 HTTP 404 i SSR sanitizacija prošli, dva poznata warninga. Browser, axe, parallax i animacije nisu potvrđeni.

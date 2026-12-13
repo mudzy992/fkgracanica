@@ -1,5 +1,6 @@
 import { dynamicPublicList as publicList, dynamicPublicData as publicData } from '@/lib/public-data';
 import { ClubStoryColdOpen } from '@/components/public/story/ClubStoryColdOpen';
+import { ClubStoryFilm } from '@/components/public/story/ClubStoryFilm';
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import { PublicText } from '../../components/public/PublicText';
 import { localizeCmsValue } from '@/lib/cms-localization';
@@ -38,16 +39,7 @@ export default async function OKlubuPage() {
   return (
     <div className="min-h-screen bg-background pb-16 text-text">
       <ClubStoryColdOpen club={club} firstYear={chapters[0].year} />
-      <div id="story-film" className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6">
-        {chapters
-          .map((c) => (
-            <div key={c.id} className="glass-premium rounded-2xl border border-border bg-surface p-6">
-              <p className="text-sm font-bold text-primary-light">{c.year}</p>
-              <h3 className="font-display text-h2 font-bold">{c.title}</h3>
-              {c.description ? <p className="mt-3 text-text-muted">{c.description}</p> : null}
-            </div>
-          ))}
-      </div>
+      <ClubStoryFilm events={chapters} />
     </div>
   );
 }
