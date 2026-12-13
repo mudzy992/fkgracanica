@@ -100,3 +100,5 @@ Pretraga faceti: osam kategorija, sigurno kodirani URL-ovi, server paginacija; l
 Aplikacija hero/izdanje: proxy APK i QR na javnom originu; lint/typecheck/unit/build/ISR prošli. SSR mock 404→izdanje/link prvo pao zbog React comment separatora u 2 MB, nakon ispravke asercije prošao; browser/QR/axe nisu provjereni.
 
 Aplikacija vodič: Vite šest koraka i ilustracije s BS/EN tekstom; fallback naziv kluba, bez podešenog grba. lint/typecheck/unit/build/ISR i SSR prošli; browser/QR/axe/vizual nisu provjereni.
+
+Prijava: Vite standalone kartica, validacija i redirect prijavljenog, sanitizacija i BFF sačuvani; lint/typecheck/235 unit/build/ISR, F0 sigurnost i 404 mock prošli. Nisu provjereni browser/axe i autentikacija nad živim backendom.

@@ -126,3 +126,5 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 | Pretraga | Faceti i paginacija koriste server navigaciju umjesto client state | Browser/axe/vizual nisu provjereni | `frontend-next/app/pretraga/page.tsx` |
 
 | Aplikacija | Ilustracije vodiča koriste zadani naziv kluba bez dinamičkog grba; QR nije skeniran | Browser, vizual i axe nisu provjereni | `frontend-next/app/aplikacija/page.tsx` |
+
+| Prijava | Browser tok i pristupačnost nisu potvrđeni; podaci se provjeravaju HTML validacijom umjesto react-hook-form | Nezavisni browser/E2E nije pokrenut | `frontend-next/app/prijava/PrijavaClient.tsx` |
