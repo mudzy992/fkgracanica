@@ -108,3 +108,5 @@ Monri: vizualni bridge, allowlist/BFF, backend potvrda i neutralna cancel poruka
 Newsletter odjava: Vite neutralna stanja, no-referrer i bez analytics na token ruti; unit/typecheck/lint/build/ISR i SSR mock nevalidno/uspješno prošli. Next Flight sadrži searchParams, access log redakcija upstreama nije provjerena; browser/axe/vizual nisu provjereni.
 
 CMS: Vite prazan renderer, SafeCmsHtml za oba HTML widgeta i stvarni 404; lint/typecheck/unit/build, dvojezični HTTP CMS/XSS smoke, ISR i 7 404 prošli. Browser/axe/vizual nisu provjereni.
+
+ShowcaseGate: zadano isključen, hidden SSR ostaje i u showcase načinu, greška flagova vidljiva bez javnog flasha; lint/typecheck/unit/build/ISR i 404 prošli; browser/axe/vizual nisu provjereni.

@@ -35,9 +35,9 @@ export function ShowcaseGate({ children }: { children: ReactNode }) {
       .catch(() => { if (active) setShowcaseError(true); });
     return () => { active = false; };
   }, [state]);
-  if (state !== 'showcase') return <PublicModuleFlagsContext.Provider value={flags}><div hidden={state !== 'content' || flagsError}>{children}</div></PublicModuleFlagsContext.Provider>;
-  if (showcase) return <ShowcaseClient payload={showcase} />;
-  return <div id="top" className="min-h-dvh bg-background text-white"><main>{showcaseError
+  const hiddenContent = <PublicModuleFlagsContext.Provider value={flags}><div hidden={state !== 'content' || flagsError}>{children}</div></PublicModuleFlagsContext.Provider>;
+  if (state !== 'showcase') return <>{hiddenContent}{flagsError && <p role="alert" className="px-4 py-24 text-center text-red-300">Stranicu trenutno nije moguće učitati.</p>}</>;
+  return <>{hiddenContent}{showcase ? <ShowcaseClient payload={showcase} /> : <div id="top" className="min-h-dvh bg-background text-white"><main>{showcaseError
     ? <p className="px-4 py-24 text-center text-red-300">Prezentacija trenutno nije dostupna.</p>
-    : <p className="px-4 py-24 text-center text-blue-200/70">Učitavanje prezentacije…</p>}</main></div>;
+    : <p className="px-4 py-24 text-center text-blue-200/70">Učitavanje prezentacije…</p>}</main></div>}</>;
 }

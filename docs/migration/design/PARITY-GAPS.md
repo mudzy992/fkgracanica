@@ -134,3 +134,5 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 | Newsletter odjava | Next Flight serijalizira URL searchParams u odgovoru; upstream access log redakcija nije potvrđena | Token ne ide u app analytics, no-referrer, vidljivi markup ga ne sadrži; upstream konfiguraciju treba provjeriti | `frontend-next/app/newsletter/unsubscribe/page.tsx` |
 
 | CMS /p/:slug | Widget ulazne animacije nisu portirane; browser/axe/vizual nisu provjereni | SSR render/sanitizacija i HTTP 404 testovi nisu browser dokaz | `frontend-next/components/public/CmsPageSections.tsx` |
+
+| Platforma/showcase | Sekcije, animacije, favicon i 1024–1279 nisu upoređeni u browseru | Gate testovi stanja i SSR nisu vizualni dokaz | `frontend-next/app/platforma/ShowcaseClient.tsx` |
