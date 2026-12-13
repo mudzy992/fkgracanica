@@ -130,3 +130,5 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 | Prijava | Browser tok i pristupačnost nisu potvrđeni; podaci se provjeravaju HTML validacijom umjesto react-hook-form | Nezavisni browser/E2E nije pokrenut | `frontend-next/app/prijava/PrijavaClient.tsx` |
 
 | Monri povrat | Potvrđen uspjeh backendom; otkazano/neuspjelo i apsolutna deduplikacija nakon greške nisu dokazivi bez read-only statusa/identifikatora na cancel URL-u | Zamrznuti backend API; neutralan nepotvrđen povrat, ne tretirati query kao rezultat. Vidi MONRI.md | `frontend-next/lib/payment-return.ts`, `frontend-next/app/{clanstvo,ulaznice}` |
+
+| Newsletter odjava | Next Flight serijalizira URL searchParams u odgovoru; upstream access log redakcija nije potvrđena | Token ne ide u app analytics, no-referrer, vidljivi markup ga ne sadrži; upstream konfiguraciju treba provjeriti | `frontend-next/app/newsletter/unsubscribe/page.tsx` |

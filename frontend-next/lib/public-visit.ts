@@ -1,4 +1,6 @@
 export function recordPublicVisit() {
+  // Never send analytics while a token-bearing unsubscribe URL is active.
+  if (window.location?.pathname === '/newsletter/unsubscribe') return;
   try {
     if (window.sessionStorage.getItem('fk_visit_sent') === '1') return;
   } catch { /* Storage may be disabled; still attempt the anonymous request. */ }

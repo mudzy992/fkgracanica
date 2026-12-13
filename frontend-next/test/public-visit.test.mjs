@@ -29,3 +29,11 @@ test('existing visitor id is reused in a new session', () => {
   assert.deepEqual(body, { platform: 'web', visitorId: 'existing' });
   assert.equal(sessionStorage.getItem('fk_visit_sent'), '1');
 });
+test('unsubscribe token page never sends analytics or initializes visitor storage', () => {
+  const localStorage = storage(), sessionStorage = storage();
+  globalThis.window = { location: { pathname: '/newsletter/unsubscribe', search: '?token=secret' }, localStorage, sessionStorage, crypto: { getRandomValues: () => { throw Error('unexpected'); } } };
+  globalThis.fetch = () => { throw Error('analytics must not run'); };
+  recordPublicVisit();
+  assert.equal(localStorage.getItem('fk_visitor_id'), null);
+  assert.equal(sessionStorage.getItem('fk_visit_sent'), null);
+});

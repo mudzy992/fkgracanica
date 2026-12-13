@@ -40,6 +40,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
+    if (url.startsWith('/api/v1/newsletter/unsubscribe?')) { const token = new URL(url, 'http://localhost').searchParams.get('token'); res.statusCode = token === 'valid-secret-token' ? 200 : 404; res.end('{}'); return; }
     if (url === '/api/v1/public/app-releases/android/latest') { if (!appReleaseAvailable) { res.statusCode = 404; res.end('{}'); } else res.end(JSON.stringify({ version: '1.2.3', apkSizeBytes: 2097152, releaseNotes: 'Sigurno izdanje' })); return; }
     if (url.startsWith('/api/v1/search?')) { const params = new URL(url, 'http://localhost').searchParams; res.end(JSON.stringify(params.get('q') === 'test' ? { news: [{ id: 'n', slug: 'vijest', title: 'Naslov' }], clubs: [{ id: 'c', name: 'Klub bez sluga' }], facets: { news: 3, clubs: 1 }, meta: { totalPages: 3 } } : { news: [], players: [], matches: [] })); return; }
     if (url === '/api/v1/trophies') { res.end(JSON.stringify([{ id: 't1', name: 'Kup', year: 2001, competition: 'Kup', description: '<p>Trofejna priča</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Link</a>', featured: true }, { id: 't2', name: 'Liga', year: 2005, competition: 'Liga' }])); return; }
@@ -169,6 +170,13 @@ try {
     console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
   }
 
+  const invalidNewsletter = await (await fetch(`${origin}/newsletter/unsubscribe?token=invalid-secret-token`)).text();
+  assert.match(invalidNewsletter, /Link nije validan ili je već iskorišten/);
+  assert.doesNotMatch(invalidNewsletter.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''), /invalid-secret-token/);
+  assert.match(invalidNewsletter, /name="referrer" content="no-referrer"/);
+  const validNewsletter = await (await fetch(`${origin}/newsletter/unsubscribe?token=valid-secret-token`)).text();
+  assert.match(validNewsletter, /Odjavljeni ste/);
+  assert.doesNotMatch(validNewsletter.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''), /valid-secret-token/);
   const noRelease = await (await fetch(`${origin}/aplikacija`)).text();
   assert.match(noRelease, /Trenutno nema objavljene verzije aplikacije/);
   appReleaseAvailable = true;
