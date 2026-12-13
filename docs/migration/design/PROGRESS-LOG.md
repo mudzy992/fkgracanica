@@ -102,3 +102,5 @@ Aplikacija hero/izdanje: proxy APK i QR na javnom originu; lint/typecheck/unit/b
 Aplikacija vodič: Vite šest koraka i ilustracije s BS/EN tekstom; fallback naziv kluba, bez podešenog grba. lint/typecheck/unit/build/ISR i SSR prošli; browser/QR/axe/vizual nisu provjereni.
 
 Prijava: Vite standalone kartica, validacija i redirect prijavljenog, sanitizacija i BFF sačuvani; lint/typecheck/235 unit/build/ISR, F0 sigurnost i 404 mock prošli. Nisu provjereni browser/axe i autentikacija nad živim backendom.
+
+Monri: vizualni bridge, allowlist/BFF, backend potvrda i neutralna cancel poruka; postojeća uspješna idempotentnost zadržana. API ne daje dokaz otkazivanja/failure status, dokumentovano kao bloker bez izmjene backenda. lint/typecheck/unit/build/F0/F2/ISR i test neutralne poruke prošli; live Monri nije provjeren.

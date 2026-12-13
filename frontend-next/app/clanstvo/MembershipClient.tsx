@@ -352,8 +352,8 @@ export function MembershipClient({ onAuthChange }: { onAuthChange?: (account: bo
       {returnInfo.cancelled && (
         <div role="status" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-200">
           {language === 'en'
-            ? 'Online payment was cancelled. No charge was confirmed — you can try again below.'
-            : 'Online uplata je otkazana. Možete pokušati ponovo ispod.'}
+            ? 'Returned from payment. The payment status has not been confirmed.'
+            : 'Povratak s plaćanja. Status uplate nije potvrđen.'}
         </div>
       )}
 

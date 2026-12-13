@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Monri povratak — ugovor, stanja i potvrda backenda.**
+**SLJEDEĆI SEGMENT: Odjava newslettera — ugovor, neutralna stanja i token.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -25,7 +25,7 @@
 | 21 | Pretraga | Ugovor, hero, obrazac, faceti i paginacija | Implementirano (neverifikovano) | search-facets | — | GET navigacija umjesto client state; browser/axe/vizual nisu provjereni |
 | 22 | Aplikacija | Ugovor, izdanje, javni QR i vodič | Implementirano (neverifikovano) | app-guide | — | Ilustracije koriste zadani naziv kluba, browser/QR/axe/vizual nisu provjereni |
 | 23 | Prijava | Ugovor, samostalni izgled i siguran povratak | Implementirano (neverifikovano) | login-flow | — | Browser, realna sesija, axe i vizual nisu provjereni |
-| 24 | Monri povratak | — | Nije početo | — | — | — |
+| 24 | Monri povratak | Bridge, backend potvrda i neutralan nepotvrđen povrat | Djelimično (blokirano API ugovorom) | monri-return | — | Backend ne izlaže potvrđeno otkazano/neuspjelo stanje ni read-only status; detalji MONRI.md |
 | 25 | Odjava newslettera | — | Nije početo | — | — | — |
 | 26 | CMS stranica | — | Nije početo | — | — | — |
 | 27 | Platforma/showcase | — | Nije početo | — | — | Radi se posljednja |

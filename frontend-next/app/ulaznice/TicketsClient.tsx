@@ -408,8 +408,8 @@ export function TicketsClient({ onAuthChange }: { onAuthChange?: (authenticated:
       {returnInfo.cancelled && (
         <div role="status" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-200">
           {language === 'en'
-            ? 'Online payment was cancelled. Your reservation can still be paid or cancelled in My Tickets.'
-            : 'Online plaćanje je otkazano. Rezervaciju možete platiti ponovo ili otkazati u sekciji Moje ulaznice.'}
+            ? 'Returned from payment. The payment status has not been confirmed.'
+            : 'Povratak s plaćanja. Status uplate nije potvrđen.'}
         </div>
       )}
 

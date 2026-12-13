@@ -1,0 +1,5 @@
+# Monri — ugovor i ograničenja
+
+- `/placanje/monri?sid=` je Vite bridge **prije** plaćanja: `GET /payments/monri/form` uz prijavu, validiran gateway action, POST forme, loading skeleton, pogrešna/nedostajuća sesija i prijava; noindex. Backend nikad ne otkriva tajne; `sanitizeNextPath` za povratak prijave.
+- Povrat plaćanja je na `/clanstvo` ili `/ulaznice`: potvrda kroz `/payments/{membership,tickets,season-pass}/confirm-session` i backendov status/digest; URL sam po sebi nije dokaz uspjeha ni otkazivanja. Uspješna potvrda idempotentna u backendu i označena po korisniku/sesiji u sessionStorage; in-flight potvrde deduplicirane. 401/403 nudi prijavu, greška/unknown ostaju neprovjereni.
+- Backend Monri potvrđuje samo odobreni potpisani povrat ili webhook, ne nudi zaseban read-only status otkazanog/neuspjelog zahtjeva i cancel URL ne sadrži identifikator; ta se stanja ne mogu dokazati bez promjene zamrznutog API-ja. Retry poslije greške je moguća nova potvrda; uspjeh se na refresh ne ponavlja, ali apsolutna garancija za grešku/novu sesiju browsera ne postoji. Ne tvrditi potpuno ispunjenje zahtjeva niti dirati backend; vidi PARITY-GAPS.
