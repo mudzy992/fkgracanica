@@ -34,6 +34,14 @@ function startMockBackend() {
       res.end(JSON.stringify({ team: { home: {}, away: {} }, players: { home: [], away: [] } }));
       return;
     }
+    if (url === '/api/v1/clubs/own') {
+      res.end(JSON.stringify({ id: 'c1', name: 'FK Gračanica', crestPath: 'originals/crest.png' }));
+      return;
+    }
+    if (url === '/api/v1/club-timeline') {
+      res.end(JSON.stringify([{ id: 'era2', year: 2000, title: 'Druga era' }, { id: 'era1', year: 1950, title: 'Prva era' }]));
+      return;
+    }
     if (url === '/api/v1/news/published') {
       res.end(JSON.stringify([]));
       return;
@@ -155,6 +163,14 @@ try {
     console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
   }
 
+  const storyResponse = await fetch(`${origin}/o-klubu`);
+  assert.equal(storyResponse.status, 200);
+  const storyHtml = await storyResponse.text();
+  assert.match(storyHtml, /Od 1950\.(?:<!-- -->)? srce Gračanice\./);
+  assert.match(storyHtml, /href="#story-film"/);
+  assert.ok(storyHtml.indexOf('Prva era') < storyHtml.indexOf('Druga era'));
+  assert.match(storyHtml, /crest/);
+  console.log('Club story cold open and sorted chapters SSR passed.');
   const detailResponse = await fetch(`${origin}/galerija/ok-album`);
   const detailHtml = await detailResponse.text();
   assert.match(detailHtml, /Testna slika/);

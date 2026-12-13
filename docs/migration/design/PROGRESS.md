@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: O klubu — ugovor i hero/vremenska linija.**
+**SLJEDEĆI SEGMENT: O klubu — film, poglavlja i navigacija era.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -17,7 +17,7 @@
 | 13 | Galerija | Ugovor, hero i bento lista | Implementirano (neverifikovano) | gallery-list | — | Animacije i loading nisu 1:1; browser/axe/vizual nisu verificirani |
 | 14 | Galerija detalj | Hero, opis, foto bento, lightbox i 404 | Implementirano (neverifikovano) | gallery-lightbox | — | Adaptivne hero boje; browser/axe/vizual nisu verificirani |
 | 15 | Muzej | Ugovor; cinematic hero; filteri i kartice | U toku | museum-collection | 1,37 / 1,16 / 1,32 | Animacije, ponašanje u browseru i vizual još nisu verificirani |
-| 16 | O klubu | — | Nije početo | — | — | — |
+| 16 | O klubu | Ugovor i cold open | U toku | club-story-hero | — | Film, coda, animacije i browser/axe/vizual slijede |
 | 17 | Kuća slavnih | Ugovor; cinematic hero; grupisanje, kartice i dijalog | U toku | hof-collection | 0,00 / 0,00 / 0,07 | Animacije, dijalog u browseru i vizual nisu verificirani |
 | 18 | Sponzori | — | Nije početo | — | — | — |
 | 19 | Trofeji | — | Nije početo | — | — | — |
@@ -51,6 +51,17 @@ Pet ciljano ponovljenih stranica: run 49003683134, commit bf8ef8bd; ostale: run 
 | Muzej | 1.37% | 1.16% | 1.32% | +0 px / +0 px / +1 px | 0 / 0 / 0 |
 | Kuća slavnih | 0.00% | 0.00% | 0.07% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 
+### Prijavljeni član (run 49005827168, pixelmatch 375/768/1280)
+
+| Stanje | % | Visina Next−Vite | Neupareni landmarkovi | Ograničenje |
+|---|---|---|---|---|
+| Članstvo | 4,72 / 3,65 / 3,15 | +24 / +24 / +24 | 2 / 2 / 2 | Prijava provjerena; vizual samo snimljeni ekran |
+| Ulaznice | 11,96 / 7,73 / 7,05 | +109 / +59 / +67 | 7 / 7 / 7 | Otvoren tab narudžbi; prisutnost ulaznice nije zasebno potvrđena |
+| Račun | 10,77 / 24,28 / 16,96 | −16 / −318 / −198 | 12 / 12 / 12 | Next `/moj-racun` naspram Vite `/clanstvo`, različite rute |
+| Kartica | N/A | N/A | N/A | Run nije otvorio prikaz kartice; identičan snimak članstva nije mjerenje kartice |
+
+Bogati seed je izvršen u uspješnom izolovanom workflowu 49005827168; pojedinačne brojnosti i sadržaj nisu nezavisno potvrđeni. Ciljani run 49005824651 za Vijest/Tim/Igrač/Kuću slavnih/Muzej/Ligu je otkazan; ranije vrijednosti ostaju stari seed, bez novog pokušaja.
+
 ## Stanje CI
 
-CI 49001258032: success; vizual 49001257990: djelimičan/failure, ciljani 49003683134: success; E2E 49001257992: failure. Detalji: PROGRESS-LOG.md.
+CI 49006528575 success; vizual 49005827168 success (ograničenja gore), 49005824651 cancelled; E2E 49006528454 failure (puni izvještaj nije dostupan). Detalji: PROGRESS-LOG.md.

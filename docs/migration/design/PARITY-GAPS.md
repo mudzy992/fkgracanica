@@ -109,6 +109,10 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 
 | Galerija | Ulazne animacije nisu portirane; listni loading skeleton nije prikazan | Segmentni loading je uzrokovao HTTP 200 za nepostojeći detalj, pa je uklonjen; browser/axe/vizual nisu provjereni | `frontend-next/app/galerija/page.tsx`, `frontend-next/components/public/gallery/GalleryListBento.tsx` |
 
-| Galerija detalj | Bento koristi postojeći lightbox s kružnom navigacijom, Vite se zaustavlja na krajevima; hero koristi adaptivne boje i next/image | Kontrast i LCP guard, lightbox tek slijedi; browser/axe/vizual nisu provjereni | `frontend-next/app/galerija/[slug]/page.tsx`, `frontend-next/components/public/GalleryPhotoGrid.tsx` |
+| Galerija detalj | Hero koristi adaptivne boje i next/image | Kontrast i LCP guard; browser/axe/vizual nisu provjereni | `frontend-next/app/galerija/[slug]/page.tsx` |
 
 | Galerija detalj | Lightbox je usklađen prema Vite krajnjim stanjima, dodat je scroll/focus cleanup; nedostaje browser provjera tastature, fokusa i axe | Unit test granica i SSR mock nisu browser dokaz | `frontend-next/components/public/gallery/GalleryAlbumBento.tsx` |
+
+| Prijavljena kartica | Run 49005827168 nije otvorio karticu i ponovio je snimak članstva; nema validnog mjerenja kartice | Jedan pokušaj iscrpljen; nije rađena nova metodologija | `scripts/visual-parity/compare.mjs` |
+| Prijavljene ulaznice | Tab je otvoren, ali izvještaj ne potvrđuje da je ulaznica prisutna | Sam pixelmatch ne potvrđuje sadržaj narudžbe | `scripts/visual-parity/compare.mjs` |
+| O klubu | Cold open bez Vite motion animacije; film i coda još nisu portirani | Segmentno portiranje, nisu urađeni browser/axe/vizual | `frontend-next/components/public/story/ClubStoryColdOpen.tsx` |
