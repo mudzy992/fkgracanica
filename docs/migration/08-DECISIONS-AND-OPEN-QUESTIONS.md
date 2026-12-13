@@ -72,3 +72,7 @@
 > Unaprijedili smo web stranicu FK Gračanica. Zbog sigurnijeg načina prijave, molimo da se ponovo prijavite na web stranici. Vaš račun i podaci ostaju nepromijenjeni. Mobilna aplikacija nastavlja raditi kao i dosad. Ako imate poteškoća s prijavom ili uplatom, kontaktirajte klub.
 
 Objaviti prije cutovera i na stranici prijave u dogovorenom komunikacijskom kanalu; ne obećavati bezuslovni rad mobilne aplikacije prije produkcijskog smoke testa.
+
+### Stabilizacija: jezik u dijeljenom ISR shellu (otvoreno za odobrenje)
+
+Root layout trenutno ne čita `fk_lang`: globalni shell se serverom inicijalno renderuje na bosanskom radi zajedničkog ISR HTML-a; nakon hidratacije `PublicLanguageProvider` čita Viteov `fk_lang` iz localStorage (prioritet), zatim cookie, i ažurira `html.lang`. Dinamičke rute i CMS sadržaj koji eksplicitno čitaju cookie mogu odabrati jezik serverom. To **nije** dokaz da cookie mijenja početni serverski shell, niti potpuno ispunjava raniju tvrdnju o prvom server renderu. Personalizovan root HTML prema cookieju i jedan zajednički, nevaryirani ISR HTML nisu istovremeno mogući; moguća alternativa su jezični URL-ovi/cache varijante ili dinamički shell, uz zasebnu odluku i dokaz sigurnog cachea. Ovdje se ne donosi nova vlasnička odluka niti se tvrdi da su jezični E2E testovi zeleni. Vidjeti `design/PARITY-GAPS.md`.

@@ -155,3 +155,7 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 ### Stabilizacija vizualnog runa 49132523180
 
 GitHub job tekst potvrđuje da je `Serve Vite and compare` trajao do limita od 3h; tačna stranica/selektor nije dostupna jer log URL vraća EOF. Ne pripisuje se određenom stanju. Svaki pokušaj comparatora sada ima limit 6 minuta i ostaje neuspješan na timeout; djelimični rezultati nisu puni vizualni presjek. Job je ograničen na 30 min.
+
+### Stabilizacija jezika / ISR
+
+Početni globalni shell renderuje `bs` čak i uz `fk_lang=en`; browser primjenjuje spremljeni jezik nakon hidratacije. To nije isti zahtjev kao server-side lokalizacija cookiejem: vidi `../08-DECISIONS-AND-OPEN-QUESTIONS.md`. Stanje E2E testova jezika i vidljivi flash nisu potvrđeni.
