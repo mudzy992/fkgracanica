@@ -27,7 +27,7 @@ jobs:
   next-e2e:
     name: Next.js full-stack Playwright
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     env:
       CI: 'true'
       # Fixed, synthetic values only; never import repository or production secrets.

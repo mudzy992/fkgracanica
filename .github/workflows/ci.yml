@@ -22,6 +22,7 @@ jobs:
   build-test:
     name: build + test (backend and Next.js)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       # prisma.config.ts traži DATABASE_URL pri učitavanju (kao Docker build-arg).
       # generate/validate se NE spajaju na bazu — dummy vrijednost je sigurna.
@@ -142,6 +143,7 @@ jobs:
   dependency-audit:
     name: Next production dependency audit (informational)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -166,6 +168,7 @@ jobs:
   compose-config:
     name: Validate Compose configuration (no deploy)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       DATABASE_URL: postgresql://synthetic:synthetic@db.invalid:5432/synthetic
       REDIS_URL: redis://redis.invalid:6379
@@ -193,6 +196,7 @@ jobs:
   docker-build:
     name: Docker images (no push)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Build Next image
@@ -207,6 +211,7 @@ jobs:
   e2e:
     name: e2e (postgres + redis)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16

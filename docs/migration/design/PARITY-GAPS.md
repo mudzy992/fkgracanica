@@ -151,3 +151,7 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 | CMS /p/:slug | Widget ulazne animacije nisu portirane; browser/axe/vizual nisu provjereni | SSR render/sanitizacija i HTTP 404 testovi nisu browser dokaz | `frontend-next/components/public/CmsPageSections.tsx` |
 
 | Platforma/showcase | Sekcijske ulazne animacije nisu portirane; CTA sadrži prilagođena pristupačna polja, 1024–1279 nije upoređen u browseru | Gate testovi stanja i SSR nisu vizualni dokaz | `frontend-next/app/platforma/ShowcaseClient.tsx` |
+
+### Stabilizacija vizualnog runa 49132523180
+
+GitHub job tekst potvrđuje da je `Serve Vite and compare` trajao do limita od 3h; tačna stranica/selektor nije dostupna jer log URL vraća EOF. Ne pripisuje se određenom stanju. Svaki pokušaj comparatora sada ima limit 6 minuta i ostaje neuspješan na timeout; djelimični rezultati nisu puni vizualni presjek. Job je ograničen na 30 min.

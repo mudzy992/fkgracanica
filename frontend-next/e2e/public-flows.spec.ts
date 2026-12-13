@@ -169,10 +169,10 @@ test('Showcase gate never exposes public page while enabled flags are unresolved
   await page.route('**/api/backend/public/showcase', route => route.fulfill({ status: 503, body: '' }));
   try {
     await page.goto('/kontakt', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('header')).not.toBeVisible();
+    await expect(page.getByRole('banner')).not.toBeVisible();
     release();
     await expect(page.getByText('Prezentacija trenutno nije dostupna.')).toBeVisible();
-    await expect(page.locator('header')).not.toBeVisible();
+    await expect(page.getByRole('banner')).not.toBeVisible();
   } finally { release(); }
 });
 
@@ -183,11 +183,14 @@ test('shell reuses resolved module flags across internal navigation', async ({ p
     return route.fulfill({ json: { 'feature.showcaseMode': 'false', 'modules.news': 'false' } });
   });
   await page.goto('/kontakt');
-  await expect(page.locator('header')).toBeVisible();
+  await expect(page.getByRole('banner')).toHaveCount(1);
+  await expect(page.getByRole('main').locator('header.contact-hero')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('banner')).toHaveCount(0);
+  await expect(page.getByRole('banner')).toBeVisible();
   const afterLoad = requests;
   expect(afterLoad).toBe(1);
   await page.getByRole('link', { name: 'FK Gračanica' }).first().click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator('header')).toBeVisible();
+  await expect(page.getByRole('banner')).toBeVisible();
   expect(requests).toBe(afterLoad);
 });
