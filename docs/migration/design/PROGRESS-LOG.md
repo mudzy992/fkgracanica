@@ -96,3 +96,5 @@ CI prethodnih segmenata: 49046269033 success, vizual 49046269095 cancelled, star
 Pretraga hero/form: Vite tekst, Enter GET i prazno stanje; SSR test upita s HTML payloadom, lint/typecheck/unit/build/ISR i HTTP testovi prošli. Faceti i browser provjera slijede.
 
 Pretraga faceti: osam kategorija, sigurno kodirani URL-ovi, server paginacija; lint/typecheck/unit/build/ISR i SSR fixture filtera, paginacije, nedostajućeg slug-a i escape-a prošli; browser/axe/vizual nisu provjereni.
+
+Aplikacija hero/izdanje: proxy APK i QR na javnom originu; lint/typecheck/unit/build/ISR prošli. SSR mock 404→izdanje/link prvo pao zbog React comment separatora u 2 MB, nakon ispravke asercije prošao; browser/QR/axe nisu provjereni.
