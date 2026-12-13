@@ -1,4 +1,5 @@
 import { dynamicPublicList as publicList } from '@/lib/public-data';
+import { TrophiesCinematicHero } from '@/components/public/trophies/TrophiesCinematicHero';
 import Image from 'next/image';
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import { mediaUrl } from '../../lib/media';
@@ -32,15 +33,12 @@ export default async function TrofejiPage() {
   const trophiesData = await getTrophies();
   const trophies = localizeCmsValue(trophiesData, 'bs') as Trophy[];
   const { featured, rest } = splitFeaturedTrophy(trophies);
+  const hero = <TrophiesCinematicHero total={trophies.length} year={featured?.year} competitions={new Set(trophies.map(t => t.competition).filter(Boolean)).size} />;
 
   if (!trophies.length) {
     return (
       <div className="min-h-screen bg-background text-text">
-        <div className="border-b border-border bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-10">
-            <h1 className="font-display text-display font-bold"><PublicText bs="Trofeji" en="Trophies" /></h1>
-          </div>
-        </div>
+        {hero}
         <div className="mx-auto max-w-6xl px-4 py-12 text-center text-text-muted">
           <PublicText bs="Klupski trofeji i uspjesi uskoro će biti dostupni." en="Club trophies and achievements will be available soon." />
         </div>
@@ -50,15 +48,7 @@ export default async function TrofejiPage() {
 
   return (
     <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <p className="text-xs font-mono text-text-muted">
-            <PublicText bs={`${trophies.length} trofeja`} en={`${trophies.length} trophies`} />
-          </p>
-          <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Trofeji" en="Trophies" /></h1>
-          <p className="mt-2 text-text-muted"><PublicText bs="Ponos kluba kroz godine." en="The club’s pride through the years." /></p>
-        </div>
-      </div>
+      {hero}
 
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {featured ? (

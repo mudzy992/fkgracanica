@@ -88,3 +88,5 @@ O klubu coda: slike poglavlja, baština i linkovi, SSR mock uključuje prazan ha
 Sponzori hero: lint/typecheck/235 unit/build/ISR/7 HTTP 404 i SSR mock hero prošli; browser/axe i vizual nisu provjereni.
 
 Sponzori tierovi: Vite gridovi i general hero, sigurne vanjske veze, fallbacki; next/image guard premješten na stvarnu komponentu bez uklanjanja asercija; lint/typecheck/235 unit/build/ISR i SSR uključujući sigurnu vezu prošli. Browser/axe/vizual nisu provjereni.
+
+Trofeji hero: lint/typecheck/235 unit/build/ISR i SSR mock prošli; browser/axe/vizual i motion nisu provjereni.

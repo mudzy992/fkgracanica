@@ -39,6 +39,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
+    if (url === '/api/v1/trophies') { res.end(JSON.stringify([{ id: 't1', name: 'Kup', year: 2001, competition: 'Kup' }, { id: 't2', name: 'Liga', year: 2005, competition: 'Liga' }])); return; }
     if (url === '/api/v1/sponsors') { res.end(JSON.stringify([{ id: 's0', name: 'Glavni', tier: 'GENERAL', url: 'https://example.org' }, { id: 's1', name: 'Primjer', tier: 'GOLD', url: 'javascript:alert(1)' }, { id: 's2', name: 'Partner', tier: 'PARTNER' }])); return; }
     if (url === '/api/v1/club-timeline') {
       res.end(JSON.stringify([{ id: 'era2', year: 2000, title: 'Druga era' }, { id: 'era1', year: 1950, title: 'Prva era', description: '<p>Povijest</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Više</a>' }]));
@@ -165,6 +166,12 @@ try {
     console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
   }
 
+  const trophiesResponse = await fetch(`${origin}/trofeji`);
+  assert.equal(trophiesResponse.status, 200);
+  const trophiesHtml = await trophiesResponse.text();
+  assert.match(trophiesHtml, /Trofeji i titule/);
+  assert.match(trophiesHtml, /Takmičenja/);
+  assert.match(trophiesHtml, /Kup/);
   const sponsorsResponse = await fetch(`${origin}/sponzori`);
   assert.equal(sponsorsResponse.status, 200);
   const sponsorsHtml = await sponsorsResponse.text();

@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Trofeji — ugovor i hero.**
+**SLJEDEĆI SEGMENT: Trofeji — istaknuti trofej i kartice.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -20,7 +20,7 @@
 | 16 | O klubu | Ugovor, cold open, film, navigacija era i coda | Implementirano (neverifikovano) | club-story-coda | — | Animacije, parallax, browser/axe/vizual nisu provjereni |
 | 17 | Kuća slavnih | Ugovor; cinematic hero; grupisanje, kartice i dijalog | U toku | hof-collection | 0,00 / 0,00 / 0,07 | Animacije, dijalog u browseru i vizual nisu verificirani |
 | 18 | Sponzori | Ugovor, hero, tier sekcije i kartice | Implementirano (neverifikovano) | sponsors-tiers | — | Animacije, browser/axe/vizual nisu provjereni |
-| 19 | Trofeji | — | Nije početo | — | — | — |
+| 19 | Trofeji | Ugovor i cinematic hero | U toku | trophies-hero | — | Showcase, kartice i browser/axe/vizual slijede |
 | 20 | Kontakt | Ugovor; cinematic hero; informacije i forma | U toku | contact-form | 4,45 / 2,49 / 2,47 | Browser, validacije i vizual još nisu verificirani |
 | 21 | Pretraga | — | Nije početo | — | — | — |
 | 22 | Aplikacija | — | Nije početo | — | — | — |
