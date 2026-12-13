@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Platforma/showcase — ostale sekcije i ponašanje.**
+**SLJEDEĆI SEGMENT: Platforma/showcase — katalog, mobile i uloge.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -28,7 +28,7 @@
 | 24 | Monri povratak | Bridge, backend potvrda i neutralan nepotvrđen povrat | Djelimično (blokirano API ugovorom) | monri-return | — | Backend ne izlaže potvrđeno otkazano/neuspjelo stanje ni read-only status; detalji MONRI.md |
 | 25 | Odjava newslettera | Ugovor, neutralna stanja i zaštita tokena | Implementirano (neverifikovano) | newsletter-unsubscribe | — | Upstream access logovi i browser/axe/vizual nisu provjereni |
 | 26 | CMS stranica | Ugovor, renderer, sigurni HTML i HTTP 404 | Implementirano (neverifikovano) | cms-page | — | Animacije, browser/axe/vizual nisu provjereni |
-| 27 | Platforma/showcase | Ugovor, ShowcaseGate, chrome i hero | U toku | showcase-hero | — | Ostale sekcije, browser/axe/vizual i 1024–1279 slijede |
+| 27 | Platforma/showcase | Ugovor, ShowcaseGate, chrome, hero, površine i put | U toku | showcase-journey | — | Katalog/mobile/uloge/CTA, browser/axe/vizual i 1024–1279 slijede |
 
 ## Vizualno mjerenje (tamna tema, pixelmatch)
 

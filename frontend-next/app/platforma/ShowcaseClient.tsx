@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { SurfacesSection } from '@/components/public/showcase/sections/SurfacesSection';
+import { JourneySection } from '@/components/public/showcase/sections/JourneySection';
 import { HeroSection } from '@/components/public/showcase/HeroSection';
 import '@/components/public/showcase/showcase-motion.css';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -242,114 +244,8 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
       <main id="showcase-main" tabIndex={-1}>
         <HeroSection club={payload.club} percent={progress} />
 
-        {surfaces && (
-          <section id="povrsine" className="scroll-mt-20 border-t border-white/5 py-20 sm:py-28">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <SectionHeading
-                kicker={t('Tri površine', 'Three experiences')}
-                title={surfaces.title}
-                body={surfaces.body}
-              />
-              <div className="mt-12 grid gap-5 lg:grid-cols-3">
-                {[
-                  {
-                    title: t('Javni web', 'Public website'),
-                    caption: t(
-                      'Vijesti, tim, liga i live centar',
-                      'News, team, league, and live coverage',
-                    ),
-                    icon: '01',
-                  },
-                  {
-                    title: t('Administracija', 'Administration'),
-                    caption: t(
-                      'Sadržaj, kadar, takmičenja i operativa',
-                      'Content, squad, competitions, and operations',
-                    ),
-                    icon: '02',
-                  },
-                  {
-                    title: t('Mobilna aplikacija', 'Mobile app'),
-                    caption: t(
-                      'Navijači i osoblje — na terenu i u pokretu',
-                      'Fans and staff — at the stadium and on the go',
-                    ),
-                    icon: '03',
-                  },
-                ].map((card) => (
-                  <article
-                    key={card.icon}
-                    className="group rounded-3xl border border-white/10 bg-white/[.035] p-6 transition hover:-translate-y-1 hover:border-blue-300/30 hover:bg-white/[.06]"
-                  >
-                    <span className="font-mono text-xs text-blue-300/70">
-                      {card.icon} / PLATFORM
-                    </span>
-                    <h3 className="mt-8 font-display text-2xl font-bold">{card.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-blue-100/60">{card.caption}</p>
-                    <div className="mt-7 flex h-24 items-end gap-2">
-                      {[44, 70, 56, 86, 62, 96, 74, 100, 68, 82].map((height, index) => (
-                        <span
-                          key={index}
-                          className="flex-1 rounded-t-md bg-gradient-to-t from-blue-600/20 to-sky-300/70"
-                          style={{ height: `${height}%` }}
-                        />
-                      ))}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {fan && (
-          <section
-            id="put"
-            className="scroll-mt-20 border-t border-white/5 bg-white/[.02] py-20 sm:py-28"
-          >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <SectionHeading
-                kicker={t('Put navijača', 'Fan journey')}
-                title={fan.title}
-                body={fan.body}
-              />
-              <ol className="relative mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                  {
-                    n: '01',
-                    title: t('Sadržaj', 'Content'),
-                    hint: t('Vijesti, galerija i live semafor', 'News, gallery, and live scores'),
-                  },
-                  {
-                    n: '02',
-                    title: t('Članstvo', 'Membership'),
-                    hint: t(
-                      'Prijava, članska kartica i QR',
-                      'Sign-up, membership card, and QR code',
-                    ),
-                  },
-                  {
-                    n: '03',
-                    title: t('Ulaznica', 'Ticket'),
-                    hint: t('Online kupovina ili blagajna', 'Online purchase or ticket office'),
-                  },
-                  {
-                    n: '04',
-                    title: t('Ulaz', 'Entry'),
-                    hint: t('Osoblje validira QR kod', 'Staff scans the QR code'),
-                  },
-                ].map((step) => (
-                  <li key={step.n} className="rounded-3xl border border-white/10 bg-[#0b1220] p-5">
-                    <p className="font-display text-3xl font-bold text-blue-300/45">{step.n}</p>
-                    <h3 className="mt-3 text-lg font-semibold">{step.title}</h3>
-                    <p className="mt-1 text-sm text-blue-100/60">{step.hint}</p>
-                  </li>
-                ))}
-              </ol>
-              <ModulePills items={relatedModules(fan, modules)} isEnglish={isEnglish} />
-            </div>
-          </section>
-        )}
+        {surfaces && <SurfacesSection section={surfaces} index={1} />}
+        {fan && <JourneySection section={fan} modules={modules} index={surfaces ? 2 : 1} />}
 
         {catalog.map((section, index) => (
           <section key={section.id} className="border-t border-white/5 py-16 sm:py-24">
