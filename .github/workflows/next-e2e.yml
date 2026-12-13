@@ -124,6 +124,18 @@ jobs:
       - name: Publish diagnostic annotations
         if: always()
         run: node scripts/e2e/gha-annotations.mjs
+      - name: Publish text failure annotations (1)
+        if: always()
+        run: node scripts/e2e/failure-annotations.mjs 0
+      - name: Publish text failure annotations (2)
+        if: always()
+        run: node scripts/e2e/failure-annotations.mjs 1
+      - name: Publish text failure annotations (3)
+        if: always()
+        run: node scripts/e2e/failure-annotations.mjs 2
+      - name: Publish text failure annotations (4)
+        if: always()
+        run: node scripts/e2e/failure-annotations.mjs 3
       - name: Publish sanitized Playwright trace summary
         if: always()
         run: python3 scripts/e2e/summarize-traces.py
