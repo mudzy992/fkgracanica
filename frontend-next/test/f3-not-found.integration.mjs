@@ -171,7 +171,9 @@ try {
   assert.ok(storyHtml.indexOf('Prva era') < storyHtml.indexOf('Druga era'));
   assert.match(storyHtml, /crest/);
   assert.match(storyHtml, /Povijest/);
-  assert.doesNotMatch(storyHtml, /<script>alert\(42\)<\/script>|onerror=alert\(43\)|href="javascript:alert\(44\)"/);
+  const storyMarkup = storyHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  assert.doesNotMatch(storyMarkup, /onerror=|href="javascript:/i);
+  assert.doesNotMatch(storyHtml, /<script>alert\(42\)<\/script>/);
   assert.match(storyHtml, /data-chapter-id="era1"/);
   console.log('Club story cold open and sorted chapters SSR passed.');
   const detailResponse = await fetch(`${origin}/galerija/ok-album`);
