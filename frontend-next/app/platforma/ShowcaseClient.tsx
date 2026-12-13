@@ -189,11 +189,12 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
 
         <section
           id="kontakt"
-          className="relative scroll-mt-20 border-t border-white/10 py-20 sm:py-28"
+          className="relative scroll-mt-20 overflow-hidden py-20 sm:py-28"
         >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/50 to-transparent" />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-blue-600/15 blur-3xl"
+            className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-blue-600/20 blur-3xl"
           />
           <div className="relative mx-auto grid max-w-6xl items-start gap-10 px-4 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
             <div>
@@ -201,15 +202,15 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
               <h2 className="mt-3 font-display text-3xl font-bold sm:text-5xl">
                 {t('Ostajemo u vezi', 'Stay in touch')}
               </h2>
-              <p className="mt-4 text-blue-100/70">
+              <p className="mt-4 text-blue-100/80">
                 {t(
-                  'Pišite klubu ili ostavite email da dobijete obavijest o novostima.',
+                  'Pišite klubu ili ostavite email za obavijest o lansiranju.',
                   'Message the club or leave your email to hear about the latest news.',
                 )}
               </p>
               <ul className="mt-8 space-y-3">
                 {payload.club.email && (
-                  <li className="rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3">
+                  <li className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                     <p className="text-[10px] uppercase tracking-widest text-blue-200/60">Email</p>
                     <a
                       className="mt-1 block text-sm hover:text-blue-200"
@@ -220,7 +221,7 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
                   </li>
                 )}
                 {payload.club.phone && (
-                  <li className="rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3">
+                  <li className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                     <p className="text-[10px] uppercase tracking-widest text-blue-200/60">
                       {t('Telefon', 'Phone')}
                     </p>
@@ -233,7 +234,7 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
                   </li>
                 )}
                 {payload.club.address && (
-                  <li className="rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3">
+                  <li className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                     <p className="text-[10px] uppercase tracking-widest text-blue-200/60">
                       {t('Adresa', 'Address')}
                     </p>
@@ -241,8 +242,8 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
                   </li>
                 )}
               </ul>
-              <div className="mt-8 rounded-2xl border border-white/10 bg-white/[.035] p-4">
-                <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-blue-200/70">
+              <div className="mt-10">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-blue-200/70">
                   {t('Newsletter', 'Newsletter')}
                 </p>
                 {newsletterDone ? (
@@ -285,7 +286,7 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
                 )}
               </div>
             </div>
-            <div className="rounded-[1.75rem] border border-white/10 bg-white/[.055] p-5 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
+            <div className="rounded-[1.75rem] border border-white/10 bg-white/[0.06] p-5 shadow-[0_40px_80px_-24px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-8">
               {contactSent ? (
                 <div
                   role="status"

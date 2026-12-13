@@ -182,6 +182,9 @@ try {
   assert.match(showcaseHtml, /Mobilna platforma/);
   assert.match(showcaseHtml, /Administrator/);
   assert.match(showcaseHtml, /Mapa isporuke/);
+  assert.match(showcaseHtml, /Ostajemo u vezi/);
+  assert.match(showcaseHtml, /id="showcase-message"/);
+  assert.match(showcaseHtml, /id="showcase-newsletter-email"/);
   assert.match(showcaseHtml, /href="\/prijava"/);
   const invalidNewsletter = await (await fetch(`${origin}/newsletter/unsubscribe?token=invalid-secret-token`)).text();
   assert.match(invalidNewsletter, /Link nije validan ili je već iskorišten/);

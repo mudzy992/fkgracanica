@@ -118,3 +118,5 @@ Showcase hero: Vite hero, device mockovi, pozadina i reduced-motion CSS, lint/ty
 Showcase Surfaces/Journey: Vite struktura i mockovi, statičan ulaz bez motion animacija; lint/typecheck/unit/build/ISR i SSR fixture prošli, browser/axe/vizual nisu provjereni.
 
 Showcase katalog/mobile/uloge/roadmap: Vite struktura i mockovi, ulazne animacije nisu portirane; lint/typecheck/unit/build/ISR i SSR mock prošli, browser/axe/vizual nisu provjereni.
+
+Showcase CTA: Vite raspored i copy usklađeni uz zadržane pristupačne forme i BFF, lint/typecheck/unit/build/ISR i SSR mock prošli; bez browser/axe/vizual potvrde, ulazne animacije i detalji CTA ostaju razlika.
