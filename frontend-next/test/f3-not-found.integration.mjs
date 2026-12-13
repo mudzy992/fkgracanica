@@ -39,7 +39,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
-    if (url === '/api/v1/sponsors') { res.end(JSON.stringify([{ id: 's1', name: 'Primjer', tier: 'GOLD' }, { id: 's2', name: 'Partner', tier: 'PARTNER' }])); return; }
+    if (url === '/api/v1/sponsors') { res.end(JSON.stringify([{ id: 's0', name: 'Glavni', tier: 'GENERAL', url: 'https://example.org' }, { id: 's1', name: 'Primjer', tier: 'GOLD', url: 'javascript:alert(1)' }, { id: 's2', name: 'Partner', tier: 'PARTNER' }])); return; }
     if (url === '/api/v1/club-timeline') {
       res.end(JSON.stringify([{ id: 'era2', year: 2000, title: 'Druga era' }, { id: 'era1', year: 1950, title: 'Prva era', description: '<p>Povijest</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Više</a>' }]));
       return;
@@ -172,6 +172,9 @@ try {
   assert.match(sponsorsHtml, /Ukupno/);
   assert.match(sponsorsHtml, /Premium/);
   assert.match(sponsorsHtml, /Primjer/);
+  assert.match(sponsorsHtml, /Glavni sponzor/);
+  assert.match(sponsorsHtml, /href="https:\/\/example.org"/);
+  assert.doesNotMatch(sponsorsHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''), /href="javascript:/i);
   const storyResponse = await fetch(`${origin}/o-klubu`);
   assert.equal(storyResponse.status, 200);
   const storyHtml = await storyResponse.text();

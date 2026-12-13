@@ -193,7 +193,7 @@ test('F3-4: key public routes adopt next/image for LCP priority and CLS stabilit
     'app/klub/[slug]/page.tsx',
     'app/trofeji/page.tsx',
     'app/tim/page.tsx',
-    'app/sponzori/page.tsx',
+    'components/public/sponsors/SponsorsTierSection.tsx',
   ]) {
     const src = read(file);
     assert.match(src, /from 'next\/image'/, `${file} should import next/image`);
