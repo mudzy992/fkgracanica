@@ -39,6 +39,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
+    if (url.startsWith('/api/v1/search?')) { res.end(JSON.stringify({ news: [], players: [], matches: [] })); return; }
     if (url === '/api/v1/trophies') { res.end(JSON.stringify([{ id: 't1', name: 'Kup', year: 2001, competition: 'Kup', description: '<p>Trofejna priča</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Link</a>', featured: true }, { id: 't2', name: 'Liga', year: 2005, competition: 'Liga' }])); return; }
     if (url === '/api/v1/sponsors') { res.end(JSON.stringify([{ id: 's0', name: 'Glavni', tier: 'GENERAL', url: 'https://example.org' }, { id: 's1', name: 'Primjer', tier: 'GOLD', url: 'javascript:alert(1)' }, { id: 's2', name: 'Partner', tier: 'PARTNER' }])); return; }
     if (url === '/api/v1/club-timeline') {
@@ -166,6 +167,11 @@ try {
     console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
   }
 
+  const searchEmpty = await (await fetch(`${origin}/pretraga`)).text();
+  assert.match(searchEmpty, /Unesite najmanje 2 karaktera/);
+  const searchHtml = await (await fetch(`${origin}/pretraga?q=${encodeURIComponent('<img src=x onerror=alert(11)>')}`)).text();
+  assert.match(searchHtml, /Nema rezultata/);
+  assert.doesNotMatch(searchHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''), /<img src=x onerror=alert\(11\)>/i);
   const trophiesResponse = await fetch(`${origin}/trofeji`);
   assert.equal(trophiesResponse.status, 200);
   const trophiesHtml = await trophiesResponse.text();

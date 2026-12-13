@@ -16,7 +16,7 @@ export function PublicSearchInput({ name, defaultValue, className }: PublicSearc
     <input
       name={name}
       defaultValue={defaultValue}
-      placeholder={isEnglish ? 'Enter a search term…' : 'Unesi pojam...'}
+      placeholder={isEnglish ? 'Search news, players, matches...' : 'Pretraži vijesti, igrače, utakmice...'}
       aria-label={isEnglish ? 'Search term' : 'Unesi pojam za pretragu'}
       className={className}
     />

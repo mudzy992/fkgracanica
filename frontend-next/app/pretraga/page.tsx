@@ -40,32 +40,15 @@ export default async function PretragaPage({
 
   return (
     <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-          <h1 className="font-display text-display font-bold"><PublicText bs="Pretraga" en="Search" /></h1>
-          <p className="mt-2 text-text-muted"><PublicText bs="Pretraži vijesti, igrače i utakmice." en="Search news, players, and matches." /></p>
-          <form action="/pretraga" method="GET" className="mt-6 flex gap-2">
-            <PublicSearchInput
-              name="q"
-              defaultValue={query}
-              className="flex-1 rounded-lg border border-border bg-surface-deep px-4 py-3 text-sm"
-            />
-            <button type="submit" className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white">
-              <PublicText bs="Traži" en="Search" />
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        {!query ? (
-          <p className="py-12 text-center text-text-muted"><PublicText bs="Unesi pojam za pretragu (najmanje 2 znaka)." en="Enter a search term (at least 2 characters)." /></p>
-        ) : !query || query.length < 2 ? (
-          <p className="py-12 text-center text-text-muted"><PublicText bs="Unesi najmanje 2 znaka." en="Enter at least 2 characters." /></p>
+      <header className="border-b border-[var(--border-subtle)] bg-[image:var(--gradient-page-hero)]"><div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6 sm:py-16 md:py-20"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent sm:text-sm">Portal</p><h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-text sm:mt-3 sm:text-4xl md:text-5xl"><PublicText bs="Pretraga" en="Search" /></h1><p className="mx-auto mt-3 max-w-2xl text-base text-text-muted sm:mt-4 sm:text-lg"><PublicText bs="Pronađite vijesti, igrače, klubove i utakmice." en="Find news, players, clubs and matches." /></p></div></header>
+      <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="glass-card mb-8 rounded-2xl border border-[var(--border-subtle)] p-4 shadow-sm"><form action="/pretraga" method="GET"><PublicSearchInput key={query} name="q" defaultValue={query} className="flex h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-background px-3 py-2 text-[16px] text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" /></form></div>
+        {query.length < 2 ? (
+          <p className="py-16 text-center text-text-muted"><PublicText bs="Unesite najmanje 2 karaktera." en="Enter at least 2 characters." /></p>
         ) : !data ? (
           <p className="py-12 text-center text-text-muted"><PublicText bs="Pretraga trenutno nije dostupna. Pokušaj ponovo kasnije." en="Search is temporarily unavailable. Please try again later." /></p>
         ) : !hasResults ? (
-          <p className="py-12 text-center text-text-muted"><PublicText bs={`Nema rezultata za "${query}".`} en={`No results for "${query}".`} /></p>
+          <p className="py-16 text-center text-text-muted"><PublicText bs="Nema rezultata." en="No results." /></p>
         ) : (
           <div className="space-y-8">
             {data.news.length ? (
