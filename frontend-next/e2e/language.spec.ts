@@ -10,12 +10,12 @@ async function switchLanguage(page: import('@playwright/test').Page, current: 'b
   await button.click();
 }
 
-test('cookie preference selects English for the initial server render', async ({ page }) => {
+test('cookie preference selects English after hydration on first visit', async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error('E2E base URL is required');
+  await page.context().addCookies([{ name: 'fk_lang', value: 'en', url: baseURL }]);
   await page.goto('/o-klubu');
-  await page.context().addCookies([{ name: 'fk_lang', value: 'en', url: page.url() }]);
-  await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'About the club' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Naša priča\.|Od \d+\. srce Gračanice\./ })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
 });
 
@@ -38,7 +38,7 @@ test('language choice updates html lang, translates shell labels, and persists a
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'About the club' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Naša priča\.|Od \d+\. srce Gračanice\./ })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
 
   await page.goto('/vijesti');

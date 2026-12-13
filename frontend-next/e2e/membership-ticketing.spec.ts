@@ -72,7 +72,7 @@ test.describe('Membership & Ticketing with Monri sandbox/mock + Member Portal', 
     });
 
     // Backend confirm-session activates membership & unlocks digital card QR
-    await expect(page.getByRole('button', { name: /Uvećaj ili smanji QR kod|Toggle enlarged QR code/i })).toBeVisible({
+    await expect(page.getByRole('button', { name: /Povećaj QR članske kartice/i })).toBeVisible({
       timeout: 15_000,
     });
 
@@ -110,9 +110,11 @@ test.describe('Membership & Ticketing with Monri sandbox/mock + Member Portal', 
       timeout: 20_000,
     });
 
-    await expect(
-      page.getByRole('button', { name: /Uvećaj ili smanji QR ulaznicu|Toggle QR ticket size/i }).first(),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Uplata je potvrđena|Payment confirmed/i).first()).toBeVisible({ timeout: 15_000 });
+    const openQr = page.getByRole('button', { name: /Prikaži QR ulaznice|Show ticket QR/i }).first();
+    await expect(openQr).toBeVisible({ timeout: 15_000 });
+    await openQr.click();
+    await expect(page.getByRole('dialog').getByRole('img', { name: 'QR ulaznice' })).toBeVisible({ timeout: 15_000 });
 
     guard.assertClean();
   });
