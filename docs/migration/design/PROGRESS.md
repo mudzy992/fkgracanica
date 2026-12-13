@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Trofeji — istaknuti trofej i kartice.**
+**SLJEDEĆI SEGMENT: Pretraga — ugovor, hero i pretraživanje.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -20,7 +20,7 @@
 | 16 | O klubu | Ugovor, cold open, film, navigacija era i coda | Implementirano (neverifikovano) | club-story-coda | — | Animacije, parallax, browser/axe/vizual nisu provjereni |
 | 17 | Kuća slavnih | Ugovor; cinematic hero; grupisanje, kartice i dijalog | U toku | hof-collection | 0,00 / 0,00 / 0,07 | Animacije, dijalog u browseru i vizual nisu verificirani |
 | 18 | Sponzori | Ugovor, hero, tier sekcije i kartice | Implementirano (neverifikovano) | sponsors-tiers | — | Animacije, browser/axe/vizual nisu provjereni |
-| 19 | Trofeji | Ugovor i cinematic hero | U toku | trophies-hero | — | Showcase, kartice i browser/axe/vizual slijede |
+| 19 | Trofeji | Ugovor, cinematic hero, showcase i kartice | Implementirano (neverifikovano) | trophies-cards | — | Animacije, browser/axe/vizual nisu provjereni |
 | 20 | Kontakt | Ugovor; cinematic hero; informacije i forma | U toku | contact-form | 4,45 / 2,49 / 2,47 | Browser, validacije i vizual još nisu verificirani |
 | 21 | Pretraga | — | Nije početo | — | — | — |
 | 22 | Aplikacija | — | Nije početo | — | — | — |
@@ -64,4 +64,4 @@ Bogati seed je izvršen u uspješnom izolovanom workflowu 49005827168; pojedina�
 
 ## Stanje CI
 
-CI 49006528575 success; vizual 49005827168 success (ograničenja gore), 49005824651 cancelled; E2E 49006528454 failure (puni izvještaj nije dostupan). Detalji: PROGRESS-LOG.md.
+CI 49046269033 success; vizual 49046269095 cancelled; E2E 49046269024 failure (40 passed, 3 flaky; puni izvještaj nedostupan). Detalji: PROGRESS-LOG.md.

@@ -39,7 +39,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
-    if (url === '/api/v1/trophies') { res.end(JSON.stringify([{ id: 't1', name: 'Kup', year: 2001, competition: 'Kup' }, { id: 't2', name: 'Liga', year: 2005, competition: 'Liga' }])); return; }
+    if (url === '/api/v1/trophies') { res.end(JSON.stringify([{ id: 't1', name: 'Kup', year: 2001, competition: 'Kup', description: '<p>Trofejna priča</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Link</a>', featured: true }, { id: 't2', name: 'Liga', year: 2005, competition: 'Liga' }])); return; }
     if (url === '/api/v1/sponsors') { res.end(JSON.stringify([{ id: 's0', name: 'Glavni', tier: 'GENERAL', url: 'https://example.org' }, { id: 's1', name: 'Primjer', tier: 'GOLD', url: 'javascript:alert(1)' }, { id: 's2', name: 'Partner', tier: 'PARTNER' }])); return; }
     if (url === '/api/v1/club-timeline') {
       res.end(JSON.stringify([{ id: 'era2', year: 2000, title: 'Druga era' }, { id: 'era1', year: 1950, title: 'Prva era', description: '<p>Povijest</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Više</a>' }]));
@@ -172,6 +172,11 @@ try {
   assert.match(trophiesHtml, /Trofeji i titule/);
   assert.match(trophiesHtml, /Takmičenja/);
   assert.match(trophiesHtml, /Kup/);
+  assert.match(trophiesHtml, /Najveći uspjeh/);
+  assert.match(trophiesHtml, /Ostali trofeji/);
+  assert.match(trophiesHtml, /Trofejna priča/);
+  assert.doesNotMatch(trophiesHtml, /<script>alert\(42\)<\/script>/);
+  assert.doesNotMatch(trophiesHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''), /onerror=|href="javascript:/i);
   const sponsorsResponse = await fetch(`${origin}/sponzori`);
   assert.equal(sponsorsResponse.status, 200);
   const sponsorsHtml = await sponsorsResponse.text();
