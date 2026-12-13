@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
+let appReleaseAvailable = false;
 function startMockBackend() {
   const server = http.createServer((req, res) => {
     const url = req.url ?? '/';
@@ -39,6 +40,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
+    if (url === '/api/v1/public/app-releases/android/latest') { if (!appReleaseAvailable) { res.statusCode = 404; res.end('{}'); } else res.end(JSON.stringify({ version: '1.2.3', apkSizeBytes: 2097152, releaseNotes: 'Sigurno izdanje' })); return; }
     if (url.startsWith('/api/v1/search?')) { const params = new URL(url, 'http://localhost').searchParams; res.end(JSON.stringify(params.get('q') === 'test' ? { news: [{ id: 'n', slug: 'vijest', title: 'Naslov' }], clubs: [{ id: 'c', name: 'Klub bez sluga' }], facets: { news: 3, clubs: 1 }, meta: { totalPages: 3 } } : { news: [], players: [], matches: [] })); return; }
     if (url === '/api/v1/trophies') { res.end(JSON.stringify([{ id: 't1', name: 'Kup', year: 2001, competition: 'Kup', description: '<p>Trofejna priča</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Link</a>', featured: true }, { id: 't2', name: 'Liga', year: 2005, competition: 'Liga' }])); return; }
     if (url === '/api/v1/sponsors') { res.end(JSON.stringify([{ id: 's0', name: 'Glavni', tier: 'GENERAL', url: 'https://example.org' }, { id: 's1', name: 'Primjer', tier: 'GOLD', url: 'javascript:alert(1)' }, { id: 's2', name: 'Partner', tier: 'PARTNER' }])); return; }
@@ -167,6 +169,13 @@ try {
     console.log(`PASS: ${route.name} -> 404 on missing, 200 on existing`);
   }
 
+  const noRelease = await (await fetch(`${origin}/aplikacija`)).text();
+  assert.match(noRelease, /Trenutno nema objavljene verzije aplikacije/);
+  appReleaseAvailable = true;
+  const appHtml = await (await fetch(`${origin}/aplikacija`)).text();
+  assert.match(appHtml, /1\.2\.3/);
+  assert.match(appHtml, /2 MB/);
+  assert.match(appHtml, /href="\/api\/backend\/public\/app-releases\/android\/latest\/download"/);
   const searchEmpty = await (await fetch(`${origin}/pretraga`)).text();
   assert.match(searchEmpty, /Unesite najmanje 2 karaktera/);
   const searchHtml = await (await fetch(`${origin}/pretraga?q=${encodeURIComponent('<img src=x onerror=alert(11)>')}`)).text();
