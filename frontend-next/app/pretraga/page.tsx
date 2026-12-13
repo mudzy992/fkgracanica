@@ -16,27 +16,37 @@ export async function generateMetadata() {
   );
 }
 
-type SearchResults = { news: { id: string; slug: string; title: string }[]; players: { id: string; firstName: string; lastName: string }[]; matches: { id: string }[] };
-
-async function search(q: string): Promise<SearchResults | null> {
-  if (!q || q.length < 2) return null;
+const facets = ['news', 'players', 'clubs', 'matches', 'galleries', 'trophies', 'timeline', 'hallOfFame'] as const;
+type Facet = (typeof facets)[number];
+type SearchItem = { id: string; slug?: string; title?: string; name?: string; firstName?: string; lastName?: string; year?: number; role?: string | null; homeClub?: { name?: string }; awayClub?: { name?: string } };
+type SearchResults = Partial<Record<Facet, SearchItem[]>> & { facets?: Partial<Record<Facet, number>>; meta?: { totalPages: number } };
+const labels: Record<Facet, string> = { news: 'Vijesti', players: 'Igrači', clubs: 'Klubovi', matches: 'Utakmice', galleries: 'Galerije', trophies: 'Trofeji', timeline: 'Timeline', hallOfFame: 'Kuća slavnih' };
+const controls = 'inline-flex h-8 items-center justify-center rounded-lg px-3 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:h-7 xl:px-2.5 xl:text-[13px]';
+function searchHref(query: string, type?: Facet, page = 1) {
+  const params = new URLSearchParams();
+  if (query) params.set('q', query);
+  if (type) params.set('type', type);
+  if (page > 1) params.set('page', String(page));
+  return `/pretraga?${params.toString()}`;
+}
+async function search(q: string, type: Facet | undefined, page: number): Promise<SearchResults | null> {
+  if (q.trim().length < 2) return null;
+  const params = new URLSearchParams({ q, page: String(page) });
+  if (type) params.set('type', type);
   const [payload, language] = await Promise.all([
-    publicData(`/search?q=${encodeURIComponent(q)}`, '/search', (v): v is SearchResults => !!v && typeof v === 'object' && 'news' in v && Array.isArray(v.news) && 'players' in v && Array.isArray(v.players) && 'matches' in v && Array.isArray(v.matches)),
+    publicData(`/search?${params}`, '/search', (v): v is SearchResults => !!v && typeof v === 'object' && !Array.isArray(v) && facets.every(f => !(f in v) || Array.isArray((v as Record<string, unknown>)[f]))),
     getRequestPublicLanguage(),
   ]);
   return localizeCmsValue(payload, language) as SearchResults;
 }
-
-export default async function PretragaPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const { q } = await searchParams;
-  const query = q?.trim() ?? '';
-  const data = query ? await search(query) : null;
-
-  const hasResults = data && (data.news.length > 0 || data.players.length > 0 || data.matches.length > 0);
+export default async function PretragaPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string; page?: string }> }) {
+  const params = await searchParams;
+  const query = typeof params.q === 'string' ? params.q : '';
+  const type = facets.find(f => f === params.type);
+  const pageNumber = Number.parseInt(params.page ?? '1', 10);
+  const page = Number.isFinite(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+  const data = await search(query, type, page);
+  const hasResults = !!data && facets.some(f => (data[f]?.length ?? 0) > 0);
 
   return (
     <div className="min-h-screen bg-background pb-16 text-text">
@@ -47,36 +57,16 @@ export default async function PretragaPage({
           <p className="py-16 text-center text-text-muted"><PublicText bs="Unesite najmanje 2 karaktera." en="Enter at least 2 characters." /></p>
         ) : !data ? (
           <p className="py-12 text-center text-text-muted"><PublicText bs="Pretraga trenutno nije dostupna. Pokušaj ponovo kasnije." en="Search is temporarily unavailable. Please try again later." /></p>
-        ) : !hasResults ? (
-          <p className="py-16 text-center text-text-muted"><PublicText bs="Nema rezultata." en="No results." /></p>
-        ) : (
-          <div className="space-y-8">
-            {data.news.length ? (
-              <section>
-                <h3 className="font-display mb-3 font-bold"><PublicText bs={`Vijesti (${data.news.length})`} en={`News (${data.news.length})`} /></h3>
-                <div className="space-y-2">
-                  {data.news.map((n) => (
-                    <Link key={n.id} href={`/vijesti/${n.slug}`} className="block rounded-xl border border-border bg-surface p-4 hover:border-primary/30">
-                      {n.title}
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            ) : null}
-            {data.players.length ? (
-              <section>
-                <h3 className="font-display mb-3 font-bold"><PublicText bs={`Igrači (${data.players.length})`} en={`Players (${data.players.length})`} /></h3>
-                <div className="space-y-2">
-                  {data.players.map((p) => (
-                    <Link key={p.id} href={`/igrac/${p.id}`} className="block rounded-xl border border-border bg-surface p-4 hover:border-primary/30">
-                      {p.firstName} {p.lastName}
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            ) : null}
-          </div>
-        )}
+        ) : <>
+          {data.facets && <div className="mb-6 flex flex-wrap gap-2"><Link className={`${controls} ${!type ? 'bg-primary text-white' : 'border border-[var(--border-subtle)] bg-background text-text'}`} href={searchHref(query)}><PublicText bs="Sve" en="All" /></Link>{facets.map(facet => (data.facets?.[facet] ?? 0) > 0 && <Link key={facet} className={`${controls} ${type === facet ? 'bg-primary text-white' : 'border border-[var(--border-subtle)] bg-background text-text'}`} href={searchHref(query, facet)}>{labels[facet]} ({data.facets?.[facet]})</Link>)}</div>}
+          {hasResults ? <div className="space-y-6">{facets.filter(f => type ? f === type : (data[f]?.length ?? 0) > 0).map(facet => <section key={facet}>{!type && <h2 className="mb-3 font-semibold">{labels[facet]}</h2>}<div className="space-y-2">{(data[facet] ?? []).map(item => {
+            const href = facet === 'news' ? `/vijesti/${encodeURIComponent(item.slug ?? '')}` : facet === 'players' ? `/igrac/${encodeURIComponent(item.id)}` : facet === 'clubs' ? (item.slug ? `/klub/${encodeURIComponent(item.slug)}` : null) : facet === 'matches' ? `/utakmice/${encodeURIComponent(item.id)}` : facet === 'galleries' ? `/galerija/${encodeURIComponent(item.slug ?? '')}` : facet === 'timeline' ? `/o-klubu#${encodeURIComponent(item.id)}` : facet === 'hallOfFame' ? '/hall-of-fame' : null;
+            const text = facet === 'players' ? `${item.firstName ?? ''} ${item.lastName ?? ''}` : facet === 'matches' ? `${item.homeClub?.name ?? ''} vs ${item.awayClub?.name ?? ''}` : facet === 'trophies' ? `${item.name ?? ''} (${item.year ?? ''})` : facet === 'hallOfFame' ? `${item.name ?? ''}${item.role ? ` — ${item.role}` : ''}` : item.title ?? item.name ?? '';
+            const card = <div className="rounded-xl border border-[var(--border-subtle)] bg-background shadow-sm hover:shadow-sm"><div className="p-4">{text}</div></div>;
+            return <div key={item.id}>{href ? <Link href={href}>{card}</Link> : card}</div>;
+          })}</div></section>)}</div> : <p className="py-16 text-center text-text-muted"><PublicText bs="Nema rezultata." en="No results." /></p>}
+          {type && data.meta && data.meta.totalPages > 1 && <div className="mt-6 flex justify-center gap-2">{page > 1 ? <Link className={`${controls} border border-[var(--border-subtle)] bg-background text-text`} href={searchHref(query, type, page - 1)}><PublicText bs="Prethodna" en="Previous" /></Link> : <button disabled className={`${controls} border border-[var(--border-subtle)] opacity-50`}><PublicText bs="Prethodna" en="Previous" /></button>}<span className="self-center text-sm text-text-muted">{page} / {data.meta.totalPages}</span>{page < data.meta.totalPages ? <Link className={`${controls} border border-[var(--border-subtle)] bg-background text-text`} href={searchHref(query, type, page + 1)}><PublicText bs="Sljedeća" en="Next" /></Link> : <button disabled className={`${controls} border border-[var(--border-subtle)] opacity-50`}><PublicText bs="Sljedeća" en="Next" /></button>}</div>}
+        </>}
       </div>
     </div>
   );

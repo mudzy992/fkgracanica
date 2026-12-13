@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Pretraga — facet rezultati i paginacija.**
+**SLJEDEĆI SEGMENT: Aplikacija — ugovor i stanje izdanja.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -22,7 +22,7 @@
 | 18 | Sponzori | Ugovor, hero, tier sekcije i kartice | Implementirano (neverifikovano) | sponsors-tiers | — | Animacije, browser/axe/vizual nisu provjereni |
 | 19 | Trofeji | Ugovor, cinematic hero, showcase i kartice | Implementirano (neverifikovano) | trophies-cards | — | Animacije, browser/axe/vizual nisu provjereni |
 | 20 | Kontakt | Ugovor; cinematic hero; informacije i forma | U toku | contact-form | 4,45 / 2,49 / 2,47 | Browser, validacije i vizual još nisu verificirani |
-| 21 | Pretraga | Ugovor, hero i obrazac | U toku | search-hero | — | Faceti, rezultati i paginacija slijede; browser/axe/vizual nisu provjereni |
+| 21 | Pretraga | Ugovor, hero, obrazac, faceti i paginacija | Implementirano (neverifikovano) | search-facets | — | GET navigacija umjesto client state; browser/axe/vizual nisu provjereni |
 | 22 | Aplikacija | — | Nije početo | — | — | — |
 | 23 | Prijava | — | Nije početo | — | — | — |
 | 24 | Monri povratak | — | Nije početo | — | — | — |

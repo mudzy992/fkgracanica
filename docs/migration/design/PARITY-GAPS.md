@@ -123,4 +123,4 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 
 | Trofeji | Hero, showcase i kartice bez Vite motion animacija; slike koriste next/image | Segmentni rad; browser/axe/vizual nisu provjereni | `frontend-next/components/public/trophies/TrophiesCinematicHero.tsx` |
 
-| Pretraga | Faceti, kategorije i paginacija još nisu portirani | Segmentni rad; browser/axe/vizual nisu provjereni | `frontend-next/app/pretraga/page.tsx` |
+| Pretraga | Faceti i paginacija koriste server navigaciju umjesto client state | Browser/axe/vizual nisu provjereni | `frontend-next/app/pretraga/page.tsx` |

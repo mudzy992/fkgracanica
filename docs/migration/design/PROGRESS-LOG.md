@@ -94,3 +94,5 @@ Trofeji hero: lint/typecheck/235 unit/build/ISR i SSR mock prošli; browser/axe/
 CI prethodnih segmenata: 49046269033 success, vizual 49046269095 cancelled, stariji runovi za 8a4767a7–62fd44fc otkazani. E2E 49046269024 failure: anotacija 40 passed/3 flaky, puni izvještaj 59 dijelova nije objavljen; axe i overflow navedeni bez konkretnih elemenata, /clubs/own invalid-json u logu bez pripisivog uzroka; nema dokaza da su novi segmenti uzrok, nije nagađana popravka. Trofeji showcase/kartice: lint/typecheck/235 testova/build/ISR/SSR mock (uključujući sanitizaciju) i sedam HTTP 404 prošli; browser/axe/vizual nisu pokrenuti.
 
 Pretraga hero/form: Vite tekst, Enter GET i prazno stanje; SSR test upita s HTML payloadom, lint/typecheck/unit/build/ISR i HTTP testovi prošli. Faceti i browser provjera slijede.
+
+Pretraga faceti: osam kategorija, sigurno kodirani URL-ovi, server paginacija; lint/typecheck/unit/build/ISR i SSR fixture filtera, paginacije, nedostajućeg slug-a i escape-a prošli; browser/axe/vizual nisu provjereni.
