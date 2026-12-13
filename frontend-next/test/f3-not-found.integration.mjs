@@ -174,6 +174,9 @@ try {
   appReleaseAvailable = true;
   const appHtml = await (await fetch(`${origin}/aplikacija`)).text();
   assert.match(appHtml, /1\.2\.3/);
+  assert.match(appHtml, /Instalacija/);
+  assert.match(appHtml, /Google Play Protect/);
+  assert.match(appHtml, /nepoznate aplikacije/);
   assert.match(appHtml, /2(?:<!-- -->)? MB/);
   assert.match(appHtml, /href="\/api\/backend\/public\/app-releases\/android\/latest\/download"/);
   const searchEmpty = await (await fetch(`${origin}/pretraga`)).text();

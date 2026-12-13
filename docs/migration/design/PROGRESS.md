@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Aplikacija — vodič za instalaciju.**
+**SLJEDEĆI SEGMENT: Prijava — ugovor, izgled i siguran povratak.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -23,7 +23,7 @@
 | 19 | Trofeji | Ugovor, cinematic hero, showcase i kartice | Implementirano (neverifikovano) | trophies-cards | — | Animacije, browser/axe/vizual nisu provjereni |
 | 20 | Kontakt | Ugovor; cinematic hero; informacije i forma | U toku | contact-form | 4,45 / 2,49 / 2,47 | Browser, validacije i vizual još nisu verificirani |
 | 21 | Pretraga | Ugovor, hero, obrazac, faceti i paginacija | Implementirano (neverifikovano) | search-facets | — | GET navigacija umjesto client state; browser/axe/vizual nisu provjereni |
-| 22 | Aplikacija | Ugovor, hero, izdanje i javni QR | U toku | app-release | — | Vodič, browser/QR skeniranje/axe/vizual slijede |
+| 22 | Aplikacija | Ugovor, izdanje, javni QR i vodič | Implementirano (neverifikovano) | app-guide | — | Ilustracije koriste zadani naziv kluba, browser/QR/axe/vizual nisu provjereni |
 | 23 | Prijava | — | Nije početo | — | — | — |
 | 24 | Monri povratak | — | Nije početo | — | — | — |
 | 25 | Odjava newslettera | — | Nije početo | — | — | — |

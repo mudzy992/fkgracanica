@@ -98,3 +98,5 @@ Pretraga hero/form: Vite tekst, Enter GET i prazno stanje; SSR test upita s HTML
 Pretraga faceti: osam kategorija, sigurno kodirani URL-ovi, server paginacija; lint/typecheck/unit/build/ISR i SSR fixture filtera, paginacije, nedostajućeg slug-a i escape-a prošli; browser/axe/vizual nisu provjereni.
 
 Aplikacija hero/izdanje: proxy APK i QR na javnom originu; lint/typecheck/unit/build/ISR prošli. SSR mock 404→izdanje/link prvo pao zbog React comment separatora u 2 MB, nakon ispravke asercije prošao; browser/QR/axe nisu provjereni.
+
+Aplikacija vodič: Vite šest koraka i ilustracije s BS/EN tekstom; fallback naziv kluba, bez podešenog grba. lint/typecheck/unit/build/ISR i SSR prošli; browser/QR/axe/vizual nisu provjereni.
