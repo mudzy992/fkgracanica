@@ -36,6 +36,9 @@ if (reportArg) {
   if (fs.existsSync(composeLog)) {
     const matches = fs.readFileSync(composeLog, 'utf8').match(/\[public-data\] endpoint=\/[A-Za-z0-9:/_-]+ status=(?:[0-9]{3}|network-error|invalid-json|invalid-shape)/g) ?? [];
     notice('E2E-public-data', [...new Set(matches)].slice(0, 60).join('\n') || 'No public-data failure lines');
+    // Extract only exception class/message lines from the synthetic stack, never full requests or credentials.
+    const errors = fs.readFileSync(composeLog, 'utf8').split('\n').filter(line => /(?:TypeError|ReferenceError|RangeError):/.test(line)).map(line => line.replace(/https?:\/\/[^\s]+/g, '[url]').replace(/(password|token|cookie|secret)(["'\s:=]+)[^\s,"'}]+/gi, '$1$2[redacted]').slice(0, 350));
+    notice('E2E-server-errors', [...new Set(errors)].slice(0, 8).join('\n') || 'No server exception messages captured');
   }
   for (const [file, label] of [
     ['e2e-artifacts/setup.log', 'E2E-setup'],
