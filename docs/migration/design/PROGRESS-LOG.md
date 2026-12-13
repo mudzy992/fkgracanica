@@ -82,3 +82,5 @@ Galerija detalj lightbox: Vite izgled i navigacija bez kruženja, Escape/strelic
 
 O klubu film: poglavlja, era progress i reducirano kretanje, SafeCmsHtml opis i proširenje; lint/typecheck/235 unit/build/ISR/7 HTTP 404 i SSR sanitizacija prošli, dva poznata warninga. Browser, axe, parallax i animacije nisu potvrđeni.
 Ispravka SSR sigurnosne provjere: prvi test nakon filma pao je jer je obuhvatio i React Flight skripte s escape-ovanim ulaznim stringom; provjera aktivnog markup-a bez skripti te odvojena provjera aktivnog script taga sada prolaze, kao i lint/typecheck. Raniji zapis o prolazu te konkretne provjere vrijedi tek nakon ove ispravke.
+
+O klubu coda: slike poglavlja, baština i linkovi, SSR mock uključuje prazan hall i veze; lint/typecheck/unit/build/ISR i 7 HTTP 404 prošli, browser/axe/vizual ostaju.

@@ -38,6 +38,7 @@ function startMockBackend() {
       res.end(JSON.stringify({ id: 'c1', name: 'FK Gračanica', crestPath: 'originals/crest.png' }));
       return;
     }
+    if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
     if (url === '/api/v1/club-timeline') {
       res.end(JSON.stringify([{ id: 'era2', year: 2000, title: 'Druga era' }, { id: 'era1', year: 1950, title: 'Prva era', description: '<p>Povijest</p><script>alert(42)</script><img src=x onerror=alert(43)><a href="javascript:alert(44)">Više</a>' }]));
       return;
@@ -175,6 +176,8 @@ try {
   assert.doesNotMatch(storyMarkup, /onerror=|href="javascript:/i);
   assert.doesNotMatch(storyHtml, /<script>alert\(42\)<\/script>/);
   assert.match(storyHtml, /data-chapter-id="era1"/);
+  assert.match(storyHtml, /Priča se nastavlja/);
+  assert.match(storyHtml, /href="\/o-klubu\/kuca-slavnih"/);
   console.log('Club story cold open and sorted chapters SSR passed.');
   const detailResponse = await fetch(`${origin}/galerija/ok-album`);
   const detailHtml = await detailResponse.text();

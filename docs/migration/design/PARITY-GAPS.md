@@ -115,6 +115,6 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 
 | Prijavljena kartica | Run 49005827168 nije otvorio karticu i ponovio je snimak članstva; nema validnog mjerenja kartice | Jedan pokušaj iscrpljen; nije rađena nova metodologija | `scripts/visual-parity/compare.mjs` |
 | Prijavljene ulaznice | Tab je otvoren, ali izvještaj ne potvrđuje da je ulaznica prisutna | Sam pixelmatch ne potvrđuje sadržaj narudžbe | `scripts/visual-parity/compare.mjs` |
-| O klubu | Cold open i film bez Vite motion/parallax animacije; coda još nije portirana | Segmentno portiranje, nisu urađeni browser/axe/vizual | `frontend-next/components/public/story/ClubStoryColdOpen.tsx` |
+| O klubu | Cold open, film i coda bez Vite motion/parallax animacije | Segmentno portiranje, nisu urađeni browser/axe/vizual | `frontend-next/components/public/story/ClubStoryColdOpen.tsx` |
 
 | O klubu | Film koristi adaptivne tekstne boje, statičnu pozadinu i browser Resize/IntersectionObserver; testovi su SSR, interakcije nisu browser provjerene | Kontrastni guard, animacije nisu portirane | `frontend-next/components/public/story/ClubStoryFilm.tsx` |

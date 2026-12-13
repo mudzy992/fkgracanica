@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: O klubu — coda i linkovi.**
+**SLJEDEĆI SEGMENT: Sponzori — ugovor, hero i kategorije.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -17,7 +17,7 @@
 | 13 | Galerija | Ugovor, hero i bento lista | Implementirano (neverifikovano) | gallery-list | — | Animacije i loading nisu 1:1; browser/axe/vizual nisu verificirani |
 | 14 | Galerija detalj | Hero, opis, foto bento, lightbox i 404 | Implementirano (neverifikovano) | gallery-lightbox | — | Adaptivne hero boje; browser/axe/vizual nisu verificirani |
 | 15 | Muzej | Ugovor; cinematic hero; filteri i kartice | U toku | museum-collection | 1,37 / 1,16 / 1,32 | Animacije, ponašanje u browseru i vizual još nisu verificirani |
-| 16 | O klubu | Ugovor, cold open, film i navigacija era | U toku | club-story-film | — | Coda, animacije i browser/axe/vizual slijede |
+| 16 | O klubu | Ugovor, cold open, film, navigacija era i coda | Implementirano (neverifikovano) | club-story-coda | — | Animacije, parallax, browser/axe/vizual nisu provjereni |
 | 17 | Kuća slavnih | Ugovor; cinematic hero; grupisanje, kartice i dijalog | U toku | hof-collection | 0,00 / 0,00 / 0,07 | Animacije, dijalog u browseru i vizual nisu verificirani |
 | 18 | Sponzori | — | Nije početo | — | — | — |
 | 19 | Trofeji | — | Nije početo | — | — | — |
