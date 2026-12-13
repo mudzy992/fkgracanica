@@ -1,5 +1,20 @@
 # Preostale razlike javnog pariteta
 
+## Završni prioritetni presjek (detaljni historijski nalazi ispod)
+
+| Stranica | Razlika | Uzrok | Gdje u kodu |
+|---|---|---|---|
+| Monri povratak | Otkazano/neuspjelo nije potvrđeno | Backend ne izlaže read-only status/cancel identifikator | `app/placanje/monri/`, `lib/payment-return.ts`, [MONRI.md](MONRI.md) |
+| Newsletter | Token može biti u Flight i upstream logu | Next serializira searchParams; proxy log nije provjeren | `app/newsletter/unsubscribe/page.tsx`, `lib/public-visit.ts` |
+| Shell, hydration, CI | E2E/CI pada; uzrok i autorstvo nepoznati | Tekst asercija nedostupan, log EOF | `components/public/ShowcaseGate.tsx`, `PublicShell.tsx`, [FINAL-REPORT.md](FINAL-REPORT.md) |
+| Sve rute | Nema punog 375/768/1280 presjeka ni punog seeded runtime inventara | Comparator ne uključuje sve rute; Docker lokalno nedostupan | `scripts/visual-parity/compare.mjs`, [FINAL-REPORT.md](FINAL-REPORT.md) |
+| Kontrast i axe | Axe desktop/mobile pao, precizan nalaz nepoznat; neke hero boje namjerno adaptivne | Nema pune asercije; očuvani kontrastni tokeni | `app/vijesti/[slug]/page.tsx`, `app/klub/[slug]/page.tsx`, `app/galerija/[slug]/page.tsx` |
+| Overflow | Test 1280 pao; element nepoznat | Tekst asercije nedostupan; raniji 375 pad 48999419439 | `e2e/responsive-a11y.spec.ts` |
+| Platforma i ostale sekcije | Nedostaju Vite ulazne animacije; showcase CTA nije potpuno 1:1 | Framer-motion nije direktna Next zavisnost | `components/public/showcase/AnimatedSection.tsx`, `components/public/cms/` |
+| Browser/axe | Mnoge novije rute, dijalozi i 1024–1279 nisu pojedinačno provjereni | Nije obavljen ciljani browser test | `app/`, `components/public/` |
+| Članstvo/ulaznice/račun/kartica | Prijavljena stanja nisu dokazano ekvivalentna; kartica nije otvorena na mjerenju | Komparator i različite rute/stanja | `app/clanstvo/`, `app/ulaznice/`, `scripts/visual-parity/compare.mjs` |
+
+
 | Stranica | Razlika | Uzrok | Gdje u kodu |
 |---|---|---|---|
 | Shell | Otvoren meni 768: 40,45% pixelmatch, 18 landmarkova bez para (run 48732818710) | Potrebna usporedba Vite strukture i navigacijskog sheeta; uzrok nije dokazan | `frontend-next/components/public/PublicShell.tsx` |

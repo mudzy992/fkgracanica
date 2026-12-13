@@ -1,4 +1,4 @@
-**SLJEDEĆI SEGMENT: Završna provjera otvorenih paritetnih razlika i vizualnih rezultata.**
+**Završni izvještaj: djelimičan; puni vizual, seeded runtime i CI/E2E nisu potvrđeni. Novi segmenti nisu otvoreni.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
 |---:|---|---|---|---|---|---|
@@ -44,6 +44,19 @@ Pet ciljano ponovljenih stranica: run 49003683134, commit bf8ef8bd; ostale: run 
 | Liga | 0.51% | 0.45% | 0.49% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 | Tim | 0.18% | 0.16% | 0.14% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 | Klub | N/A | N/A | N/A | N/A / N/A / N/A | N/A / N/A / N/A |
+| O klubu | N/A | N/A | N/A | N/A | N/A |
+| Sponzori | N/A | N/A | N/A | N/A | N/A |
+| Trofeji | N/A | N/A | N/A | N/A | N/A |
+| Galerija | N/A | N/A | N/A | N/A | N/A |
+| Galerija detalj | N/A | N/A | N/A | N/A | N/A |
+| Pretraga | N/A | N/A | N/A | N/A | N/A |
+| Aplikacija | N/A | N/A | N/A | N/A | N/A |
+| Prijava | N/A | N/A | N/A | N/A | N/A |
+| Monri povratak | N/A | N/A | N/A | N/A | N/A |
+| Odjava newslettera | N/A | N/A | N/A | N/A | N/A |
+| CMS stranica | N/A | N/A | N/A | N/A | N/A |
+| Platforma | N/A | N/A | N/A | N/A | N/A |
+
 | Igrač | 0.18% | 0.12% | 0.20% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 | Članstvo | 0.15% | 0.09% | 0.21% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
 | Ulaznice | 0.06% | 0.02% | 0.20% | +0 px / +0 px / +0 px | 0 / 0 / 0 |
@@ -64,4 +77,4 @@ Bogati seed je izvršen u uspješnom izolovanom workflowu 49005827168; pojedina�
 
 ## Stanje CI
 
-CI 49046269033 success; vizual 49046269095 cancelled; E2E 49046269024 failure (40 passed, 3 flaky; puni izvještaj nedostupan). Detalji: PROGRESS-LOG.md.
+Na kodnom vrhu `f32b8fb9`: CI [49101862618](https://github.com/mudzy992/fkgracanica/actions/runs/49101862618) i E2E [49101862615](https://github.com/mudzy992/fkgracanica/actions/runs/49101862615) pali; vizual push run otkazan. Ručno pokrenut [49132523180](https://github.com/mudzy992/fkgracanica/actions/runs/49132523180) je u toku, ali postojeći comparator **ne obuhvata sve tražene rute**, stoga nije puni presjek. Uzroci i ograničenja su u [završnom izvještaju](FINAL-REPORT.md).
