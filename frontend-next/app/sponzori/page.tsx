@@ -1,4 +1,5 @@
 import { dynamicPublicList as publicList } from '@/lib/public-data';
+import { SponsorsCinematicHero } from '@/components/public/sponsors/SponsorsCinematicHero';
 import Image from 'next/image';
 import { staticPublicMetadata } from '@/lib/public-metadata';
 import { mediaUrl } from '../../lib/media';
@@ -30,15 +31,12 @@ export default async function SponzoriPage() {
   const sponsorsData = await getSponsors();
   const sponsors = localizeCmsValue(sponsorsData, 'bs') as Sponsor[];
   const groups = groupSponsorsByTier(sponsors);
+  const hero = <SponsorsCinematicHero total={sponsors.length} premium={sponsors.filter(s => ['GENERAL', 'GOLD', 'SILVER'].includes(s.tier)).length} partner={sponsors.filter(s => ['BRONZE', 'PARTNER'].includes(s.tier)).length} />;
 
   if (!groups.length) {
     return (
       <div className="min-h-screen bg-background text-text">
-        <div className="border-b border-border bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-10">
-            <h1 className="font-display text-display font-bold"><PublicText bs="Sponzori" en="Sponsors" /></h1>
-          </div>
-        </div>
+        {hero}
         <div className="mx-auto max-w-6xl px-4 py-12 text-center text-text-muted">
           <PublicText bs="Informacije o sponzorima trenutno nisu dostupne." en="Sponsor information is not available right now." />
         </div>
@@ -48,12 +46,7 @@ export default async function SponzoriPage() {
 
   return (
     <div className="min-h-screen bg-background pb-16 text-text">
-      <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <h1 className="font-display text-display font-bold tracking-tight"><PublicText bs="Sponzori" en="Sponsors" /></h1>
-          <p className="mt-2 text-text-muted"><PublicText bs="Zahvaljujemo se svim sponzorima i partnerima." en="We are grateful to all our sponsors and partners." /></p>
-        </div>
-      </div>
+      {hero}
 
       <div className="space-y-10 pt-10 sm:space-y-14">
         {groups.map(({ tier, sponsors: tierSponsors }) => {

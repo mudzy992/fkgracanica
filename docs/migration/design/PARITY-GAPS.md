@@ -118,3 +118,5 @@ Noviji E2E 49001257992 također navodi neuspjehe hydration testa i axe testa (de
 | O klubu | Cold open, film i coda bez Vite motion/parallax animacije | Segmentno portiranje, nisu urađeni browser/axe/vizual | `frontend-next/components/public/story/ClubStoryColdOpen.tsx` |
 
 | O klubu | Film koristi adaptivne tekstne boje, statičnu pozadinu i browser Resize/IntersectionObserver; testovi su SSR, interakcije nisu browser provjerene | Kontrastni guard, animacije nisu portirane | `frontend-next/components/public/story/ClubStoryFilm.tsx` |
+
+| Sponzori | Hero bez Vite animacije i s adaptivnim tekstnim bojama; tier kartice nisu portirane | Kontrastni guard i segmentni rad | `frontend-next/components/public/sponsors/SponsorsCinematicHero.tsx` |
