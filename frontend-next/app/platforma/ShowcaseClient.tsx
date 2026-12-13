@@ -1,6 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { CatalogSection } from '@/components/public/showcase/sections/CatalogSection';
+import { MobileSection } from '@/components/public/showcase/sections/MobileSection';
+import { RolesSection } from '@/components/public/showcase/sections/RolesSection';
+import { RoadmapSection } from '@/components/public/showcase/sections/RoadmapSection';
 import { SurfacesSection } from '@/components/public/showcase/sections/SurfacesSection';
 import { JourneySection } from '@/components/public/showcase/sections/JourneySection';
 import { HeroSection } from '@/components/public/showcase/HeroSection';
@@ -10,9 +14,6 @@ import { usePublicLanguage } from '../../components/public/PublicLanguageProvide
 import { mediaUrl } from '../../lib/media';
 import {
   clampPercent,
-  showcaseBadgeLabel,
-  type ShowcaseBadge,
-  type ShowcaseModule,
   type ShowcasePayload,
   type ShowcaseSection,
 } from '../../lib/showcase';
@@ -31,27 +32,8 @@ const CATALOG_IDS = [
   'admin',
   'club-needs',
 ];
-const BADGE_TONE: Record<ShowcaseBadge, string> = {
-  ready: 'border-emerald-300/25 bg-emerald-300/10 text-emerald-200',
-  in_progress: 'border-amber-300/25 bg-amber-300/10 text-amber-100',
-  after_launch: 'border-slate-300/20 bg-white/5 text-slate-200',
-  web_only: 'border-blue-300/25 bg-blue-300/10 text-blue-100',
-};
-const ROADMAP_ORDER: ShowcaseBadge[] = ['ready', 'in_progress', 'web_only', 'after_launch'];
-const ROADMAP_TITLE: Record<ShowcaseBadge, string> = {
-  ready: 'Spremno za lansiranje',
-  in_progress: 'U toku',
-  web_only: 'Web i administracija',
-  after_launch: 'Poslije lansiranja',
-};
-
 function sectionOf(sections: ShowcaseSection[], id: string) {
   return sections.find((item) => item.id === id);
-}
-function relatedModules(section: ShowcaseSection | undefined, modules: ShowcaseModule[]) {
-  return (section?.moduleIds ?? [])
-    .map((id) => modules.find((module) => module.id === id))
-    .filter((item): item is ShowcaseModule => !!item);
 }
 function Kicker({ children }: { children: React.ReactNode }) {
   return (
@@ -60,53 +42,6 @@ function Kicker({ children }: { children: React.ReactNode }) {
     </p>
   );
 }
-function Badge({ module, isEnglish }: { module: ShowcaseModule; isEnglish: boolean }) {
-  const percent = clampPercent(module.percent);
-  const label = isEnglish
-    ? {
-        ready: 'Ready',
-        in_progress: 'In progress',
-        after_launch: 'After launch',
-        web_only: 'Web admin',
-      }[module.badge]
-    : showcaseBadgeLabel(module.badge);
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold ${BADGE_TONE[module.badge]}`}
-    >
-      {label}
-      {module.badge === 'in_progress' ? ` · ${percent}%` : ''}
-    </span>
-  );
-}
-function ModulePills({ items, isEnglish }: { items: ShowcaseModule[]; isEnglish: boolean }) {
-  if (!items.length) return null;
-  return (
-    <div className="mt-6 flex flex-wrap gap-2">
-      {items.map((module) => (
-        <span
-          key={module.id}
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-blue-50"
-        >
-          {module.title}
-          <Badge module={module} isEnglish={isEnglish} />
-        </span>
-      ))}
-    </div>
-  );
-}
-function SectionHeading({ kicker, title, body }: { kicker: string; title: string; body?: string }) {
-  return (
-    <div className="max-w-3xl">
-      <Kicker>{kicker}</Kicker>
-      <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-        {title}
-      </h2>
-      {body && <p className="mt-4 text-base leading-7 text-blue-100/70">{body}</p>}
-    </div>
-  );
-}
-
 export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
   const { language } = usePublicLanguage();
   const isEnglish = language === 'en';
@@ -247,230 +182,10 @@ export function ShowcaseClient({ payload }: { payload: ShowcasePayload }) {
         {surfaces && <SurfacesSection section={surfaces} index={1} />}
         {fan && <JourneySection section={fan} modules={modules} index={surfaces ? 2 : 1} />}
 
-        {catalog.map((section, index) => (
-          <section key={section.id} className="border-t border-white/5 py-16 sm:py-24">
-            <div
-              className={`mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 ${['identity', 'competition', 'membership-tickets', 'content', 'admin'].includes(section.id) ? 'lg:grid-cols-2' : ''}`}
-            >
-              <div>
-                <SectionHeading
-                  kicker={t('Platforma', 'Platform')}
-                  title={section.title}
-                  body={section.body}
-                />
-                {section.bullets?.length ? (
-                  <ul className="mt-7 grid gap-3 sm:grid-cols-2">
-                    {section.bullets.map((bullet) => (
-                      <li
-                        key={bullet}
-                        className="rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm text-blue-50/85"
-                      >
-                        {bullet}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <ModulePills items={relatedModules(section, modules)} isEnglish={isEnglish} />
-              </div>
-              {['identity', 'competition', 'membership-tickets', 'content', 'admin'].includes(
-                section.id,
-              ) && (
-                <div className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-blue-500/10 to-white/[.025] p-5 sm:p-8">
-                  <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                    <span className="text-xs font-semibold uppercase tracking-widest text-blue-200/65">
-                      {section.id.replaceAll('-', ' ')}
-                    </span>
-                    <span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">
-                      {t('Povezano', 'Connected')}
-                    </span>
-                  </div>
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                    {(relatedModules(section, modules).slice(0, 4).length
-                      ? relatedModules(section, modules).slice(0, 4)
-                      : modules.slice(index, index + 4)
-                    ).map((module) => (
-                      <div
-                        key={module.id}
-                        className="rounded-2xl border border-white/10 bg-[#0b1220]/80 p-4"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <p className="text-sm font-semibold">{module.title}</p>
-                          <Badge module={module} isEnglish={isEnglish} />
-                        </div>
-                        <p className="mt-2 text-xs leading-5 text-blue-100/55">{module.summary}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-        ))}
-
-        {mobile && (
-          <section className="border-t border-white/5 bg-white/[.02] py-20 sm:py-28">
-            <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_auto]">
-              <div>
-                <SectionHeading
-                  kicker={t('Mobile', 'Mobile app')}
-                  title={mobile.title}
-                  body={mobile.body}
-                />
-                {mobile.bullets?.length ? (
-                  <ul className="mt-7 grid gap-3 sm:grid-cols-2">
-                    {mobile.bullets.map((bullet) => (
-                      <li
-                        key={bullet}
-                        className="rounded-2xl border border-white/10 bg-white/[.035] px-4 py-3 text-sm"
-                      >
-                        {bullet}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <ModulePills items={relatedModules(mobile, modules)} isEnglish={isEnglish} />
-              </div>
-              <div className="mx-auto w-52 rounded-[2.6rem] border-4 border-slate-500/40 bg-black p-2 shadow-2xl">
-                <div className="min-h-[25rem] rounded-[2rem] bg-gradient-to-b from-blue-900/80 to-slate-950 p-4">
-                  <div className="mx-auto mb-5 h-4 w-20 rounded-full bg-black" />
-                  <p className="text-xs font-bold">{payload.club.name}</p>
-                  <div className="mt-4 h-24 rounded-2xl bg-white/10" />
-                  <p className="mt-4 text-[10px] uppercase tracking-widest text-blue-200/60">
-                    {t('Sljedeća utakmica', 'Next match')}
-                  </p>
-                  <div className="mt-2 rounded-xl border border-white/10 bg-white/5 p-3 text-center">
-                    <p className="text-[9px]">FKG — {t('GOST', 'AWAY')}</p>
-                    <p className="mt-2 font-mono text-sm">18:00</p>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {(isEnglish
-                      ? ['News', 'Results', 'Membership', 'Tickets']
-                      : ['Vijesti', 'Rezultati', 'Članstvo', 'Ulaznice']
-                    ).map((x) => (
-                      <div key={x} className="rounded-xl bg-white/5 p-3 text-[9px]">
-                        {x}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {roles.length > 0 && (
-          <section id="uloge" className="scroll-mt-20 border-t border-white/5 py-16 sm:py-24">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <SectionHeading
-                kicker={t('Ljudi', 'People')}
-                title={t('Uloge i zadaci', 'Roles and responsibilities')}
-                body={t(
-                  'Prava informacija i pravi alati za svaku osobu u klubu.',
-                  'The right information and tools for everyone at the club.',
-                )}
-              />
-              <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {roles.map((role) => (
-                  <article
-                    key={role.id}
-                    className="rounded-2xl border border-white/10 bg-white/[.035] p-5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-display text-lg font-semibold">{role.title}</h3>
-                      <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 text-[9px] font-semibold text-emerald-100">
-                        {t('Uloga', 'Role')}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-blue-200/70">{role.who}</p>
-                    <ul className="mt-4 space-y-2 text-sm text-blue-50/85">
-                      {(role.tasks ?? []).map((task) => (
-                        <li key={task} className="border-l-2 border-blue-400/40 pl-3">
-                          {task}
-                        </li>
-                      ))}
-                    </ul>
-                    {role.home?.length > 0 && (
-                      <>
-                        <p className="mt-5 text-[10px] font-semibold uppercase tracking-widest text-emerald-200/80">
-                          {t('Početni ekran', 'Dashboard')}
-                        </p>
-                        <ul className="mt-2 space-y-2 text-sm text-blue-50/85">
-                          {role.home.map((task) => (
-                            <li key={task} className="border-l-2 border-emerald-400/40 pl-3">
-                              {task}
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {modules.length > 0 && (
-          <section className="border-t border-white/5 bg-white/[.02] py-16 sm:py-20">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <Kicker>{t('Status', 'Status')}</Kicker>
-              <h2 className="mt-3 font-display text-3xl font-bold sm:text-4xl">
-                {t('Mapa isporuke', 'Delivery roadmap')}
-              </h2>
-              <p className="mt-4 max-w-3xl text-sm leading-6 text-blue-100/65">
-                {t(
-                  'Moduli su prikazani prema trenutno evidentiranom statusu. Procenat opisuje mapu platforme i nije potvrda produkcijskog cutovera.',
-                  'Modules reflect their currently recorded status. Percentages describe the platform roadmap and do not confirm a production cutover.',
-                )}
-              </p>
-              <div className="mt-10 grid gap-8 lg:grid-cols-2">
-                {ROADMAP_ORDER.map((badge) => {
-                  const items = modules.filter((module) => module.badge === badge);
-                  if (!items.length) return null;
-                  return (
-                    <div key={badge}>
-                      <h3 className="mb-3 text-sm font-semibold">
-                        {isEnglish
-                          ? {
-                              ready: 'Ready to launch',
-                              in_progress: 'In progress',
-                              web_only: 'Web and administration',
-                              after_launch: 'After launch',
-                            }[badge]
-                          : ROADMAP_TITLE[badge]}{' '}
-                        <span className="ml-1 text-white/40">({items.length})</span>
-                      </h3>
-                      <ul className="space-y-2">
-                        {items.map((module) => (
-                          <li
-                            key={module.id}
-                            className="rounded-xl border border-white/10 bg-white/[.035] px-4 py-3"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div>
-                                <p className="text-sm font-medium">{module.title}</p>
-                                <p className="mt-1 text-xs text-blue-100/55">{module.summary}</p>
-                              </div>
-                              <span className="shrink-0 text-sm tabular-nums text-blue-200">
-                                {clampPercent(module.percent)}%
-                              </span>
-                            </div>
-                            <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
-                              <div
-                                className="h-full rounded-full bg-blue-400"
-                                style={{ width: `${clampPercent(module.percent)}%` }}
-                              />
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        )}
+        {catalog.map((section, index) => <CatalogSection key={section.id} section={section} modules={modules} index={1 + Number(Boolean(surfaces)) + Number(Boolean(fan)) + index} />)}
+        {mobile && <MobileSection section={mobile} modules={modules} index={1 + Number(Boolean(surfaces)) + Number(Boolean(fan)) + catalog.length} />}
+        <RolesSection roles={roles} index={1 + Number(Boolean(surfaces)) + Number(Boolean(fan)) + catalog.length + Number(Boolean(mobile))} />
+        <RoadmapSection modules={modules} index={2 + Number(Boolean(surfaces)) + Number(Boolean(fan)) + catalog.length + Number(Boolean(mobile))} />
 
         <section
           id="kontakt"

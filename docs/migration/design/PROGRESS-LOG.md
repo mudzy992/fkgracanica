@@ -116,3 +116,5 @@ Showcase chrome: Vite navigacija i breakpointi, login i dinamični favicon s cle
 Showcase hero: Vite hero, device mockovi, pozadina i reduced-motion CSS, lint/typecheck/unit/build/ISR/HTTP prošli; browser/axe/vizual nisu provjereni.
 
 Showcase Surfaces/Journey: Vite struktura i mockovi, statičan ulaz bez motion animacija; lint/typecheck/unit/build/ISR i SSR fixture prošli, browser/axe/vizual nisu provjereni.
+
+Showcase katalog/mobile/uloge/roadmap: Vite struktura i mockovi, ulazne animacije nisu portirane; lint/typecheck/unit/build/ISR i SSR mock prošli, browser/axe/vizual nisu provjereni.

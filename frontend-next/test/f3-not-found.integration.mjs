@@ -40,7 +40,7 @@ function startMockBackend() {
       return;
     }
     if (url === '/api/v1/hall-of-fame') { res.end(JSON.stringify([])); return; }
-    if (url === '/api/v1/public/showcase') { res.end(JSON.stringify({ modeOn: false, overallPercent: 42, club: { name: 'FK Primjer', tagline: 'Naš klub', crestUrl: '', email: '', phone: '', address: '', launchNote: '' }, modules: [], sections: [{ id: 'surfaces', title: 'Površine platforme', body: 'Tri površine', moduleIds: [] }, { id: 'fan', title: 'Put navijača', body: 'Priča navijača', moduleIds: [] }], roles: [] })); return; }
+    if (url === '/api/v1/public/showcase') { res.end(JSON.stringify({ modeOn: false, overallPercent: 42, club: { name: 'FK Primjer', tagline: 'Naš klub', crestUrl: '', email: '', phone: '', address: '', launchNote: '' }, modules: [], sections: [{ id: 'surfaces', title: 'Površine platforme', body: 'Tri površine', moduleIds: [] }, { id: 'fan', title: 'Put navijača', body: 'Priča navijača', moduleIds: [] }, { id: 'identity', title: 'Identitet kluba', body: 'Detalji identiteta', moduleIds: [] }, { id: 'mobile', title: 'Mobilna platforma', body: 'Telefon', moduleIds: [] }], roles: [{ id: 'admin', title: 'Administrator', who: 'Osoblje', tasks: [], home: [] }] })); return; }
     if (url.startsWith('/api/v1/newsletter/unsubscribe?')) { const token = new URL(url, 'http://localhost').searchParams.get('token'); res.statusCode = token === 'valid-secret-token' ? 200 : 404; res.end('{}'); return; }
     if (url === '/api/v1/public/app-releases/android/latest') { if (!appReleaseAvailable) { res.statusCode = 404; res.end('{}'); } else res.end(JSON.stringify({ version: '1.2.3', apkSizeBytes: 2097152, releaseNotes: 'Sigurno izdanje' })); return; }
     if (url.startsWith('/api/v1/search?')) { const params = new URL(url, 'http://localhost').searchParams; res.end(JSON.stringify(params.get('q') === 'test' ? { news: [{ id: 'n', slug: 'vijest', title: 'Naslov' }], clubs: [{ id: 'c', name: 'Klub bez sluga' }], facets: { news: 3, clubs: 1 }, meta: { totalPages: 3 } } : { news: [], players: [], matches: [] })); return; }
@@ -178,6 +178,10 @@ try {
   assert.match(showcaseHtml, /U izradi/);
   assert.match(showcaseHtml, /Površine platforme/);
   assert.match(showcaseHtml, /Put navijača/);
+  assert.match(showcaseHtml, /Identitet kluba/);
+  assert.match(showcaseHtml, /Mobilna platforma/);
+  assert.match(showcaseHtml, /Administrator/);
+  assert.match(showcaseHtml, /Mapa isporuke/);
   assert.match(showcaseHtml, /href="\/prijava"/);
   const invalidNewsletter = await (await fetch(`${origin}/newsletter/unsubscribe?token=invalid-secret-token`)).text();
   assert.match(invalidNewsletter, /Link nije validan ili je već iskorišten/);
