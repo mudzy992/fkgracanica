@@ -118,6 +118,10 @@ jobs:
           npm run typecheck -w frontend-next
           npm run build -w frontend-next
           node frontend-next/test/public-isr-build.mjs
+      - name: Next.js own-club empty response and safe diagnostic tests
+        run: |
+          node frontend-next/test/own-club-empty.integration.mjs
+          node --experimental-strip-types --test frontend-next/test/public-diagnostic.test.mjs
       - name: Next.js public throttle and cache integration
         run: node frontend-next/test/public-throttle.integration.mjs
       - name: Next.js role-home permission tests

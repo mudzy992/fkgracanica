@@ -23,7 +23,7 @@ type Club = { id: string; name: string; slug?: string | null; crestPath?: string
 type ClubStats = ClubSeasonStats;
 
 async function getOwnClub(): Promise<Club | null> {
-  const value = await publicData('/clubs/own', '/clubs/own', (v): v is Club | null => v === null || (!!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'name' in v && typeof v.name === 'string'));
+  const value = await publicOptionalData('/clubs/own', '/clubs/own', (v): v is Club => !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && 'name' in v && typeof v.name === 'string', { allowEmptyBody: true });
   return localizeCmsValue(value, 'bs') as typeof value;
 }
 

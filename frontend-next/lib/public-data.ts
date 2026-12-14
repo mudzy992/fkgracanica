@@ -1,3 +1,4 @@
+import { safePublicBodyPreview } from './public-diagnostic';
 import { getApiUrl } from './media';
 import { applyClientIpHeaders } from './bff-client-ip';
 
@@ -18,7 +19,7 @@ type CacheEntry = { value: unknown; expiresAt: number };
 const publicCache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Promise<{ value: unknown; cacheable: boolean }>>();
 
-/** Safe server diagnostics: only an explicit endpoint label and status, never URLs, query strings or response bodies. */
+/** Only fixed endpoint labels; rejected bodies are reduced to a redacted schema preview. */
 async function loadPublicData<T>(path: string, endpoint: string, validate: (value: unknown) => value is T, allow404: boolean, allowEmptyBody = false, forwardClientIp = false): Promise<{ value: T | null; cacheable: boolean }> {
   let response: Response;
   try {
@@ -42,20 +43,18 @@ async function loadPublicData<T>(path: string, endpoint: string, validate: (valu
   }
   if (allow404 && response.status === 204) return { value: null, cacheable: false };
   let value: unknown;
+  let body = '';
   try {
-    if (allowEmptyBody) {
-      const body = await response.text();
-      if (!body.trim()) return { value: null, cacheable: false };
-      value = JSON.parse(body);
-    } else {
-      value = await response.json();
-    }
+    body = await response.text();
+    if (allowEmptyBody && !body.trim()) return { value: null, cacheable: false };
+    value = JSON.parse(body);
+    if (allowEmptyBody && value === null) return { value: null, cacheable: false };
   } catch {
-    console.error(`[public-data] endpoint=${endpoint} status=invalid-json`);
+    console.error(`[public-data] endpoint=${endpoint} status=${response.status} parser=invalid-json body=${safePublicBodyPreview(body)}`);
     throw new Error(`Invalid public data: ${endpoint}`);
   }
   if (!validate(value)) {
-    console.error(`[public-data] endpoint=${endpoint} status=invalid-shape`);
+    console.error(`[public-data] endpoint=${endpoint} status=${response.status} parser=invalid-shape body=${safePublicBodyPreview(body)}`);
     throw new Error(`Invalid public data: ${endpoint}`);
   }
   return { value, cacheable: true };

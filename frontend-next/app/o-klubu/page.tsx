@@ -1,4 +1,4 @@
-import { dynamicPublicList as publicList, dynamicPublicData as publicData } from '@/lib/public-data';
+import { dynamicPublicList as publicList, dynamicPublicOptionalData as publicOptionalData } from '@/lib/public-data';
 import { ClubStoryColdOpen } from '@/components/public/story/ClubStoryColdOpen';
 import { ClubStoryFilm } from '@/components/public/story/ClubStoryFilm';
 import { ClubStoryCoda } from '@/components/public/story/ClubStoryCoda';
@@ -22,7 +22,7 @@ async function getTimeline(): Promise<TimelineEvent[]> {
 }
 
 export default async function OKlubuPage() {
-  const [chaptersData, club, hall] = await Promise.all([getTimeline(), publicData('/clubs/own', '/clubs/own', (value): value is Club | null => value === null || (!!value && typeof value === 'object' && 'id' in value && typeof value.id === 'string' && 'name' in value && typeof value.name === 'string')), publicList<{ photoPath?: string | null; imagePath?: string | null }>('/hall-of-fame', '/hall-of-fame')]);
+  const [chaptersData, club, hall] = await Promise.all([getTimeline(), publicOptionalData('/clubs/own', '/clubs/own', (value): value is Club => !!value && typeof value === 'object' && 'id' in value && typeof value.id === 'string' && 'name' in value && typeof value.name === 'string', { allowEmptyBody: true }), publicList<{ photoPath?: string | null; imagePath?: string | null }>('/hall-of-fame', '/hall-of-fame')]);
   const chapters = (localizeCmsValue(chaptersData, 'bs') as TimelineEvent[]).slice().sort((a, b) => a.year - b.year || (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
   if (!chapters.length) {

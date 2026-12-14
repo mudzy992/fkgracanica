@@ -163,3 +163,7 @@ Početni globalni shell renderuje `bs` čak i uz `fk_lang=en`; browser primjenju
 ### Drugi stabilizacijski run 49178426987
 
 E2E 55/8/1: club profil HTTP 500; admin/moderator login HTTP 429 u traceu; dva language testa očekuju zastarjeli Hall of Fame naslov; `/liga` četiri kontrastna čvora; matrix dodatni kontrast/label/list i neskenirani admin; tablet overflow test flaky zbog privremeno dva `main` u streamu. Detalji i granice dokaza: [STABILIZATION.md](STABILIZATION.md). Nije potvrđeno da su svi preostali kontrastni čvorovi grbovi.
+
+### GAP-RBAC-STORAGE-STATE — odgođeno
+
+Zajednički Playwright `storageState` po ulozi je odgođen: admin nije uvjet za javne stranice. Bez izmjene testova ili tvrdnje da je riješen HTTP 429; u E2E ostaju i login zavisni od testa. Datum/prije-poslije broj zahtjeva nije izmjeren.
