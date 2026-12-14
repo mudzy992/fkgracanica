@@ -46,7 +46,7 @@ test('language choice updates html lang, translates shell labels, and persists a
   await page.goto('/galerija');
   await expect(page.getByRole('heading', { name: 'Gallery' })).toBeVisible();
   await page.goto('/o-klubu/kuca-slavnih');
-  await expect(page.getByRole('heading', { name: 'Hall of Fame' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lica koja su zauvijek ucrtana u historiju' })).toBeVisible();
   await page.goto('/tim');
   await expect(page.getByRole('heading', { name: 'First team' })).toBeVisible();
   await page.goto('/klub/nonexistent-club');
