@@ -140,6 +140,7 @@ try {
   assert.match(html, /safe-custom.webp/);
   assert.doesNotMatch(html, /richUnsafe|customUnsafe|onerror|javascript:alert/);
   const renderedHtml = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  assert.equal([...renderedHtml.matchAll(/<main\b[^>]*id="sadrzaj"/g)].length, 1, 'the streamed shell has a single main landmark');
   const newsletterInputs = [...renderedHtml.matchAll(/<input[^>]*id="([^"]+)"[^>]*type="email"/g)];
   assert.ok(newsletterInputs.length >= 2, 'each action widget renders the newsletter form');
   assert.equal(new Set(newsletterInputs.map(match => match[1])).size, newsletterInputs.length, 'every rendered newsletter input has a unique ID');

@@ -45,7 +45,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   if (!shouldUsePublicShell(pathname)) return children;
   const layout = <AuthProvider><PublicShellContent pathname={pathname}>{children}</PublicShellContent></AuthProvider>;
   // Keep server-rendered content for ISR while preventing a public-content flash before flags resolve.
-  return <Suspense fallback={<div hidden>{layout}</div>}><ShowcaseGate>{layout}</ShowcaseGate></Suspense>;
+  return <Suspense fallback={<div hidden><AuthProvider>{children}</AuthProvider></div>}><ShowcaseGate>{layout}</ShowcaseGate></Suspense>;
 }
 
 function PublicShellContent({ children, pathname }: { children: React.ReactNode; pathname: string }) {
