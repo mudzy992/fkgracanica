@@ -5,6 +5,7 @@ export function renderRuns(runs) {
   for (let i = 0; i < runs.length; i++) {
     if (!runs[i]?.length) { lines.push(`| No results (capture failed) | — | ${i + 1} | — | — | — | — |`); continue; }
     for (const row of runs[i]) {
+      if (row.error) { lines.push(`| ${row.page} | ${row.width} | ${i + 1} | capture failed: ${row.error.replaceAll('|','/').replaceAll('\n',' ')} | — | — | — |`); continue; }
       const b = row.repeatDifference?.bounds;
       const bounds = b ? `(${b.minX},${b.minY})–(${b.maxX},${b.maxY})` : 'none';
       const strips = (row.repeatDifference?.strips ?? []).map(s => `${s.fromY}–${s.toYExclusive}: ${s.exactPixels ?? 'unavailable'}`).join('; ');

@@ -93,16 +93,18 @@ jobs:
           for attempt in {1..30}; do curl -fsS http://127.0.0.1:4177/ > /dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:4177/ > /dev/null
           result=0
-          for attempt in 1 2 3; do
-            mkdir -p "visual-artifacts/run-$attempt"
+          pages="${VISUAL_PAGES:-layout,layout-scrolled,layout-menu,home,news,article,match,live,league,team,player,membership,tickets,contact,museum,hall,club,story,sponsors,trophies,gallery,gallery-detail,search,app,login,monri,unsubscribe,cms,showcase}"
+          IFS=',' read -ra ids <<< "$pages"
+          for ((start=0, group=1; start<${#ids[@]}; start+=4, group++)); do
+            chunk=$(IFS=,; echo "${ids[*]:start:4}")
+            mkdir -p "visual-artifacts/group-$group"
             set +e
-            VISUAL_OUT="visual-artifacts/run-$attempt" timeout --signal=TERM --kill-after=10s 6m node scripts/visual-parity/compare.mjs 2>&1 | tee "visual-artifacts/run-$attempt/runner.log"
+            VISUAL_PAGES="$chunk" VISUAL_OUT="visual-artifacts/group-$group" timeout --signal=TERM --kill-after=10s 3m node scripts/visual-parity/compare.mjs 2>&1 | tee "visual-artifacts/group-$group/runner.log"
             status=${PIPESTATUS[0]}
             set -e
             if [ "$status" -ne 0 ]; then result=1; fi
           done
-          node scripts/visual-parity/text-report.mjs
-          if [ -f visual-artifacts/run-3/results.json ]; then cp visual-artifacts/run-3/results.json visual-artifacts/results.json; fi
+          node scripts/visual-parity/merge-groups.mjs "$pages"
           exit "$result"
       - name: Publish machine-readable report group 1
         if: always()

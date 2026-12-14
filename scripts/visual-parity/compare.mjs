@@ -27,13 +27,15 @@ const routes = [{id:'layout', route:'/', layout:true}, {id:'layout-scrolled', ro
   {id:'match',route:'/utakmice/'+encodeURIComponent(match.id)}, {id:'live',route:'/live/'+encodeURIComponent(live.id)},
   {id:'league',route:'/liga'}, {id:'team',route:'/tim'},
   {id:'player',route:'/igrac/'+encodeURIComponent(player.id)}, {id:'membership',route:'/clanstvo'}, {id:'tickets',route:'/ulaznice'},
+  {id:'story',route:'/o-klubu'}, {id:'sponsors',route:'/sponzori'}, {id:'trophies',route:'/trofeji'}, {id:'gallery',route:'/galerija'}, {id:'gallery-detail',route:'/galerija/e2e-vizualni-album'}, {id:'search',route:'/pretraga'}, {id:'app',route:'/aplikacija'}, {id:'login',route:'/prijava'}, {id:'monri',route:'/placanje/monri'}, {id:'unsubscribe',route:'/newsletter/unsubscribe'}, {id:'cms',route:'/p/privatnost'}, {id:'showcase',route:'/platforma?showcase=1'},
   {id:'contact',route:'/kontakt'}, {id:'museum',route:'/muzej'}, {id:'hall',route:'/o-klubu/kuca-slavnih'}, {id:'club',route:'/klub/'+encodeURIComponent(club.slug)},
   {id:'membership-member',route:'/clanstvo',auth:true}, {id:'tickets-member',route:'/ulaznice',auth:true,interaction:'orders'},
   {id:'account-member',route:'/clanstvo',nextRoute:'/moj-racun',auth:true}, {id:'card-member',route:'/clanstvo',auth:true}];
 const selectedIds = (process.env.VISUAL_PAGES ?? '').split(',').map(value => value.trim()).filter(Boolean);
 const selectedRoutes = selectedIds.length ? routes.filter(item => selectedIds.includes(item.id)) : routes.filter(item => !item.auth);
 if (selectedIds.some(id => !routes.some(item => item.id === id))) throw new Error('Unknown visual page ID');
-const browser = await chromium.launch({headless:true, args:['--disable-lcd-text','--font-render-hinting=none']});
+const launch = () => chromium.launch({headless:true, args:['--disable-lcd-text','--font-render-hinting=none','--disable-dev-shm-usage','--disable-gpu']});
+let browser = await launch();
 // Per-frontend storageState stays in memory only; no credential or QR goes to an artifact.
 async function memberStorage(origin) {
   const context = await browser.newContext();
@@ -55,6 +57,7 @@ const memberStates = selectedRoutes.some(item => item.auth) ? {
 async function capture(origin, item, width) {
   const isNext = origin === 'http://127.0.0.1:4175';
   const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC', ...(item.auth ? { storageState: isNext ? memberStates.next : memberStates.vite } : {})});
+  try {
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
   await page.addInitScript(() => { Math.random = () => 0.5; localStorage.setItem('fk_theme','dark'); localStorage.setItem('fk-theme','dark'); localStorage.setItem('fk_lang','bs'); });
@@ -87,11 +90,13 @@ async function capture(origin, item, width) {
   await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(image => image.decode().catch(() => {}))); window.scrollTo(0, 0); });
   // Refuse to record a page that is still changing. This is separate from the
   // repeat comparison between two independently-created browser contexts.
-  let previous = await page.screenshot({fullPage:true, animations:'disabled'});
+  const height = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
+  const screenshotOptions = height > 20000 ? { clip: { x: 0, y: 0, width, height: 20000 }, animations: 'disabled' } : { fullPage: true, animations: 'disabled' };
+  let previous = await page.screenshot(screenshotOptions);
   let settled = false;
   for (let attempt = 0; attempt < 8; attempt++) {
     await page.waitForTimeout(250);
-    const current = await page.screenshot({fullPage:true, animations:'disabled'});
+    const current = await page.screenshot(screenshotOptions);
     if (previous.equals(current) && pending.size === 0) { settled = true; break; }
     previous = current;
   }
@@ -139,18 +144,21 @@ async function capture(origin, item, width) {
     const combined = new PNG({width:Math.max(h.width,f.width), height:h.height+f.height});
     PNG.bitblt(h,combined,0,0,h.width,h.height,0,0); PNG.bitblt(f,combined,0,0,f.width,f.height,0,h.height);
     result=PNG.sync.write(combined);
-  } else result=await page.screenshot({fullPage:item.interaction !== 'menu', animations:'disabled'});
-  await context.close(); return { image: result, dom };
+  } else result=await page.screenshot(item.interaction === 'menu' ? {animations:'disabled'} : screenshotOptions);
+  return { image: result, dom, clipped: height > 20000 };
+  } finally { await context.close(); }
 }
 function compare(a,b) {
   const metrics = imageMetrics(PNG.sync.read(a), PNG.sync.read(b), pixelmatch, PNG);
   return {...metrics, diff:PNG.sync.write(metrics.diff)};
 }
+await browser.close();
 const rows=[];
-try {
- for (const item of selectedRoutes) for (const width of [375,768,1280]) {
-  // Vite hides the menu trigger at lg; no impossible desktop interaction.
-  if (item.interaction === 'menu' && width >= 1024) continue;
+for (const item of selectedRoutes) for (const width of [375,768,1280]) {
+ if (item.interaction === 'menu' && width >= 1024) continue;
+ let browserInstance;
+ try {
+  browserInstance = await launch(); browser = browserInstance;
   const id=`${item.id}-${width}`;
   const a=await capture('http://127.0.0.1:4177',item,width), repeat=await capture('http://127.0.0.1:4177',item,width), next=await capture('http://127.0.0.1:4175',item,width);
   const stability=compare(a.image,repeat.image), delta=compare(a.image,next.image);
@@ -158,11 +166,20 @@ try {
   const scope = item.layout ? ['header','navigation','footer','buttons'] : Object.keys(landmarks);
   const missing = scope.flatMap(key => landmarks[key]).filter(p => p.status === 'nedostaje Next' || p.status === 'nedostaje Vite').length;
   for(const [name,bytes] of [['vite',a.image],['vite-repeat',repeat.image],['next',next.image],['diff',delta.diff],['vite-diff',stability.diff]]) fs.writeFileSync(path.join(out,`${id}-${name}.png`),bytes);
-  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, repeatDifference:{bounds:stability.exactBounds,strips:stability.strips}, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, fonts:{vite:a.dom.fonts,next:next.dom.fonts}, dimensions:[delta.width,delta.height], strips:delta.strips, landmarks, missingLandmarks:missing}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
+  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, repeatDifference:{bounds:stability.exactBounds,strips:stability.strips}, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, fonts:{vite:a.dom.fonts,next:next.dom.fonts}, dimensions:[delta.width,delta.height], clipped:a.clipped || next.clipped, strips:delta.strips, landmarks, missingLandmarks:missing}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
+ } catch (error) {
+  const reason = String(error?.message ?? error).replace(/https?:\/\/[^\s]+/g, '[url]').slice(0, 500);
+  console.error(`capture failed: ${item.id} ${width} ${reason}`);
+  rows.push({page:item.id, route:item.route, width, error:reason});
+ } finally {
+  if (browserInstance) await browserInstance.close().catch(() => {});
+  fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(rows,null,2));
  }
-} finally { await browser.close(); fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(rows,null,2)); }
-const table=['| Stranica | Viewport | Vite → Next | Vite → Vite |','|---|---:|---:|---:|',...rows.map(r=>`| ${r.page} | ${r.width} | ${r.viteVsNext.toFixed(4)}% | ${r.viteVsVite.toFixed(4)}% |`)];
+}
+const table=['| Stranica | Viewport | Vite → Next | Vite → Vite |','|---|---:|---:|---:|',...rows.map(r=>r.error ? `| ${r.page} | ${r.width} | FAILED: ${r.error.replaceAll('|','/').replaceAll('\n',' ')} | — |` : `| ${r.page} | ${r.width} | ${r.viteVsNext.toFixed(4)}%${r.clipped ? ' (clipped)' : ''} | ${r.viteVsVite.toFixed(4)}% |`)];
 fs.writeFileSync(path.join(out,'results.md'),table.join('\n')+'\n');
 console.log(table.join('\n'));
-console.log(`::notice title=Visual results summary::${JSON.stringify(rows.map(({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference}) => ({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference: viteVsVite > 0.05 ? repeatDifference : undefined})))}`);
+console.log(`::notice title=Visual results summary::${JSON.stringify(rows.map(({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,repeatDifference,error,clipped}) => ({page,width,viteVsVite,viteVsNext,pixelmatchPercent,height,missingLandmarks,error,clipped,repeatDifference: viteVsVite > 0.05 ? repeatDifference : undefined})))}`);
 if (rows.some(r=>r.viteVsVite > 0.05)) console.warn('Vite repeat noise exceeds 0.05%: investigate and disclose it; do not discard the measurement.');
+
+if (rows.some(row => row.error)) process.exitCode = 1;
