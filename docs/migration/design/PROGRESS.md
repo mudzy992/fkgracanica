@@ -84,3 +84,7 @@ Na kodnom vrhu `f32b8fb9`: CI [49101862618](https://github.com/mudzy992/fkgracan
 CI 49176719749 zelen; E2E 49176719777 48 prošlo / 16 palo. Uzroci i naredne neprovjerene izmjene: [STABILIZATION.md](STABILIZATION.md).
 
 Druga iteracija: CI 49178427140 uspješan, E2E 49178426987 55 prošlo / 8 palo / 1 flaky; ispod baseline. [STABILIZATION.md](STABILIZATION.md) ima tačne dostupne poruke i neriješene stavke.
+
+### Trenutni presjek stabilizacije
+
+CI **49179818496 uspješan**, E2E **49179818491: 56 prošlo / 8 palo / 0 flaky**, visual **49179818515 neuspješan** (`67f3dc0`). Noviji lokalni commitovi nisu još verificirani novim runom. U streamanom SSR testu dupli `main` je smanjen sa 2 na 1 bez promjene E2E asercije; realni desktop/mobile E2E tek treba potvrditi. Englesko očekivanje naslova je usklađeno s doslovnim tekstom `vite-final`. Klub 500 ostaje otvoren; direktni seeded kontrakt i proširena dijagnostika nisu još izvršeni. RBAC dijeljeni role storage state i stvarni brojevi login zahtjeva nisu implementirani/izmjereni. Vidjeti [presjek API ugovora](PUBLIC-CONTRACTS.md); površinsko podudaranje nije potvrda dubinskog runtime ugovora. Vizualni comparator sada snima neuspjehe i grupira rute, ali novi puni run i validacija seed ruta ostaju potrebni. Admin axe/kontrast ostaje u PARITY-GAPS, bez izmjena.

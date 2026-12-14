@@ -120,3 +120,7 @@ Showcase Surfaces/Journey: Vite struktura i mockovi, statičan ulaz bez motion a
 Showcase katalog/mobile/uloge/roadmap: Vite struktura i mockovi, ulazne animacije nisu portirane; lint/typecheck/unit/build/ISR i SSR mock prošli, browser/axe/vizual nisu provjereni.
 
 Showcase CTA: Vite raspored i copy usklađeni uz zadržane pristupačne forme i BFF, lint/typecheck/unit/build/ISR i SSR mock prošli; bez browser/axe/vizual potvrde, ulazne animacije i detalji CTA ostaju razlika.
+
+### Nastavak nakon 49179818491
+
+Na 67f3dc0 CI 49179818496 uspješan; E2E 49179818491 56/8/0; visual 49179818515 neuspješan. Lokalni streamani HTML test crveno 2 main → zeleno 1; build, CMS HTTP, ISR, main guard i typecheck prošli. Fallback zadržava AuthProvider. Provjeren `vite-final` literal naslova Kuće slavnih. Seeded club test proširen stvarnim endpoint envelope provjerama, ali runtime 500 uzrok nije utvrđen. Pregled javnih ugovora i nesigurnosti u PUBLIC-CONTRACTS.md; `own` null/prazno otvoren. Vizualne grupe i parcijalni failure izvještaj imaju samo lokalne unit testove, seed rute i stvarni run nisu validirani. Dijeljeni RBAC storage state i stvarno mjerenje login zahtjeva ostaju nezavršeni; nema tvrdnje da je 429 otklonjen.
