@@ -18,7 +18,10 @@ const api = http.createServer((req,res) => {
   res.statusCode = 404; res.end('{}');
 });
 await new Promise(resolve => api.listen(apiPort, '127.0.0.1', resolve));
-const server = spawn(process.execPath, ['server.js'], {cwd:path.join(root,'.next/standalone/frontend-next'),env:{...process.env, PORT:String(port), HOSTNAME:'127.0.0.1', INTERNAL_API_URL:`http://127.0.0.1:${apiPort}/api/v1`},stdio:'ignore'});
+const server = spawn(process.execPath, ['server.js'], {cwd:path.join(root,'.next/standalone/frontend-next'),env:{...process.env, PORT:String(port), HOSTNAME:'127.0.0.1', INTERNAL_API_URL:`http://127.0.0.1:${apiPort}/api/v1`},stdio:['ignore','pipe','pipe']});
+let logs = '';
+server.stdout.on('data', chunk => { logs += chunk; });
+server.stderr.on('data', chunk => { logs += chunk; });
 try {
   for (let i=0;i<80;i++) { try { await fetch(`http://127.0.0.1:${port}/tim`); break; } catch { await new Promise(r=>setTimeout(r,250)); } }
   for (const route of ['/tim', '/o-klubu']) {
@@ -35,6 +38,16 @@ try {
     const body = await res.text();
     assert.ok(!body.includes('digest'), `${route} must render JSON null`);
   }
+  ownBody = JSON.stringify({ club: { id: 'secret-id', name: 'Person Name', email: 'person@example.test' } });
+  const rejected = await fetch(`http://127.0.0.1:${port}/tim`);
+  assert.ok((await rejected.text()).includes('digest'), 'invalid shape must not render as success');
+  assert.match(logs, /endpoint=\/clubs\/own status=200 parser=invalid-shape body=/);
+  assert.doesNotMatch(logs, /secret-id|Person Name|person@example\.test/);
+  ownBody = 'broken private-token';
+  const malformed = await fetch(`http://127.0.0.1:${port}/tim`);
+  assert.ok((await malformed.text()).includes('digest'), 'invalid JSON must not render as success');
+  assert.match(logs, /endpoint=\/clubs\/own status=200 parser=invalid-json body=\[unparseable body redacted\]/);
+  assert.doesNotMatch(logs, /private-token/);
   ownStatus = 429;
   for (const route of ['/tim', '/o-klubu']) {
     const res = await fetch(`http://127.0.0.1:${port}${route}`);

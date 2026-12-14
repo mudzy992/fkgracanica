@@ -3,12 +3,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { safePublicBodyPreview } from '../lib/public-diagnostic.ts';
 
 function load(fetch, errors, now = () => Date.now()) {
   const source = readFileSync(new URL('../lib/public-data.ts', import.meta.url), 'utf8');
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   const exports = {};
-  vm.runInNewContext(js, { exports, Date: class extends Date { static now() { return now(); } }, require: () => ({ getApiUrl: () => 'http://example.invalid/api/v1' }), fetch, console: { error: (message) => errors.push(message) } });
+  const fetchResponse = async (...args) => {
+    const response = await fetch(...args);
+    // Existing fixtures use json(); adapt them to the real Response.text API
+    // now needed for logging a redacted preview of rejected bodies.
+    if (response.ok && !response.text && response.json) response.text = async () => JSON.stringify(await response.json());
+    if (response.status === undefined) response.status = 200;
+    return response;
+  };
+  vm.runInNewContext(js, { exports, Date: class extends Date { static now() { return now(); } }, require: name => name.includes('public-diagnostic') ? { safePublicBodyPreview } : ({ getApiUrl: () => 'http://example.invalid/api/v1' }), fetch: fetchResponse, console: { error: (message) => errors.push(message) } });
   return exports;
 }
 
@@ -22,7 +31,9 @@ test('public fetch logs one safe line and throws on network, HTTP and invalid pa
     const errors = [];
     const api = load(fetcher, errors);
     await assert.rejects(api.publicList('/seasons?token=secret', '/seasons'));
-    assert.deepEqual(errors, [`[public-data] endpoint=/seasons status=${expected}`]);
+    const suffix = expected === 'invalid-json' ? '200 parser=invalid-json body=[empty]' : expected === 'invalid-shape' ? '200 parser=invalid-shape body={}' : expected;
+    assert.deepEqual(errors, [`[public-data] endpoint=/seasons status=${suffix}`]);
+    assert.doesNotMatch(errors.join(' '), /secret|token/);
   }
 });
 
@@ -55,7 +66,7 @@ test('explicitly optional empty 200 club response is absent, while malformed con
   assert.deepEqual(errors, []);
   const bad = load(async () => ({ ok: true, status: 200, text: async () => 'not json' }), errors);
   await assert.rejects(bad.publicOptionalData('/clubs/missing', '/clubs/:id', () => true, { allowEmptyBody: true }));
-  assert.deepEqual(errors, ['[public-data] endpoint=/clubs/:id status=invalid-json']);
+  assert.deepEqual(errors, ['[public-data] endpoint=/clubs/:id status=200 parser=invalid-json body=[unparseable body redacted]']);
 });
 
 
