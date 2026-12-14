@@ -92,3 +92,7 @@ CI **49179818496 uspješan**, E2E **49179818491: 56 prošlo / 8 palo / 0 flaky**
 CI 49358696667 (`4d3389d`) pao na auth/BFF SSR `main` guardu (lokalno 0 umjesto 1); E2E 49358696460: 57 prošlo / 7 palo / 0 flaky; visual 49358696368 parcijalan. Na `afad99c` ispravljen `/clubs/own` prazan/null odgovor za `/tim` i `/o-klubu` s lokalnim RED→GREEN testom, bez pretvaranja 429 u uspjeh. Club 500 čeka serverski log; RBAC storageState odgođen. [Tabela ugovora](PUBLIC-CONTRACTS.md) označava nedokazane dijelove NEPROVJERENO.
 
 Na `afad99c`: CI 49365044382 pao na test harnessu javnog parsera; E2E 49365045015 **58 prošlo / 6 palo / 0 flaky**. Harness je lokalno usklađen s novom dijagnostikom, svih 242 unit testa i auth/BFF smoke prolaze. SSR `main` guard je zelen nakon izolacije query Suspense; browser potvrda čeka novi run. [Vizualni parcijalni presjek 49358696368](VISUAL-49358696368.md); novi grupni runovi su pokrenuti na `afad99c`.
+
+Novi grupisani vizualni runovi na `afad99c`: [tabela po stranici i širini](VISUAL-AFAD99C.md). Četiri grupe i showcase su dale rezultate; tri grupe imaju parcijalne ili nedostajuće snimke nakon zatvaranja browser/contexta i timeouta. Mjerenje nije korisničko odobrenje pariteta.
+
+Na `5d8c10d`: CI **49367393961 uspješan**, E2E **49367393965: 57 prošlo / 7 palo / 0 flaky**; club 500, kontrastna matrica, tri login-ovisna responsive testa i dva `/tim` language testa ostaju otvoreni. Ovo ne potvrđuje vizualne grupe snimljene na ranijem commitu.
