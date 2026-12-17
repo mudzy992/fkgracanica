@@ -96,3 +96,9 @@ Na `afad99c`: CI 49365044382 pao na test harnessu javnog parsera; E2E 4936504501
 Novi grupisani vizualni runovi na `afad99c`: [tabela po stranici i širini](VISUAL-AFAD99C.md). Četiri grupe i showcase su dale rezultate; tri grupe imaju parcijalne ili nedostajuće snimke nakon zatvaranja browser/contexta i timeouta. Mjerenje nije korisničko odobrenje pariteta.
 
 Na `5d8c10d`: CI **49367393961 uspješan**, E2E **49367393965: 57 prošlo / 7 palo / 0 flaky**; club 500, kontrastna matrica, tri login-ovisna responsive testa i dva `/tim` language testa ostaju otvoreni. Ovo ne potvrđuje vizualne grupe snimljene na ranijem commitu.
+
+Nova istraga: [27 izolovanih snimaka i dijagnostika](BROWSER-DIAGNOSTICS.md), [tekst 7 E2E padova](E2E-49367393965.md), [vizual prije/poslije](VISUAL-50126516139.md). Next browser nije emitovao crash; club vraća 500 i čeka log. Search i news su po jednom snimku znatno bliže; kontakt/muzej imaju drugu ciljanu iteraciju na čekanju browser mjerenja. CI 50126518105 uspješan na 3f9ba44.
+
+Druga iteracija [50128402821](VISUAL-50126516139.md): kontakt 0,279 / 0,316 / 0,275%; muzej je pogoršan 3,100 / 2,525 / 2,185%, pa je druga muzejska izmjena vraćena (bez ponovnog mjerenja nakon povrata). CI 50128403490 uspješan na `c134b7c`.
+
+E2E 50128403601 na `c134b7c`: 57/7/0; language tok je prošao popravljen `/tim`, ali dalje očekuje `League` gdje Vite ima doslovno `Liga`; test usklađen s Vite, daljnji rezultat još nije poznat.
