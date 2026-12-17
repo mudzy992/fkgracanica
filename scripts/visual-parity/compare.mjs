@@ -98,17 +98,24 @@ async function capture(origin, item, width) {
   }
   checkpoint(side,'styles-and-evaluate');
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important} time,[data-visual-dynamic]{visibility:hidden!important}'});
-  await page.evaluate(async () => {
+  checkpoint(side,'fonts-and-image-decode');
+  await page.evaluate(async ({isNext}) => {
     await document.fonts.ready;
-    await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+    // Vite uses lazy images outside the viewport: decode() can remain pending
+    // indefinitely until they intersect. Preserve their geometry and only
+    // decode completed/eager images; network and screenshot stability remain
+    // mandatory below. Next's capture path is intentionally unchanged.
+    await Promise.all([...document.images].filter(i => isNext || i.loading !== 'lazy' || i.complete).map(i => i.decode().catch(() => {})));
     // Same semantic masks on both applications; keep the geometry intact.
     const volatile = /^(?:\d{1,2}:\d{2}(?::\d{2})?|(?:prije|za)\s+\d+\s+(?:sekund[aei]?|minut[aei]?|sat[ai]?|dan[ai]?)|\d+\s+(?:seconds?|minutes?|hours?|days?)\s+ago|live|u[žz]ivo)$/i;
     for (const el of document.querySelectorAll('body *')) {
       if (!el.children.length && volatile.test(el.textContent.trim())) el.setAttribute('data-visual-dynamic', '');
     }
-  });
+  }, {isNext});
+  checkpoint(side,'network-idle');
   await page.waitForLoadState('networkidle', {timeout:60000});
-  await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(image => image.decode().catch(() => {}))); window.scrollTo(0, 0); });
+  checkpoint(side,'second-fonts-and-image-decode');
+  await page.evaluate(async ({isNext}) => { await document.fonts.ready; await Promise.all([...document.images].filter(image => isNext || image.loading !== 'lazy' || image.complete).map(image => image.decode().catch(() => {}))); window.scrollTo(0, 0); }, {isNext});
   // Refuse to record a page that is still changing. This is separate from the
   // repeat comparison between two independently-created browser contexts.
   checkpoint(side,'height-evaluate');
