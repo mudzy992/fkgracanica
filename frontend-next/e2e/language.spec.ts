@@ -1,4 +1,5 @@
 import { expect, test } from './helpers/observed-test';
+import { E2E_BACKEND_URL } from './helpers/e2e-env';
 
 async function switchLanguage(page: import('@playwright/test').Page, current: 'bs' | 'en') {
   const accessibleName = current === 'bs' ? 'Jezik: EN' : 'Language: BS';
@@ -47,8 +48,14 @@ test('language choice updates html lang, translates shell labels, and persists a
   await expect(page.getByRole('heading', { name: 'Gallery' })).toBeVisible();
   await page.goto('/o-klubu/kuca-slavnih');
   await expect(page.getByRole('heading', { name: 'Lica koja su zauvijek ucrtana u historiju' })).toBeVisible();
+  // Vite TeamCinematicHero uses the seeded club's name in both languages,
+  // falling back to the literal 'Prvi tim' only when no club exists.
+  const ownResponse = await fetch(`${E2E_BACKEND_URL}/api/v1/clubs/own`);
+  expect(ownResponse.ok).toBe(true);
+  const ownClub = await ownResponse.json() as { name: string };
+  expect(ownClub.name).toBeTruthy();
   await page.goto('/tim');
-  await expect(page.getByRole('heading', { name: 'First team' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: ownClub.name, exact: true, level: 1 })).toBeVisible();
   await page.goto('/klub/nonexistent-club');
   await expect(page.getByRole('heading', { name: 'Club not found' })).toBeVisible();
   await page.goto('/igrac/nonexistent-player');
