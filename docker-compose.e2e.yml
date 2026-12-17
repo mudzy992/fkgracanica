@@ -58,7 +58,8 @@ services:
       CORS_ORIGINS: "http://127.0.0.1:${E2E_NEXT_PORT:-4175},http://localhost:${E2E_NEXT_PORT:-4175},http://127.0.0.1:${E2E_PREMIUM_PORT:-4176},http://localhost:${E2E_PREMIUM_PORT:-4176},http://frontend-next:3000"
       JWT_ACCESS_SECRET: "${E2E_JWT_ACCESS_SECRET:-e2e_local_only_access_secret_do_not_use_in_prod_0123456789}"
       JWT_REFRESH_SECRET: "${E2E_JWT_REFRESH_SECRET:-e2e_local_only_refresh_secret_do_not_use_in_prod_0123456789}"
-      JWT_ACCESS_EXPIRES: 15m
+      # Isolated test JWTs survive the maximum 30-minute run; never used in production.
+      JWT_ACCESS_EXPIRES: 60m
       JWT_REFRESH_EXPIRES: 7d
       ADMIN_EMAIL: "${E2E_ADMIN_EMAIL:-admin@e2e.fkgracanica.test}"
       ADMIN_PASSWORD: "${E2E_PASSWORD:-E2ePassword123!}"

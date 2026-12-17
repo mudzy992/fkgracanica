@@ -63,6 +63,9 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
       const page = await memberCtx.newPage();
       await loginAs(page, 'clan');
       await expect(page).toHaveURL(/\/moj-racun/);
+      await expect(page.getByRole('heading', { name: /Moj račun/i })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Digitalna članska kartica' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Moje ulaznice' })).toBeVisible();
       const m = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
@@ -145,6 +148,9 @@ test.describe('Responsive horizontal overflow (375/768/1280px) & WCAG 2.1 AA (@a
       const page = await memberCtx.newPage();
       await loginAs(page, 'clan');
       await expect(page).toHaveURL(/\/moj-racun/);
+      await expect(page.getByRole('heading', { name: /Moj račun/i })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Digitalna članska kartica' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Moje ulaznice' })).toBeVisible();
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
         .analyze();

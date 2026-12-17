@@ -1,5 +1,9 @@
 # Preostale razlike javnog pariteta
 
+## Backlog nakon pariteta
+
+- Post-paritet: engleski prijevodi koje Vite ne prevodi (Liga, ime kluba u prvom timu, ...); bez implementacije prijevoda u ovoj fazi.
+
 ## Završni prioritetni presjek (detaljni historijski nalazi ispod)
 
 | Stranica | Razlika | Uzrok | Gdje u kodu |

@@ -1,5 +1,5 @@
 import { expect, test } from './helpers/observed-test';
-import { attachConsoleErrorGuard, loginAs, E2E_BACKEND_URL, type E2eRoleKey } from './helpers/e2e-env';
+import { attachConsoleErrorGuard, loginViaUi, E2E_BACKEND_URL, type E2eRoleKey } from './helpers/e2e-env';
 
 // Diagnostic comparison uses the isolated backend directly. Never log token,
 // login response body, credentials, or the contents of private settings.
@@ -38,7 +38,7 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     page,
   }) => {
     const guard = attachConsoleErrorGuard(page);
-    await loginAs(page, 'admin');
+    await loginViaUi(page, 'admin');
     await expect(page).toHaveURL(/\/admin\/?$/);
     await expect(page.locator('main')).toBeVisible();
 
@@ -63,7 +63,7 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     page,
   }) => {
     const guard = attachConsoleErrorGuard(page);
-    await loginAs(page, 'moderator');
+    await loginViaUi(page, 'moderator');
     await backendSettingsDenial(page, 'moderator');
     await expect(page).toHaveURL(/\/admin\/?$/);
 
@@ -85,7 +85,7 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     page,
   }) => {
     const guard = attachConsoleErrorGuard(page);
-    await loginAs(page, 'writer');
+    await loginViaUi(page, 'writer');
     await backendSettingsDenial(page, 'writer');
     await expect(page).toHaveURL(/\/admin\/?$/);
 
@@ -105,7 +105,7 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     page,
   }) => {
     const guard = attachConsoleErrorGuard(page);
-    await loginAs(page, 'komentator');
+    await loginViaUi(page, 'komentator');
     await backendSettingsDenial(page, 'komentator');
     await expect(page).toHaveURL(/\/admin\/?$/);
     await expect(page.getByRole('heading', { name: 'Matchday Live Desk' })).toBeVisible();
@@ -126,7 +126,7 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     page,
   }) => {
     const guard = attachConsoleErrorGuard(page);
-    await loginAs(page, 'redar');
+    await loginViaUi(page, 'redar');
     await expect(page).toHaveURL(/\/admin\/scan/);
     await expect(page.getByLabel('Ručni unos QR koda')).toBeVisible();
 
@@ -143,7 +143,7 @@ test.describe('All 6 RBAC roles: login, landing, forbidden routes & cross-tab lo
     page,
   }) => {
     const guard = attachConsoleErrorGuard(page);
-    await loginAs(page, 'clan');
+    await loginViaUi(page, 'clan');
     await expect(page).toHaveURL(/\/moj-racun/);
     await expect(page.getByRole('heading', { name: /Moj račun/i })).toBeVisible();
 

@@ -115,6 +115,13 @@ jobs:
       - name: Print last 200 frontend container log lines on failure
         if: failure()
         run: docker compose -f docker-compose.e2e.yml logs --no-color --tail 200 frontend-next
+      - name: Count actual login POST requests (synthetic proxy)
+        if: always()
+        shell: bash
+        run: |
+          count=$(docker compose -f docker-compose.e2e.yml logs --no-color proxy proxy-premium 2>/dev/null | awk '/"POST \/api\/auth\/login(\?| HTTP\/)/ { n++ } END { print n+0 }')
+          echo "E2E_LOGIN_POST_COUNT=$count"
+          echo "::notice title=E2E login POST count::$count"
       - name: Collect isolated stack diagnostics
         if: always()
         run: |

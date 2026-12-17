@@ -6,6 +6,10 @@ on:
         description: 'Optional comma-separated visual page IDs'
         type: string
         default: ''
+      single_page:
+        description: 'One page, isolated process per viewport'
+        type: string
+        default: ''
       diagnose_page:
         description: 'One synthetic page ID for isolated browser diagnostics'
         type: string
@@ -107,8 +111,29 @@ jobs:
             { echo '### Tačan log neuspjelog browser mjerenja'; echo '```'; cat /tmp/browser-api-measure.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit "$status"
+      - name: Compare one page in isolated viewport processes
+        if: ${{ inputs.single_page != '' }}
+        env:
+          SINGLE_PAGE: ${{ inputs.single_page }}
+        shell: bash
+        run: |
+          case "$SINGLE_PAGE" in layout|home|league|team|player|membership|sponsors|trophies|museum) ;; *) echo 'Invalid page ID' >&2; exit 1;; esac
+          node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-visual-server.log 2>&1 &
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:4177/ > /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4177/ > /dev/null
+          result=0
+          for width in 375 768 1280; do
+            out="visual-artifacts/$SINGLE_PAGE-$width"; mkdir -p "$out"
+            set +e
+            VISUAL_PAGES="$SINGLE_PAGE" VISUAL_WIDTHS="$width" VISUAL_OUT="$out" timeout --signal=TERM --kill-after=8s 180s node scripts/visual-parity/compare.mjs > "$out/runner.log" 2>&1
+            status=$?
+            set -e
+            VISUAL_OUT="$out" VISUAL_STATUS="$status" node scripts/visual-parity/single-result.mjs "$SINGLE_PAGE" "$width"
+            if [ "$status" -ne 0 ]; then result=1; fi
+          done
+          exit "$result"
       - name: Serve Vite and compare
-        if: ${{ !inputs.api_measure && !inputs.browser_measure && inputs.diagnose_page == '' }}
+        if: ${{ !inputs.api_measure && !inputs.browser_measure && inputs.diagnose_page == '' && inputs.single_page == '' }}
         run: |
           node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-visual-server.log 2>&1 &
           mkdir -p visual-artifacts

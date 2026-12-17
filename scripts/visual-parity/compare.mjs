@@ -7,6 +7,19 @@ import { imageMetrics, pairLandmarks } from './metrics.mjs';
 const pixelmatch = (await import(pathToFileURL(process.env.VISUAL_PIXELMATCH_PATH ?? '/tmp/visual-tools/node_modules/pixelmatch/index.js').href)).default;
 const { PNG } = pngjs;
 const out = process.env.VISUAL_OUT ?? 'visual-artifacts'; fs.mkdirSync(out, { recursive: true });
+const progress = {side:'setup', stage:'fixture-setup', events:[]};
+function checkpoint(side, stage, detail) {
+  progress.side=side; progress.stage=stage;
+  if (detail) progress.events.push(String(detail).replace(/https?:\/\/[^\s]+/g,'[url]').slice(0,300));
+  progress.events=progress.events.slice(-20);
+  fs.writeFileSync(path.join(out,'capture-progress.json'),JSON.stringify(progress,null,2));
+}
+function event(side, kind, detail) {
+  progress.events.push(`${side} ${kind}: ${String(detail).replace(/https?:\/\/[^\s]+/g,'[url]').slice(0,200)}`);
+  progress.events=progress.events.slice(-20);
+  fs.writeFileSync(path.join(out,'capture-progress.json'),JSON.stringify(progress,null,2));
+}
+checkpoint('setup','fixture-setup');
 const api = await fetch('http://127.0.0.1:3000/api/v1/news/published');
 if (!api.ok) throw new Error(`Cannot fetch published news: ${api.status}`);
 const data = await api.json(); const articles = Array.isArray(data) ? data : data.data;
@@ -48,7 +61,7 @@ async function memberStorage(origin) {
     await page.goto(`${origin}/clanstvo`, { waitUntil: 'networkidle', timeout: 60000 });
     await page.getByText('Moj račun', { exact: true }).first().waitFor({ state: 'visible', timeout: 20000 });
     return await context.storageState();
-  } finally { await context.close(); }
+  } finally { await context.close().catch(error => { progress.events.push(`context close: ${String(error.message).slice(0,200)}`); fs.writeFileSync(path.join(out,'capture-progress.json'),JSON.stringify(progress,null,2)); }); }
 }
 const memberStates = selectedRoutes.some(item => item.auth) ? {
   vite: await memberStorage('http://127.0.0.1:4177'),
@@ -59,6 +72,13 @@ async function capture(origin, item, width) {
   const context = await browser.newContext({viewport:{width,height:900}, deviceScaleFactor:1, reducedMotion:'reduce', colorScheme:'dark', locale:'bs-BA', timezoneId:'UTC', ...(item.auth ? { storageState: isNext ? memberStates.next : memberStates.vite } : {})});
   try {
   const page = await context.newPage();
+  const side = isNext ? 'Next' : 'Vite';
+  page.on('crash', () => event(side,'crash','page crash'));
+  page.on('close', () => { progress.events.push(`${side} page closed`); fs.writeFileSync(path.join(out,'capture-progress.json'),JSON.stringify(progress,null,2)); });
+  page.on('pageerror', error => event(side,'pageerror',error.message));
+  page.on('console', message => { if (message.type()==='error') event(side, 'console-error', message.text()); });
+  page.on('requestfailed', request => { let pathname='[invalid]'; try { pathname=new URL(request.url()).pathname; } catch {} event(side,'requestfailed', `${pathname} ${request.failure()?.errorText ?? ''}`); });
+  checkpoint(side,'navigation');
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
   await page.addInitScript(() => { Math.random = () => 0.5; localStorage.setItem('fk_theme','dark'); localStorage.setItem('fk-theme','dark'); localStorage.setItem('fk_lang','bs'); });
   const pending = new Set();
@@ -76,6 +96,7 @@ async function capture(origin, item, width) {
     await page.getByRole('button', {name: /Moje narudžbe|Moje ulaznice/}).first().click();
     await page.waitForLoadState('networkidle', {timeout:60000});
   }
+  checkpoint(side,'styles-and-evaluate');
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important} time,[data-visual-dynamic]{visibility:hidden!important}'});
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -90,8 +111,10 @@ async function capture(origin, item, width) {
   await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(image => image.decode().catch(() => {}))); window.scrollTo(0, 0); });
   // Refuse to record a page that is still changing. This is separate from the
   // repeat comparison between two independently-created browser contexts.
+  checkpoint(side,'height-evaluate');
   const height = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
   const screenshotOptions = height > 20000 ? { clip: { x: 0, y: 0, width, height: 20000 }, animations: 'disabled' } : { fullPage: true, animations: 'disabled' };
+  checkpoint(side,'stability-screenshots');
   let previous = await page.screenshot(screenshotOptions);
   let settled = false;
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -118,6 +141,7 @@ async function capture(origin, item, width) {
     cards: 'main article.group', h1: 'main h1', h2: 'main h2',
     footer: 'footer', buttons: 'header button, main button, footer button',
   };
+  checkpoint(side,'landmarks-evaluate');
   const dom = await page.evaluate(({selectorMap, isLayout}) => {
     const result = {};
     for (const [category, selector] of Object.entries(selectorMap)) {
@@ -137,6 +161,7 @@ async function capture(origin, item, width) {
     }
     return { documentHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight), fonts: [...document.fonts].map(font => ({family:font.family, status:font.status, weight:font.weight})), landmarks: result };
   }, {selectorMap:selectors, isLayout:Boolean(item.layout)});
+  checkpoint(side,'final-screenshot');
   let result;
   if (item.layout) {
     const h = PNG.sync.read(await page.locator('header').first().screenshot({animations:'disabled'}));
@@ -146,7 +171,7 @@ async function capture(origin, item, width) {
     result=PNG.sync.write(combined);
   } else result=await page.screenshot(item.interaction === 'menu' ? {animations:'disabled'} : screenshotOptions);
   return { image: result, dom, clipped: height > 20000 };
-  } finally { await context.close(); }
+  } finally { await context.close().catch(error => { progress.events.push(`context close: ${String(error.message).slice(0,200)}`); fs.writeFileSync(path.join(out,'capture-progress.json'),JSON.stringify(progress,null,2)); }); }
 }
 function compare(a,b) {
   const metrics = imageMetrics(PNG.sync.read(a), PNG.sync.read(b), pixelmatch, PNG);
@@ -154,13 +179,16 @@ function compare(a,b) {
 }
 await browser.close();
 const rows=[];
-for (const item of selectedRoutes) for (const width of [375,768,1280]) {
+const widths = (process.env.VISUAL_WIDTHS ?? '375,768,1280').split(',').map(Number);
+if (widths.some(width => ![375,768,1280].includes(width))) throw Error('Invalid visual width');
+for (const item of selectedRoutes) for (const width of widths) {
  if (item.interaction === 'menu' && width >= 1024) continue;
  let browserInstance;
  try {
   browserInstance = await launch(); browser = browserInstance;
   const id=`${item.id}-${width}`;
   const a=await capture('http://127.0.0.1:4177',item,width), repeat=await capture('http://127.0.0.1:4177',item,width), next=await capture('http://127.0.0.1:4175',item,width);
+  checkpoint('comparator','pixelmatch');
   const stability=compare(a.image,repeat.image), delta=compare(a.image,next.image);
   const landmarks = pairLandmarks(a.dom.landmarks, next.dom.landmarks);
   const scope = item.layout ? ['header','navigation','footer','buttons'] : Object.keys(landmarks);
@@ -170,7 +198,7 @@ for (const item of selectedRoutes) for (const width of [375,768,1280]) {
  } catch (error) {
   const reason = String(error?.message ?? error).replace(/https?:\/\/[^\s]+/g, '[url]').slice(0, 500);
   console.error(`capture failed: ${item.id} ${width} ${reason}`);
-  rows.push({page:item.id, route:item.route, width, error:reason});
+  rows.push({page:item.id, route:item.route, width, error:reason, side:progress.side, stage:progress.stage, events:progress.events});
  } finally {
   if (browserInstance) await browserInstance.close().catch(() => {});
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(rows,null,2));

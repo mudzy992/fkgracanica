@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 
 export type E2eRoleKey =
@@ -93,7 +95,7 @@ export function attachConsoleErrorGuard(page: Page): { assertClean: (expectedRes
   };
 }
 
-export async function loginAs(page: Page, role: E2eRoleKey): Promise<void> {
+export async function loginViaUi(page: Page, role: E2eRoleKey): Promise<void> {
   const account = ROLE_USERS[role];
   const start = performance.now();
   const timings: { path: string; status: number; elapsedMs: number; durationMs: number | null }[] = [];
@@ -123,6 +125,25 @@ export async function loginAs(page: Page, role: E2eRoleKey): Promise<void> {
     try { path = new URL(page.url()).pathname; } catch { /* about:blank */ }
     console.log(`E2E_LOGIN_TIMING ${JSON.stringify({ role, elapsedMs: Math.round(performance.now() - start), path, timings })}`);
   }
+}
+
+/** Load the UI-created role storageState, without another login request.
+ * Each test has an isolated BrowserContext; clear prior auth when switching roles.
+ * The setup already verified this role's real login and landing before saving it.
+ */
+export async function loginAs(page: Page, role: E2eRoleKey): Promise<void> {
+  const dir = process.env.E2E_ROLE_STATES;
+  if (!dir) throw new Error('E2E role setup did not run');
+  const state = JSON.parse(await readFile(path.join(dir, `${role}.json`), 'utf8')) as Awaited<ReturnType<import('@playwright/test').BrowserContext['storageState']>>;
+  const base = (process.env.E2E_BASE_URL ?? `http://127.0.0.1:${process.env.NEXT_E2E_PORT ?? '4175'}`).replace(/\/$/, '');
+  const origin = new URL(base).origin;
+  await page.context().clearCookies();
+  await page.context().addCookies(state.cookies);
+  await page.goto(origin + '/prijava', { waitUntil: 'domcontentloaded' });
+  const stored = state.origins.find(item => item.origin === origin)?.localStorage ?? [];
+  await page.evaluate(entries => { localStorage.clear(); for (const { name, value } of entries) localStorage.setItem(name, value); }, stored);
+  await page.goto(origin + ROLE_USERS[role].expectedLandingPrefix);
+  await expect.poll(() => new URL(page.url()).pathname.startsWith(ROLE_USERS[role].expectedLandingPrefix)).toBe(true);
 }
 
 /**
