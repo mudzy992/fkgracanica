@@ -15,8 +15,8 @@ test('news glass card has no border from the invalid Vite rgba variable declarat
  const css=read('../app/globals.css');
  assert.match(css,/\.news-card-vite \.glass-premium\s*\{\s*border:\s*0\s*;/);
 });
-test('contact and museum glass omit Vite invalid rgba borders',()=>{
+test('contact glass omits Vite invalid rgba borders; museum retains previous border',()=>{
  const css=read('../app/globals.css');
- for (const scope of ['contact-hero','contact-content','museum-hero','museum-collection']) assert.match(css,new RegExp(`\\.${scope} \\.glass-premium`));
- assert.match(css,/\.museum-collection \.glass-premium\s*\{\s*border:\s*0\s*;/);
+ assert.match(css,/\.contact-content \.glass-premium\s*\{\s*border:\s*0\s*;/);
+ assert.match(css,/:is\(#liga[^\n]*\.museum-hero, \.museum-collection[^\n]*\.glass-premium \{[^\n]*border: 1px solid/);
 });
