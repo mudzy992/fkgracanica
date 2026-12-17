@@ -1,5 +1,9 @@
 # Preostale razlike javnog pariteta
 
+## Muzej: post-rollback vizualna razlika
+
+Run `50142246178`: 2,702 / 2,360 / 1,804% na 375/768/1280. Na mobilnoj i tablet širini prvi značajan (>0,5%) odmak je 300–400 px; na 1280 zajednički header već odstupa u 0–100 px. Konkretan Vite izvor preostale razlike nije pouzdano utvrđen, pa nema nasumične izmjene.
+
 ## Backlog nakon pariteta
 
 - Post-paritet: engleski prijevodi koje Vite ne prevodi (Liga, ime kluba u prvom timu, ...); bez implementacije prijevoda u ovoj fazi.

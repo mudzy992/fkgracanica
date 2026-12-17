@@ -1,3 +1,20 @@
+## Najnoviji presjek — RBAC i izolirani vizual
+
+| Stranica | 375 | 768 | 1280 |
+|---|---:|---:|---:|
+| Layout | Next timeout | Next timeout | Next timeout |
+| Početna | Next timeout | Next timeout | Next timeout |
+| Liga | Next timeout | Next timeout | Next timeout |
+| Tim | 0,205% | 0,178% | 0,158% |
+| Igrač | Next timeout | 0,131% | 0,193% |
+| Članstvo | 0,152% | 0,092% | 0,208% |
+| Klub | 500 — izuzeto | 500 — izuzeto | 500 — izuzeto |
+| Sponzori | 0,414% | 2,482% | 2,003% |
+| Trofeji | 3,119% | 1,869% | 1,714% |
+| Muzej | 2,702% | 2,360% | 1,804% |
+
+Stanje CI: `50143847289` uspješan; puni E2E `50143847394` 56 prošlo, 7 palo, 1 flaky; 13 stvarnih login POST-ova nakon promjene, prethodni broj nije dostupan. Autentifikovani overflow i axe testovi prošli su desktop/mobile, uključujući vidljive regije računa, kartice i ulaznica; admin matrica nije prošla. Detalji, runovi, ograničenja sesije i timeouti: [PROGRESS-LOG.md](PROGRESS-LOG.md).
+
 **Završni izvještaj: djelimičan; puni vizual, seeded runtime i CI/E2E nisu potvrđeni. Novi segmenti nisu otvoreni.**
 
 | # | Stranica | Segmenti | Status | Zadnji commit | Vizualni % 375/768/1280 | Napomena |
