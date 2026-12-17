@@ -7,7 +7,7 @@ import { SafeCmsHtml } from '@/lib/safe-cms-html';
 import { PublicText } from '@/components/public/PublicText';
 
 export type MuseumItem = { id: string; title: string; description?: string | null; year?: number | null; imagePath?: string | null; category?: string | null };
-const common = 'inline-flex items-center justify-center gap-2 rounded-lg leading-none tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[14px] font-semibold xl:h-7 xl:px-2.5 xl:text-[13px]';
+const common = 'inline-flex items-center justify-center gap-2 rounded-lg sm:text-[16px] lg:text-[16px] xl:text-[15px] leading-none tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 h-8 px-3 text-[14px] font-semibold xl:h-7 xl:px-2.5 xl:text-[13px]';
 function FilterButton({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
   return <button type="button" onClick={onClick} className={`${common} ${active ? 'bg-primary text-white hover:bg-primary-light hover:text-background' : 'border border-[var(--border-subtle)] bg-background hover:bg-surface text-text'}`}>{children}</button>;
 }

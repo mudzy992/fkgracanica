@@ -14,7 +14,7 @@ export default function KontaktPage() {
   return (
     <div className="pb-16 sm:pb-20">
       <ContactCinematicHero />
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
         <KontaktClient />
       </div>
     </div>
