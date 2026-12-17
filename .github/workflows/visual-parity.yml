@@ -6,6 +6,10 @@ on:
         description: 'Optional comma-separated visual page IDs'
         type: string
         default: ''
+      diagnose_page:
+        description: 'One synthetic page ID for isolated browser diagnostics'
+        type: string
+        default: ''
       browser_measure:
         description: 'Measure browser API requests without a proxy'
         type: boolean
@@ -58,6 +62,24 @@ jobs:
           VITE_API_URL=/backend/api/v1 npx --yes npm@11 run build --workspace frontend
       - name: Build and seed shared isolated stack
         run: ./scripts/e2e/up.sh
+      - name: Diagnose one Next page in three isolated browsers
+        if: ${{ inputs.diagnose_page != '' }}
+        env:
+          DIAG_PAGE: ${{ inputs.diagnose_page }}
+        shell: bash
+        run: |
+          case "$DIAG_PAGE" in layout|home|league|team|player|membership|club|sponsors|trophies) ;; *) echo 'Invalid page ID' >&2; exit 1;; esac
+          mkdir -p visual-artifacts
+          result=0
+          for width in 375 768 1280; do
+            set +e
+            timeout --signal=TERM --kill-after=5s 70s node scripts/visual-parity/diagnose-page.mjs "$DIAG_PAGE" "$width"
+            status=$?
+            set -e
+            if [ "$status" -ne 0 ]; then result=1; fi
+            DIAG_STATUS="$status" node scripts/visual-parity/publish-diagnostic.mjs "$DIAG_PAGE" "$width"
+          done
+          exit "$result"
       - name: Route both frontends through counting proxy
         if: ${{ inputs.api_measure }}
         run: |
@@ -86,7 +108,7 @@ jobs:
           fi
           exit "$status"
       - name: Serve Vite and compare
-        if: ${{ !inputs.api_measure && !inputs.browser_measure }}
+        if: ${{ !inputs.api_measure && !inputs.browser_measure && inputs.diagnose_page == '' }}
         run: |
           node scripts/visual-parity/serve-vite.mjs /tmp/vite-reference/frontend/dist > /tmp/vite-visual-server.log 2>&1 &
           mkdir -p visual-artifacts
