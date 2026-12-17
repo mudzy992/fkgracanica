@@ -61,7 +61,8 @@ test('language choice updates html lang, translates shell labels, and persists a
   await page.goto('/igrac/nonexistent-player');
   await expect(page.getByRole('heading', { name: 'Player not found' })).toBeVisible();
   await page.goto('/liga');
-  await expect(page.getByRole('heading', { name: 'League' })).toBeVisible();
+  // Vite LeagueCinematicHero uses the literal Liga in both languages.
+  await expect(page.getByRole('heading', { name: 'Liga', exact: true, level: 1 })).toBeVisible();
   await page.goto('/utakmice/nonexistent-match');
   await expect(page.getByRole('heading', { name: 'Match not found' })).toBeVisible();
   await page.goto('/live/nonexistent-match');
