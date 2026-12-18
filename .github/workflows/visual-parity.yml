@@ -10,6 +10,10 @@ on:
         description: 'One page, isolated process per viewport'
         type: string
         default: ''
+      single_width:
+        description: 'Optional single width: 375, 768 or 1280'
+        type: string
+        default: ''
       diagnose_page:
         description: 'One synthetic page ID for isolated browser diagnostics'
         type: string
@@ -115,6 +119,7 @@ jobs:
         if: ${{ inputs.single_page != '' }}
         env:
           SINGLE_PAGE: ${{ inputs.single_page }}
+          SINGLE_WIDTH: ${{ inputs.single_width }}
         shell: bash
         run: |
           case "$SINGLE_PAGE" in layout|home|league|team|player|membership|sponsors|trophies|museum) ;; *) echo 'Invalid page ID' >&2; exit 1;; esac
@@ -122,7 +127,8 @@ jobs:
           for attempt in {1..30}; do curl -fsS http://127.0.0.1:4177/ > /dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:4177/ > /dev/null
           result=0
-          for width in 375 768 1280; do
+          case "$SINGLE_WIDTH" in '') widths='375 768 1280';; 375|768|1280) widths="$SINGLE_WIDTH";; *) echo 'Invalid width' >&2; exit 1;; esac
+          for width in $widths; do
             out="visual-artifacts/$SINGLE_PAGE-$width"; mkdir -p "$out"
             set +e
             VISUAL_PAGES="$SINGLE_PAGE" VISUAL_WIDTHS="$width" VISUAL_OUT="$out" timeout --signal=TERM --kill-after=8s 180s node scripts/visual-parity/compare.mjs > "$out/runner.log" 2>&1

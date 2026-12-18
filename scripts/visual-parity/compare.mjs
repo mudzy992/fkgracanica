@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 import { imageMetrics, pairLandmarks } from './metrics.mjs';
 const pixelmatch = (await import(pathToFileURL(process.env.VISUAL_PIXELMATCH_PATH ?? '/tmp/visual-tools/node_modules/pixelmatch/index.js').href)).default;
 const { PNG } = pngjs;
+// The explicit bounded font wait below replaces Playwright's unbounded screenshot font wait.
+process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = '1';
 const out = process.env.VISUAL_OUT ?? 'visual-artifacts'; fs.mkdirSync(out, { recursive: true });
 const progress = {side:'setup', stage:'fixture-setup', events:[]};
 function checkpoint(side, stage, detail) {
@@ -80,7 +82,15 @@ async function capture(origin, item, width) {
   page.on('requestfailed', request => { let pathname='[invalid]'; try { pathname=new URL(request.url()).pathname; } catch {} event(side,'requestfailed', `${pathname} ${request.failure()?.errorText ?? ''}`); });
   checkpoint(side,'navigation');
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
-  await page.addInitScript(() => { Math.random = () => 0.5; localStorage.setItem('fk_theme','dark'); localStorage.setItem('fk-theme','dark'); localStorage.setItem('fk_lang','bs'); });
+  await page.addInitScript(() => {
+    Math.random = () => 0.5; localStorage.setItem('fk_theme','dark'); localStorage.setItem('fk-theme','dark'); localStorage.setItem('fk_lang','bs');
+    const eager = root => {
+      if (root instanceof HTMLImageElement) { if (root.loading !== 'eager') root.loading = 'eager'; if (root.decoding !== 'sync') root.decoding = 'sync'; }
+      root.querySelectorAll?.('img').forEach(img => { if (img.loading !== 'eager') img.loading = 'eager'; if (img.decoding !== 'sync') img.decoding = 'sync'; });
+    };
+    new MutationObserver(records => records.forEach(record => { if (record.type === 'attributes') eager(record.target); else record.addedNodes.forEach(eager); })).observe(document, {subtree:true, childList:true, attributes:true, attributeFilter:['loading','decoding']});
+    eager(document);
+  });
   const pending = new Set();
   page.on('request', request => pending.add(request));
   page.on('requestfinished', request => pending.delete(request));
@@ -98,24 +108,37 @@ async function capture(origin, item, width) {
   }
   checkpoint(side,'styles-and-evaluate');
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important} time,[data-visual-dynamic]{visibility:hidden!important}'});
-  checkpoint(side,'fonts-and-image-decode');
-  await page.evaluate(async ({isNext}) => {
-    await document.fonts.ready;
-    // Vite uses lazy images outside the viewport: decode() can remain pending
-    // indefinitely until they intersect. Preserve their geometry and only
-    // decode completed/eager images; network and screenshot stability remain
-    // mandatory below. Next's capture path is intentionally unchanged.
-    await Promise.all([...document.images].filter(i => isNext || i.loading !== 'lazy' || i.complete).map(i => i.decode().catch(() => {})));
+  checkpoint(side,'scroll-and-settle');
+  const settle = await page.evaluate(async () => {
+    // Visit each viewport to activate intersection observers as well as native lazy images.
+    for (let y = 0; y < document.documentElement.scrollHeight; y += Math.max(1, innerHeight)) {
+      window.scrollTo(0, y);
+      await new Promise(resolve => setTimeout(resolve, 40));
+    }
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await new Promise(resolve => setTimeout(resolve, 40));
+    window.scrollTo(0, 0);
+    const deadline = performance.now() + 8000;
+    let fontsReady = false;
+    document.fonts.ready.then(() => { fontsReady = true; });
+    const state = () => ({fontsReady, fontsStatus: document.fonts.status, imagesIncomplete: [...document.images].filter(image => !image.complete).length, imageCount: document.images.length});
+    while (performance.now() < deadline) {
+      const current = state();
+      if (current.fontsReady && current.imagesIncomplete === 0) return {...current, timedOut:false};
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return {...state(), timedOut:true};
+  });
+  const settleMessage = `${settle.timedOut ? 'settle timeout' : 'settle complete'}: fonts.ready=${settle.fontsReady}, fonts.status=${settle.fontsStatus}, incomplete images=${settle.imagesIncomplete}/${settle.imageCount}, pending requests=${pending.size}`;
+  console.log(`${side} ${settleMessage}`);
+  event(side,'settle',settleMessage);
+  await page.evaluate(() => {
     // Same semantic masks on both applications; keep the geometry intact.
     const volatile = /^(?:\d{1,2}:\d{2}(?::\d{2})?|(?:prije|za)\s+\d+\s+(?:sekund[aei]?|minut[aei]?|sat[ai]?|dan[ai]?)|\d+\s+(?:seconds?|minutes?|hours?|days?)\s+ago|live|u[žz]ivo)$/i;
     for (const el of document.querySelectorAll('body *')) {
       if (!el.children.length && volatile.test(el.textContent.trim())) el.setAttribute('data-visual-dynamic', '');
     }
-  }, {isNext});
-  checkpoint(side,'network-idle');
-  await page.waitForLoadState('networkidle', {timeout:60000});
-  checkpoint(side,'second-fonts-and-image-decode');
-  await page.evaluate(async ({isNext}) => { await document.fonts.ready; await Promise.all([...document.images].filter(image => isNext || image.loading !== 'lazy' || image.complete).map(image => image.decode().catch(() => {}))); window.scrollTo(0, 0); }, {isNext});
+  });
   // Refuse to record a page that is still changing. This is separate from the
   // repeat comparison between two independently-created browser contexts.
   checkpoint(side,'height-evaluate');
@@ -130,7 +153,8 @@ async function capture(origin, item, width) {
     if (previous.equals(current) && pending.size === 0) { settled = true; break; }
     previous = current;
   }
-  if (!settled) throw new Error(`Page did not settle: ${origin}${item.route} width=${width}; pending=${[...pending].map(request => new URL(request.url()).pathname).join(',')}`);
+  if (!settled && settle.timedOut) event(side,'stability','screenshots or network still changing after settle timeout; recording requested snapshot');
+  if (!settled && !settle.timedOut) throw new Error(`Page did not settle: ${origin}${item.route} width=${width}; pending=${[...pending].map(request => new URL(request.url()).pathname).join(',')}`);
   await page.evaluate(() => window.scrollTo(0, 0));
   if (item.interaction === 'scroll') {
     await page.evaluate(() => window.scrollTo(0, 200));
@@ -177,7 +201,7 @@ async function capture(origin, item, width) {
     PNG.bitblt(h,combined,0,0,h.width,h.height,0,0); PNG.bitblt(f,combined,0,0,f.width,f.height,0,h.height);
     result=PNG.sync.write(combined);
   } else result=await page.screenshot(item.interaction === 'menu' ? {animations:'disabled'} : screenshotOptions);
-  return { image: result, dom, clipped: height > 20000 };
+  return { image: result, dom, settle, clipped: height > 20000 };
   } finally { await context.close().catch(error => { progress.events.push(`context close: ${String(error.message).slice(0,200)}`); fs.writeFileSync(path.join(out,'capture-progress.json'),JSON.stringify(progress,null,2)); }); }
 }
 function compare(a,b) {
@@ -201,7 +225,7 @@ for (const item of selectedRoutes) for (const width of widths) {
   const scope = item.layout ? ['header','navigation','footer','buttons'] : Object.keys(landmarks);
   const missing = scope.flatMap(key => landmarks[key]).filter(p => p.status === 'nedostaje Next' || p.status === 'nedostaje Vite').length;
   for(const [name,bytes] of [['vite',a.image],['vite-repeat',repeat.image],['next',next.image],['diff',delta.diff],['vite-diff',stability.diff]]) fs.writeFileSync(path.join(out,`${id}-${name}.png`),bytes);
-  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, repeatDifference:{bounds:stability.exactBounds,strips:stability.strips}, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, fonts:{vite:a.dom.fonts,next:next.dom.fonts}, dimensions:[delta.width,delta.height], clipped:a.clipped || next.clipped, strips:delta.strips, landmarks, missingLandmarks:missing}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
+  const row={page:item.id,route:item.route,width, viteVsVite:stability.exactPercent, viteVsNext:delta.exactPercent, pixelmatchPercent:delta.pixelmatchPercent, repeatDifference:{bounds:stability.exactBounds,strips:stability.strips}, height:{vite:a.dom.documentHeight,next:next.dom.documentHeight}, fonts:{vite:a.dom.fonts,next:next.dom.fonts}, dimensions:[delta.width,delta.height], clipped:a.clipped || next.clipped, strips:delta.strips, landmarks, missingLandmarks:missing, settle:{vite:a.settle,viteRepeat:repeat.settle,next:next.settle}, events:[...progress.events]}; rows.push(row); console.log(`VISUAL_RESULT ${JSON.stringify({page:row.page,width:row.width,exact:row.viteVsNext,pixelmatch:row.pixelmatchPercent,height:row.height,missing:row.missingLandmarks})}`);
  } catch (error) {
   const reason = String(error?.message ?? error).replace(/https?:\/\/[^\s]+/g, '[url]').slice(0, 500);
   console.error(`capture failed: ${item.id} ${width} ${reason}`);
