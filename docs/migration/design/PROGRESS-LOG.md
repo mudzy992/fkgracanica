@@ -1,3 +1,9 @@
+## Neutralno čekanje slika i fontova — 193a898
+
+Ciljani runovi: layout `50392514247`, početna `50392518828`, liga `50392523514`, igrač samo 375 `50392527583`; svi uspješni. Pixelmatch 375/768/1280: layout 0,001/0,001/0,441%; početna 8,789/2,854/1,818%; liga 0,510/0,393/0,416%; igrač 375 0,180%. Vite repeat exact šum je 0 osim početna 768 **0,348%**; rezultat nije označen pouzdanim paritetom.
+
+Prethodni log je locirao Next zastoj u `fonts-and-image-decode`: kod je prvo čekao `document.fonts.ready`, potom `Promise.all` na `image.decode()` svih slika. Taj log nije razdvajao ta dva čekanja, pa konkretni krivac nije dokazan. Novo jednako pripremanje obje strane postavlja eager/sync, skrola i ograničava čekanje; u svih 10 novih mjerenja fontovi su prijavljeni učitanima, sve slike complete i nema settle timeouta. To ne dokazuje koji je od starih await-ova visio. Brojke su mjerenje promijenjenim postupkom, ne direktno uporedive s ranijim screenshotima. Klub 500, muzej i admin backlog nisu dirani.
+
 ## RBAC storageState i odvojeni vizualni procesi — 871d352–f74b823
 
 - Sedam sintetičkih računa dobija zaseban realni UI login u setupu; šest RBAC testova koji provjeravaju login i logout zadržavaju vlastitu stvarnu prijavu. Stanja su u privatnom privremenom direktoriju izvan repozitorija i brišu se na kraju; ne uploaduju se. Brojač na sintetičkom nginx proxyju prijavio je **13 POST /api/auth/login** u punom runu `50143847394` (i `50139837659`). Prije promjene nema pouzdanog broja: log `50130694007` je nedostupan (EOF), zato nema izmišljene usporedbe.
