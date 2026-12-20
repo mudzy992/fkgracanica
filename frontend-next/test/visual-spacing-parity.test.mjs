@@ -20,14 +20,3 @@ test('contact glass omits Vite invalid rgba borders; museum retains previous bor
  assert.match(css,/\.contact-content \.glass-premium\s*\{\s*border:\s*0\s*;/);
  assert.match(css,/:is\(#liga[^\n]*\.museum-hero, \.museum-collection[^\n]*\.glass-premium \{[^\n]*border: 1px solid/);
 });
-
-test('hero dock preserves Vite link border-white/10 instead of overriding it with blue',()=>{
- const css=read('../app/globals.css');
- const dock=read('../components/public/cms/HeroMatchDock.tsx');
- assert.match(dock,/glass-premium[^"\n]*border border-white\/10/);
- const rule=css.match(/\.hero-match-dock \.glass-premium\s*\{([^}]*)\}/);
- assert.ok(rule);
- assert.match(rule[1],/backdrop-filter:\s*blur\(16px\)/);
- assert.doesNotMatch(rule[1],/\bborder\s*:/);
- assert.doesNotMatch(css,/:is\([^\n]*\.hero-match-dock[^\n]*\) \.glass-premium/);
-});

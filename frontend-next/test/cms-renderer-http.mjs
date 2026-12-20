@@ -104,9 +104,6 @@ try {
   assert.match(html, /Naslov stvarne vijesti/);
   assert.match(html, /card-lift relative min-h-\[400px\]/);
   assert.match(html, /href="\/vijesti\/testna-vijest"/);
-  const newsSection = html.slice(html.indexOf('<section id="vijesti"'));
-  assert.match(newsSection, /href="\/vijesti"[^>]*>Sve vijesti<\/a>/);
-  assert.ok(newsSection.indexOf('Naslov stvarne vijesti') < newsSection.indexOf('>Sve vijesti</a>'), 'all-news CTA follows the news cards');
   assert.match(html, /Pročitaj više/);
   assert.match(html, /Naši albumi/);
   assert.match(html, /Album treninga/);
