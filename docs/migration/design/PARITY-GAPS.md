@@ -1,5 +1,9 @@
 # Preostale razlike javnog pariteta
 
+## Početna: preostala razlika nakon reverta
+
+Runovi `50665757695` / `50665760510`: 375 **8,789%**, 768 **2,855%** (raniji 768 Vite–Vite šum 0,348%; sada 0%). Na 375 prvi veći odmak je hero/dock traka **800–900 px: 0,808%**; zatim 2400–2500 px 1,968%, a 2500–3500 px 17,416–69,160% po traci. Na 768 hero/dock 800–900 px odstupa 1,327%, a razlike se nastavljaju niz stranicu. Visina 375 jednaka je 12653 px; na 768 Next je **22 px** viši (11714 naspram 11692 px). Trake same ne otkrivaju pouzdano koji donji widget uzrokuje velike razlike; vizualni pregled ostaje otvoren. Nema nove iteracije.
+
 ## Muzej: post-rollback vizualna razlika
 
 Run `50142246178`: 2,702 / 2,360 / 1,804% na 375/768/1280. Na mobilnoj i tablet širini prvi značajan (>0,5%) odmak je 300–400 px; na 1280 zajednički header već odstupa u 0–100 px. Konkretan Vite izvor preostale razlike nije pouzdano utvrđen, pa nema nasumične izmjene.

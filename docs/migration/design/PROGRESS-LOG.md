@@ -1,3 +1,7 @@
+## Revert početne — 0aaa9073
+
+Novi revert commit vraća hero i CTA dijelove `0da7f749` i match dock `df96ae81`; gold sponzori ostaju. Nakon njega jedino mjerenje `50665757695` (375) **8,789146%**, `50665760510` (768) **2,854501%**; Vite–Vite 0 / 0%. Na dvije decimale prethodni presjek 8,79 / 2,85% je vraćen (sirova odstupanja su vrlo mala). Dijagnostički JSON 100px niz objavljen je u anotacijama; opis ostaje u PARITY-GAPS. Klub čeka korisnikove backend odgovore.
+
 ## Početna: jedan pokušaj iz 100px traka — df96ae8
 
 Prethodni run `50392518828` (`193a898`) na 375: prvi pixelmatch >0,5% u dostupnim trakama je 800–900px (0,803%); 768 ista traka 1,306%. Raniji stripovi 0–1700 su dostupni kroz anotaciju, a potpuni artefakt nije dostupan iz sandboxa (EOF). U tom području je hero match dock. Usklađen je dokazani Vite CSS: neispravni Vite rgba border ne nadjačava `border-white/10` linka, dok je Next ranije nametao plavu granicu; ostale korisničke hero/CTA izmjene ostaju.
