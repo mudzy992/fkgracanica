@@ -1,3 +1,5 @@
+**Korisničke ispravke početne i sponzora:** mobilni hero i gold logotipi prilagođeni; CTA „Sve vijesti” dodan ispod kartica. Typecheck, build, CMS SSR i 250 unit testova prošli; browser/vizualno odobrenje nije potvrđeno. [Detalji](PROGRESS-LOG.md).
+
 ## Najnoviji presjek — RBAC i izolirani vizual
 
 | Stranica | 375 | 768 | 1280 |

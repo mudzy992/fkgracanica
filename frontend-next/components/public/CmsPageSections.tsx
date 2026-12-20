@@ -92,6 +92,7 @@ async function Widget({ section, language }: { section: CmsSection; language: Pu
           {!data.length ? <p className="text-center text-text-muted">{language === 'en' ? 'No results' : 'Nema rezultata'}</p> : <>
             <div className="mb-8 grid gap-6 lg:grid-cols-2">{featured && <NewsFeaturedCard item={featured} language={language} />}{rest.slice(0, 2).map(item => <NewsCompactCard key={item.id} item={item} language={language} />)}</div>
             {rest.length > 2 && <div className="grid gap-6 md:grid-cols-3">{rest.slice(2).map(item => <NewsGridCard key={item.id} item={item} language={language} />)}</div>}
+            <div className="mt-8 flex justify-center sm:hidden"><SafeLink href={safeCmsHref(configString(config, 'viewAllUrl'), '/vijesti')} className="btn-hero-outline">{language === 'en' ? 'View all' : 'Sve vijesti'}</SafeLink></div>
           </>}
         </div>
       </section>

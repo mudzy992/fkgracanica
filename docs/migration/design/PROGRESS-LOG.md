@@ -1,3 +1,9 @@
+## Korisničke vizualne ispravke: početna 375 i gold sponzori
+
+- Po korisničkoj povratnoj informaciji mobilni hero naslov je povećan na 36px, a minimalna visina hero bloka smanjena za 32px ispod 640px; veći breakpointi ostaju isti. Korisnikov opis nije sadržavao referentni screenshot/izmjerene vrijednosti: ovo je ciljana prilagodba, ne tvrdnja izmjerene identičnosti. U arhiviranom `vite-final` izvoru klase za hero prethodno su bile jednake Next klasama.
+- Ispod kartica vijesti na mobilnoj širini dodan je CTA „Sve vijesti” za neprazan feed; koristi postojeći sanitizirani CMS URL ili `/vijesti`. Postojeći gornji CMS link je zadržan. Gold logotipi povećani su s 56/64px na 64/80px; ostali tierovi nisu mijenjani.
+- Lokalno: typecheck, produkcijski build, CMS SSR smoke (uključuje CTA nakon kartice) i 250/250 unit testova prošli. Nije provedena browser/vizualna provjera; korisničko odobrenje ostaje potrebno.
+
 ## Neutralno čekanje slika i fontova — 193a898
 
 Ciljani runovi: layout `50392514247`, početna `50392518828`, liga `50392523514`, igrač samo 375 `50392527583`; svi uspješni. Pixelmatch 375/768/1280: layout 0,001/0,001/0,441%; početna 8,789/2,854/1,818%; liga 0,510/0,393/0,416%; igrač 375 0,180%. Vite repeat exact šum je 0 osim početna 768 **0,348%**; rezultat nije označen pouzdanim paritetom.
