@@ -193,8 +193,10 @@ jobs:
             exit 1
           fi
           docker compose config --format json > "$RUNNER_TEMP/compose.json"
-          node -e "const c=require(process.env.RUNNER_TEMP+'/compose.json'); const f=c.services.frontend,b=c.services.backend; if(f.ports?.length) throw Error('frontend publishes host ports'); if(!('default' in f.networks)||!('default' in b.networks)) throw Error('backend and frontend need default network'); if(f.build.args.NEXT_PUBLIC_SOCKET_IO_PATH!='/backend/socket.io') throw Error('incorrect socket build path'); if(Object.keys(c.services).sort().join(',')!=='backend,frontend,migrator,worker'||Object.keys(c.networks).sort().join(',')!=='db_net,default,redis_net') throw Error('unexpected service or network'); console.log('docker compose config --quiet: PASS; frontend has no host ports; shared default network and socket build path verified')"
-          echo '::notice title=Compose config::docker compose config --quiet PASS; frontend has no host ports; shared default network and socket build path verified.'
+          node --test scripts/ci/validate-compose-routing.test.mjs
+          node scripts/ci/validate-compose-routing.mjs "$RUNNER_TEMP/compose.json"
+          echo '::notice title=Compose config::backend PathPrefix, strip middleware, priority and networks checked; Coolify runtime routing remains unverified.'
+
 
 
   docker-build:

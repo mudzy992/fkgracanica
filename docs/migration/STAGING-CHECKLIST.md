@@ -9,7 +9,20 @@ Next-only Compose je `docker-compose.yml` (servis `frontend` i postojeći backen
 
 ## 1. Infrastruktura, Proxy, CSP i HTTPS (`F0`–`F1`, `F4-5`)
 
-- [ ] **Coolify domena i port (NEPROVJERENO):** u UI potvrditi `fkgracanica.ba101.top` → `frontend:3000` i `fkgracanica.ba101.top/backend` → `backend:3000` sa strip prefixom, prioritetom i HTTPS. Nema host portova; provjeriti izolaciju zadane mreže i pristup samo kroz Coolify proxy. Bez dokaza NO-GO.
+- [ ] **PRVO — javni `/backend` health i Socket.IO polling:** na odobrenoj staging domeni provjeriti da oba zahtjeva dođu do backenda, ne do Next HTML 404. Health mora vratiti **200, `application/json` i validan JSON**; polling mora vratiti **200 i Engine.IO open paket `0{...}`**, čiji dio nakon `0` je JSON (polling nije samostalan JSON dokument). Ne ispisivati `sid` niti ostale sesijske podatke. Primjer (`DOMENA` postavlja operator):
+
+  ```bash
+  DOMENA='staging.example.test'
+  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+  health=$(curl -sS -o "$tmp/health" -w '%{http_code} %{content_type}' "https://$DOMENA/backend/api/v1/health")
+  socket=$(curl -sS -o "$tmp/socket" -w '%{http_code} %{content_type}' "https://$DOMENA/backend/socket.io/?EIO=4&transport=polling")
+  echo "health: $health; socket: $socket"
+  [[ "$health" == '200 application/json'* && "$socket" == '200 '* ]] || exit 1
+  node -e 'const fs=require("fs"); JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const b=fs.readFileSync(process.argv[2],"utf8"); if (!b.startsWith("0")) throw Error("Not an Engine.IO open packet"); const o=JSON.parse(b.slice(1)); if (!o.sid || !Array.isArray(o.upgrades)) throw Error("Invalid Engine.IO open packet"); console.log("health JSON and Engine.IO open packet OK");' "$tmp/health" "$tmp/socket"
+  ```
+  Zabilježiti status i rezultat, bez tijela polling odgovora; potvrditi zasebno websocket upgrade i mobilni uređaj.
+
+- [ ] **Coolify domena i port (NEPROVJERENO):** potvrditi UI rutu `fkgracanica.ba101.top` → `frontend:3000` te Compose labele `/backend` → `backend:3000` sa strip prefixom, prioritetom i HTTPS (bez duple backend UI rute). Nema host portova; provjeriti izolaciju zadane mreže i pristup samo kroz Coolify proxy. Bez dokaza NO-GO.
 - [ ] **Novi upload slike nakon deploya:** upload i dohvat originala i derivata provjeriti bez brisanja podataka.
 - [ ] **Postojeći uploadi nakon deploya:** bez brisanja ili izmjena volumena otvoriti više ranije postojećih original/thumb/medium slika preko javnih URL-ova; provjeriti HTTP status, sadržaj i isti mount `/mnt/shared-app-files/fkgracanica:/app/uploads` na backendu i workeru. Zabilježiti URL-ove bez osjetljivih podataka i rezultat.
 - [ ] **Rollback proba s mjerenjem:** u izolovanom stagingu pripremiti očuvanu produkcijsku Vite sliku/tag `vite-prod-2026-12`; izmjeriti vrijeme od odluke do povratka sa validiranim edge upstreamom i web/API/upload/socket/mobile smoke testom. Zabilježiti vremena početka/kraja, digest, operatora i rezultate; cilj <5 min, bez brisanja volumena. Ne izvršavati na produkciji u ovoj fazi.

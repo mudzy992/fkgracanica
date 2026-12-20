@@ -150,6 +150,14 @@ Na ovoj grani kod Vite aplikacije je uklonjen; zadržan je samo neizmijenjeni wo
 
 ---
 
+## Hitni `/backend` routing — Compose labele (NEPROVJERENO na edge-u)
+
+Produkcijski simptom koji je korisnik prijavio: `/backend/api/v1/health` vraća Next HTML 404 umjesto backend JSON-a. Ranija `docker compose config --quiet` provjerila je valjanost i CI je provjeravao servise, internu zadanu mrežu i socket build path, ali **nije provjeravao nijednu javnu backend router labelu niti aktivni Coolify edge**. Validan Compose zato nije bio dokaz javne rute: prihvaćena je neprovjerena pretpostavka da je `/backend` odvojeno konfigurisan u UI-ju. CI sada provjerava konkretan Host + `PathPrefix` za `/backend`, strip middleware, prioritet 100, port i povezivanje na `web`; i dalje ne može potvrditi proxy ili UI konfiguraciju.
+
+Compose vraća labele iz arhive: `PUBLIC_DOMAIN` je hostname bez sheme/puta, default `fkgracanica.ba101.top`; backend se dodatno spaja na **external `web`**, dok `default`, `db_net`, `redis_net`, env i volumeni ostaju. Router koristi `websecure`, TLS resolver `le`, port 3000 i prioritet 100, te skida `/backend`. To je arhivirana konfiguracija, **nije dokaz da je aktivni Coolify proxy koristi**: operator mora prije primjene potvrditi da mreža `web` postoji i da je proxy na njoj, da postoje baš entrypoint `websecure` i resolver `le`, te da backend sluša na portu 3000. Ako stvarni Coolify koristi drugu mrežu/entrypoint/resolver, ne pretpostavljati kompatibilnost — prvo uskladiti i provjeriti na stagingu.
+
+Frontend zadržava postojeći UI Host router bez putanje; Compose mu ne dodaje drugi router. **Ne unositi backend domenu/rutu u Coolify UI ako isti backend router već dolazi iz Compose labela**, niti održavati drugi router za istu domenu i prefiks. Provjeriti da UI ne generiše konfliktne labele/rute i da stvarni prioritet Host frontend routera bude **manji od 100**; UI može zadati eksplicitni prioritet koji Compose ne može vidjeti, pa 100 sam po sebi nije dokaz pobjede. Ako se ovo ne može potvrditi, NO-GO. Prije i poslije odobrene primjene operator provjerava health JSON i Engine.IO open paket prema [STAGING-CHECKLIST.md](STAGING-CHECKLIST.md), WebSocket upgrade te postojeći mobile; nikakva produkcijska primjena nije obavljena u ovom radu.
+
 ## Coolify — jedna domena i prefix (plan, NEPROVJERENO)
 
 Dokazi o postojećem ugovoru: `docs/_retired/docker-compose1.yaml` labele, `docs/INFRASTRUCTURE.md` (API `/backend/…` sa strip prefixom) i `.env.example`. Konfiguracija u Coolify UI-ju **nije potvrđena**. Operator treba pregledati i zabilježiti UI vrijednosti, usmjeravanje, TLS, prioritet putanje i rezultat staging proba; korisnik treba potvrditi prije GO:
@@ -165,6 +173,7 @@ Coolify mora podržati dijeljenje domene i prioritet `/backend` rute i WebSocket
 
 | Ime | Obavezna | Primjer | Build ili runtime |
 |---|---|---|---|
+| `PUBLIC_DOMAIN` | Ne, Compose default `fkgracanica.ba101.top` | `staging.example.test` | hostname za backend Traefik Host pravilo |
 | `NEXT_PUBLIC_SITE_URL` | Ne, Compose ima produkcijski default; staging mora prepisati | `https://fkgracanica.ba101.top` | BUILD (i runtime za server) |
 | `NEXT_PUBLIC_REALTIME_URL` | Ne, Compose ima default; staging mora prepisati na isti origin | `https://fkgracanica.ba101.top/realtime` | BUILD (i runtime za server) |
 | `NEXT_PUBLIC_SOCKET_IO_PATH` | Ne, default | `/backend/socket.io` | BUILD, ugrađen u browser bundle |
