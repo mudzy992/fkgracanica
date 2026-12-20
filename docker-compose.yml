@@ -1,7 +1,5 @@
-# Produkcioni compose — Coolify. Backend rutu /backend je potrebno izložiti
-# kroz stvarni Traefik edge; uskladiti mrežu, entrypoint i resolver na serveru.
-# Labele su preuzete iz arhiviranog docs/_retired/docker-compose1.yaml;
-# taj kompletni historijski stack se ne koristi za deploy.
+# Produkcioni compose — Coolify upravlja javnim domenama i proxy rutama.
+# Ne koristiti zastarjele proxy mreže i labele iz docs/_retired/docker-compose1.yaml.
 # Audit/hardening nalazi: AUDIT/segments/INF-01.md
 # P-CI04-2 napredno (2026-11-13): BuildKit cache + migrator + worker + parallel
 #   - backend/Next Dockerfile koriste `--mount=type=cache,target=/root/.npm`
@@ -117,23 +115,6 @@ services:
       - db_net
       - redis_net
       - default
-      - web
-
-    # Traefik path routing for the existing mobile API and Socket.IO transport.
-    # Keep PORT=3000 and confirm that Coolify's proxy is attached to network web.
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=web"
-      - "traefik.http.routers.fkgracanica-api.rule=Host(`${PUBLIC_DOMAIN:-fkgracanica.ba101.top}`) && PathPrefix(`/backend`)"
-      - "traefik.http.routers.fkgracanica-api.entrypoints=websecure"
-      - "traefik.http.routers.fkgracanica-api.tls=true"
-      - "traefik.http.routers.fkgracanica-api.tls.certresolver=le"
-      - "traefik.http.routers.fkgracanica-api.priority=100"
-      - "traefik.http.routers.fkgracanica-api.middlewares=fkgracanica-backend-strip"
-      - "traefik.http.middlewares.fkgracanica-backend-strip.stripprefix.prefixes=/backend"
-      - "traefik.http.services.fkgracanica-api.loadbalancer.server.port=3000"
-      - "traefik.http.services.fkgracanica-api.loadbalancer.healthcheck.path=/api/v1/health"
-      - "traefik.http.services.fkgracanica-api.loadbalancer.healthcheck.interval=30s"
 
     # P-CI04-2 (b): backend čeka da migrator uspješno završi migracije.
     depends_on:
@@ -231,9 +212,6 @@ services:
 
 
 networks:
-
-  web:
-    external: true
 
   db_net:
     external: true

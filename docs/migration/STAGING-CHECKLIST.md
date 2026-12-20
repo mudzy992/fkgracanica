@@ -22,7 +22,7 @@ Next-only Compose je `docker-compose.yml` (servis `frontend` i postojeći backen
   ```
   Zabilježiti status i rezultat, bez tijela polling odgovora; potvrditi zasebno websocket upgrade i mobilni uređaj.
 
-- [ ] **Coolify domena i port (NEPROVJERENO):** potvrditi UI rutu `fkgracanica.ba101.top` → `frontend:3000` te Compose labele `/backend` → `backend:3000` sa strip prefixom, prioritetom i HTTPS (bez duple backend UI rute). Nema host portova; provjeriti izolaciju zadane mreže i pristup samo kroz Coolify proxy. Bez dokaza NO-GO.
+- [ ] **Coolify domena i port (NEPROVJERENO):** potvrditi UI rutu `fkgracanica.ba101.top` → `frontend:3000` i UI rutu `/backend` → `backend:3000` sa uklanjanjem prefiksa, prioritetom i HTTPS. Nema host portova; provjeriti izolaciju zadane mreže i pristup samo kroz Coolify proxy. Bez dokaza NO-GO.
 - [ ] **Novi upload slike nakon deploya:** upload i dohvat originala i derivata provjeriti bez brisanja podataka.
 - [ ] **Postojeći uploadi nakon deploya:** bez brisanja ili izmjena volumena otvoriti više ranije postojećih original/thumb/medium slika preko javnih URL-ova; provjeriti HTTP status, sadržaj i isti mount `/mnt/shared-app-files/fkgracanica:/app/uploads` na backendu i workeru. Zabilježiti URL-ove bez osjetljivih podataka i rezultat.
 - [ ] **Rollback proba s mjerenjem:** u izolovanom stagingu pripremiti očuvanu produkcijsku Vite sliku/tag `vite-prod-2026-12`; izmjeriti vrijeme od odluke do povratka sa validiranim edge upstreamom i web/API/upload/socket/mobile smoke testom. Zabilježiti vremena početka/kraja, digest, operatora i rezultate; cilj <5 min, bez brisanja volumena. Ne izvršavati na produkciji u ovoj fazi.
@@ -81,7 +81,7 @@ Prijaviti se na stagingu sa svih **6 stvarnih seed/test naloga** i potvrditi:
 
 ## F7-4 redoslijed izvođenja i očekivani ishodi (obavezno prije GO)
 
-Ovo je **plan**, ne tvrdnja da je staging testiran. Evidentirati datum, commit/image digest, edge konfiguraciju, uređaj/browser, rezultat i vlasnika za svaku stavku. Ranije spominjanje Traefika nije tvrdnja da postoji; potvrditi stvarni Coolify edge. Zaustaviti se na NO-GO bez zaobilaženja.
+Ovo je **plan**, ne tvrdnja da je staging testiran. Evidentirati datum, commit/image digest, edge konfiguraciju, uređaj/browser, rezultat i vlasnika za svaku stavku. Coolifyjev Traefik postoji; potvrditi njegovu stvarnu konfiguraciju bez korištenja arhiviranih naziva. Zaustaviti se na NO-GO bez zaobilaženja.
 
 1. [ ] **Mreža i TLS:** Next nema host port; promet kroz Coolify proxy, potvrditi izolaciju zadane mreže, DNS/TLS, UI rute i strip prefix (`RISK-02`, `F-SEC-001`). NEPROVJERENO.
 2. [ ] **XFF hop-count i rate-limit:** isti klijent iz više mreža te simultano koristiti najmanje dva klijenta sa **različitim javnim IP-ovima**. Na direktnoj `/backend/api/v1/auth/login` i preko `/api/auth/login` potvrditi odgovarajuće `req.ip` u sigurnim logovima (bez credentiala), lažni XFF se ne prihvata. Iscrpiti 10 prijava/60 s za jednog klijenta koristeći odobrene testne naloge; drugi ostaje nezavisan. Očekivano 429 samo za iscrpljeni IP, zatim oporavak po isteku prozora. Zasebno provjeriti više uređaja iza **istog NAT-a**: oni zakonito dijele IP bucket; dokumentovati efekt na stadionu/operateru i kapacitet/odluku vlasnika. Ne tvrditi da IP limiter razdvaja uređaje iza istog NAT-a.
