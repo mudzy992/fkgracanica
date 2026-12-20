@@ -1,3 +1,9 @@
+## Početna: jedan pokušaj iz 100px traka — df96ae8
+
+Prethodni run `50392518828` (`193a898`) na 375: prvi pixelmatch >0,5% u dostupnim trakama je 800–900px (0,803%); 768 ista traka 1,306%. Raniji stripovi 0–1700 su dostupni kroz anotaciju, a potpuni artefakt nije dostupan iz sandboxa (EOF). U tom području je hero match dock. Usklađen je dokazani Vite CSS: neispravni Vite rgba border ne nadjačava `border-white/10` linka, dok je Next ranije nametao plavu granicu; ostale korisničke hero/CTA izmjene ostaju.
+
+Jedino naknadno mjerenje: `50663018053` 375 = **10,988%**, Vite repeat 0%; `50663021019` 768 = **5,208%**, Vite repeat 0% (raniji 768 Vite repeat bio je 0,348%). Ranije 8,789 / 2,854% izmjereno je prije korisničkih hero/CTA izmjena u `0da7f74`, stoga promjena nije izolirana isključivo na granicu docka. Nova traka 375 100–200px već je 14,683%; još nije postignut paritet. Nema druge iteracije. Klub 500 ostaje na čekanju korisnikovog server loga.
+
 ## Korisničke vizualne ispravke: početna 375 i gold sponzori
 
 - Po korisničkoj povratnoj informaciji mobilni hero naslov je povećan na 36px, a minimalna visina hero bloka smanjena za 32px ispod 640px; veći breakpointi ostaju isti. Korisnikov opis nije sadržavao referentni screenshot/izmjerene vrijednosti: ovo je ciljana prilagodba, ne tvrdnja izmjerene identičnosti. U arhiviranom `vite-final` izvoru klase za hero prethodno su bile jednake Next klasama.

@@ -5,7 +5,7 @@
 | Stranica | 375 | 768 | 1280 |
 |---|---:|---:|---:|
 | Layout | 0,001% | 0,001% | 0,441% |
-| Početna | 8,789% | 2,854%* | 1,818% |
+| Početna | 10,988% | 5,208%* | 1,818% |
 | Liga | 0,510% | 0,393% | 0,416% |
 | Tim | 0,205% | 0,178% | 0,158% |
 | Igrač | 0,180% | 0,131% | 0,193% |
@@ -15,7 +15,7 @@
 | Trofeji | 3,119% | 1,869% | 1,714% |
 | Muzej | 2,702% | 2,360% | 1,804% |
 
-*Početna 768: Vite repeat šum 0,348%; rezultat tumačiti oprezno. Mjerenje 375/768/1280 za layout, početnu i ligu te 375 za igrača koristi novo neutralno pripremanje slika; detalji i runovi u PROGRESS-LOG.
+*Početna: novi runovi 50663018053 / 50663021019 imaju Vite repeat 0%; prethodni 768 je imao 0,348% šuma. Promjena u odnosu na 8,789 / 2,854% uključuje i prethodne korisničke hero/CTA izmjene; paritet nije potvrđen. Detalji u PROGRESS-LOG.
 
 Stanje CI: `50143847289` uspješan; puni E2E `50143847394` 56 prošlo, 7 palo, 1 flaky; 13 stvarnih login POST-ova nakon promjene, prethodni broj nije dostupan. Autentifikovani overflow i axe testovi prošli su desktop/mobile, uključujući vidljive regije računa, kartice i ulaznica; admin matrica nije prošla. Detalji, runovi, ograničenja sesije i timeouti: [PROGRESS-LOG.md](PROGRESS-LOG.md).
 
