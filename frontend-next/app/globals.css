@@ -151,7 +151,9 @@ html[data-theme='light'] {
 
 /* Vite premium-landing hero utilities. */
 @layer components {
-  :is(#liga, #sponzori, #clanstvo, #trofeji, .museum-hero, .museum-collection, .hero-match-dock) .glass-premium { background: rgba(10, 21, 37, 0.8); backdrop-filter: blur(16px); border: 1px solid rgb(var(--color-primary-rgb) / 0.15); }
+  :is(#liga, #sponzori, #clanstvo, #trofeji, .museum-hero, .museum-collection) .glass-premium { background: rgba(10, 21, 37, 0.8); backdrop-filter: blur(16px); border: 1px solid rgb(var(--color-primary-rgb) / 0.15); }
+  /* Vite's invalid rgba border does not override the dock link's border-white/10. */
+  .hero-match-dock .glass-premium { background: rgba(10, 21, 37, 0.8); backdrop-filter: blur(16px); }
   /* Vite uses rgba(space-separated RGB, alpha), an invalid border declaration. */
   .news-card-vite .glass-premium { border: 0; background: rgba(10, 21, 37, 0.8); backdrop-filter: blur(16px); }
   .contact-hero .glass-premium, .contact-content .glass-premium { border: 0; background: rgba(10, 21, 37, 0.8); backdrop-filter: blur(16px); }
