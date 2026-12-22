@@ -7,7 +7,7 @@
 ## 1. Misija i status inicijative
 
 Jedina aktivna inicijativa u repozitoriju:
-1. Potpuna migracija weba sa Vite (`frontend/`) na Next.js 16 (`frontend-next/` — App Router, RSC, caching/ISR, metadata/SEO, `next/image`, `next/font`, loading/error/not-found granice, security headeri, performanse, a11y, produkcijski deployment).
+1. Potpuna migracija weba sa nekadašnjeg Vite frontenda (kod uklonjen s ove grane) na Next.js 16 (`frontend-next/` — App Router, RSC, caching/ISR, metadata/SEO, `next/image`, `next/font`, loading/error/not-found granice, security headeri, performanse, a11y, produkcijski deployment).
 2. Refaktor svih **6 dashboarda po ulogama** (`Administrator`, `Moderator`, `Writer`, `Komentator`, `Redar`, `Član`) uz čist RBAC.
 3. Unapređenje weba isključivo unutar ciljeva (1) i (2).
 

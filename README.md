@@ -6,13 +6,14 @@ Digitalna platforma za FK Gračanica — javni portal, admin CMS, live centar, �
 
 ```
 backend/   NestJS + Prisma 7 + PostgreSQL + Socket.IO
-frontend/  React + Vite + Tailwind
+frontend-next/  Next.js + React + Tailwind
+frontend/       privremeni workspace manifest (bez Vite aplikacijskog koda)
 mobile/    Expo (React Native)
 ```
 
 ## Preduvjeti
 
-- Node.js 20+
+- Node.js 24 i npm 11 (kao CI)
 - PostgreSQL (dev/prod: `sql.ba101.top`, baza `fkgracanica`)
 - Redis (opciono, `docker compose up -d`)
 
@@ -30,7 +31,11 @@ cp .env.example .env
 cd backend && npm run prisma:migrate && npm run prisma:seed
 ```
 
-## Pokretanje (Docker produkcija)
+## Docker (konfiguracija za Coolify)
+
+Konfiguracija na ovoj grani priprema Next cutover; staging i produkcijski deployment nisu potvrđeni. Coolify upravlja domenama i `/backend` strip-prefix rutama.
+
+### Komande
 
 ```bash
 ./scripts/setup-upload-dir.sh   # jednom na hostu (sudo ako treba)
@@ -48,7 +53,7 @@ docker compose up -d
 
 ```bash
 npm run dev:backend   # http://localhost:3000
-npm run dev:frontend  # http://localhost:5173
+npm run dev:frontend  # Next.js, http://localhost:3000 (ili drugi slobodni port)
 npm run dev:mobile    # Expo
 ```
 
@@ -59,7 +64,7 @@ npm run dev:mobile    # Expo
 
 Centralni katalog dokumentacije nalazi se u [`docs/README.md`](docs/README.md). Jedini aktivni posao je naveden u [`ACTIVE_WORK.md`](ACTIVE_WORK.md); auditi i planovi su razvrstani u `docs/` po direktorijima.
 
-- [Aktivni poslovi](ACTIVE_WORK.md) · [Aktivni plan](docs/active/2026-11-27-nextjs-dashboard.md)
+- [Aktivni poslovi](ACTIVE_WORK.md) · [Aktivni plan](docs/migration/02-IMPLEMENTATION-PLAN.md)
 - [Auditi](docs/audits/README.md) · [Penzionisani planovi i arhiva](docs/archive/README.md)
 - [Arhitektura](docs/ARCHITECTURE.md) · [Infrastruktura](docs/INFRASTRUCTURE.md)
 - [Backend](docs/BACKEND.md) / [Frontend](docs/FRONTEND.md) / [Mobile](docs/MOBILE.md)
