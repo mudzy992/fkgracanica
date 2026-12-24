@@ -187,15 +187,15 @@ services:
       dockerfile: frontend-next/Dockerfile
       args:
         NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:-https://fkgracanica.ba101.top}"
-        NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:-https://fkgracanica.ba101.top/realtime}"
-        NEXT_PUBLIC_SOCKET_IO_PATH: "${NEXT_PUBLIC_SOCKET_IO_PATH:-/backend/socket.io}"
+        NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:-https://api.fkgracanica.ba101.top/realtime}"
+        NEXT_PUBLIC_SOCKET_IO_PATH: "${NEXT_PUBLIC_SOCKET_IO_PATH:-/socket.io}"
     environment:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       PORT: 3000
       INTERNAL_API_URL: http://backend:3000/api/v1
       NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:-https://fkgracanica.ba101.top}"
-      NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:-https://fkgracanica.ba101.top/realtime}"
+      NEXT_PUBLIC_REALTIME_URL: "${NEXT_PUBLIC_REALTIME_URL:-https://api.fkgracanica.ba101.top/realtime}"
     depends_on:
       backend:
         condition: service_healthy

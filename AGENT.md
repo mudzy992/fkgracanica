@@ -28,6 +28,10 @@ Produkcijska `mobile/` aplikacija mora nastaviti raditi **bez novog builda**. U 
 
 **Obavezna procedura:** *Ako ti treba promjena API ugovora ili Prisma šeme → **ZAUSTAVI SE**, ne mijenjaj API, upiši prijedlog u [`docs/migration/06-MOBILE-IMPACT-AND-FOLLOWUP.md`](docs/migration/06-MOBILE-IMPACT-AND-FOLLOWUP.md) i nastavi s drugim zadatkom iz plana.* Aditivna backend izmjena je dopuštena samo ako je nužna, 100% unazad kompatibilna i pojedinačno odobrena.
 
+## Produkcijske domene i realtime
+
+Coolify: frontend `https://fkgracanica.ba101.top`, backend `https://api.fkgracanica.ba101.top`; produkcijski ingress `/backend` ne postoji. Next BUILD koristi `NEXT_PUBLIC_SITE_URL=https://fkgracanica.ba101.top`, `NEXT_PUBLIC_REALTIME_URL=https://api.fkgracanica.ba101.top/realtime`, `NEXT_PUBLIC_SOCKET_IO_PATH=/socket.io`; server koristi `INTERNAL_API_URL=http://backend:3000/api/v1`. Backend `CORS_ORIGINS` mora sadržavati frontend origin. Mobile API koristi `https://api.fkgracanica.ba101.top/api/v1` i isti backend realtime. `/api/backend/*` je zaseban Next BFF, a `/backend/socket.io` samo izolovani E2E proxy. Bez novih Traefik labela; stvarni staging/prod smoke tek treba dokazati.
+
 ## 4. Mapa repozitorija i izvor istine
 
 - **`frontend-next/`** — ciljna Next.js 16.4.6 aplikacija (App Router, React 19, Tailwind 4, `proxy.ts`, BFF `/api/auth/*` + `/api/backend/[...path]`).

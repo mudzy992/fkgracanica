@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { formatSarajevoDate } from '@/lib/public-date';
 import { cn, type FormMatchEntry, type FormResult } from './shared';

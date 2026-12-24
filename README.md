@@ -33,7 +33,7 @@ cd backend && npm run prisma:migrate && npm run prisma:seed
 
 ## Docker (konfiguracija za Coolify)
 
-Konfiguracija na ovoj grani priprema Next cutover; staging i produkcijski deployment nisu potvrđeni. Coolify upravlja domenama i `/backend` strip-prefix rutama.
+Konfiguracija na ovoj grani priprema Next cutover; staging i produkcijski deployment nisu potvrđeni. Coolify upravlja zasebnim frontend i backend domenama.
 
 ### Komande
 
@@ -44,9 +44,9 @@ docker compose up -d
 ```
 
 - Javni sajt: https://fkgracanica.ba101.top
-- API: https://fkgracanica.ba101.top/backend/api/v1
-- Swagger: https://fkgracanica.ba101.top/backend/api/docs
-- Health: https://fkgracanica.ba101.top/backend/api/v1/health
+- API: https://api.fkgracanica.ba101.top/api/v1
+- Swagger: https://api.fkgracanica.ba101.top/api/docs
+- Health: https://api.fkgracanica.ba101.top/api/v1/health
 - Uploadi na hostu: `/mnt/shared-app-files/fkgracanica` → `/app/uploads` u backend kontejneru
 
 ## Pokretanje (lokalni dev)

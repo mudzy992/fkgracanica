@@ -66,4 +66,11 @@ Updater dodjeljuje samo CI nivo na osnovu punog JSON-a i auditiranog spec fajla/
 - **F6 ZATVOREN administrativno**, prema izričitom kriteriju vlasnika: Tiptap 5/5 sa direktnim tipkanjem i provjerom stvarnog spremljenog H2/mobile parsera, uz nerazriješeni `APP-BUG-SUSPECT`; dokumentovani dokazi i prihvaćeni `RISK-01`/`RISK-02` (nisu potvrda da je ws zakrpljen); svi preostali padovi ID/hipoteza u backlogu; matrica ažurirana samo updaterom iz punog JSON-a. Ovo **ne zatvara bugove, staging kontrole ni produkcijski GO**.
 - Posljednji i jedini puni run ove iteracije [47428336880](https://github.com/mudzy992/fkgracanica/actions/runs/47428336880), `e06b093b`: **45 expected / 4 unexpected / 2 flaky / 0 skipped** (51 test-projekt). Writer prošao; 4 pada i 2 flaky razloženi su u `09-BACKLOG-E2E.md`. JSON SHA-256 `be78c1c4cfba6cbada04380fa46fe09bcdee09edf01de6400a53df45f01775f8` iz 38 numerisanih anotacija; kompletan inventar provjeren updaterom.
 - Strogi nivoi: CI **0/70 = 0,0%**, staging **0/70 = 0,0%**, mock **18/70 = 25,7%**, ponderisani samo informativno **47,20/70 = 67,4%**; updater demovirao 2 i promovisao 0. Razlog: nepovoljan/flake status povezanih označenih ruta ili nedovoljan audit dokaz; nema ručnih promocija.
- - **F7 ingress:** Coolify direktno rutiranje na Next i `/backend` sa strip prefixom je plan; konfiguracija, XFF i staging nisu potvrđeni. STOP prije cutovera.
+ - **F7 ingress:** Coolify koristi zasebne frontend i backend domene; konfiguracija, XFF i staging nisu potvrđeni. STOP prije cutovera.
+
+
+### Korekcija dvije produkcijske domene — lokalni presjek
+
+- Protivnički klub s formom: RED HTTP 500 (`Event handlers cannot be passed to Client Component props`) → GREEN HTTP 200 uz mock backend i produkcijski Next build; dodan je i Playwright test sa stvarnim seedovanim protivnikom. Guard za JSX događaje bez `use client` obuhvata `app/` i `components/`; jedini nađeni slučaj je popravljen.
+- Realtime test: RED različiti produkcijski origin → GREEN konfigurirana HTTPS domena i E2E relative režim, uz negativne testove. Lokalni Next testovi 253/253, lint i typecheck prolaze (dva postojeća a11y lint upozorenja).
+- Docker nije dostupan lokalno; deployment, javni health, CORS, Socket.IO i realni mobilni smoke nisu potvrđeni. Backend SEO koristi `API_PUBLIC_URL` i kao site origin; dva odvojena hosta mogu zahtijevati zasebnu backend ispravku — obavezna staging provjera prije GO (vidi checklistu).

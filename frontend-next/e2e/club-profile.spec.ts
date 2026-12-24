@@ -26,3 +26,22 @@ test('real seeded club slug renders its public profile and unknown slug is a rea
   expect(missingResponse?.status()).toBe(404);
   await expect(page.locator('main h1')).toBeVisible();
 });
+
+test('seeded opponent with recent form renders without server-component error [route:/klub/[slug]]', async ({ page }) => {
+  const response = await fetch(`${E2E_BACKEND_URL}/api/v1/clubs/public/fk-slavija`);
+  expect(response.status).toBe(200);
+  const profile = await response.json() as {
+    club: { name: string; slug: string; isOwnClub: boolean };
+    seasonStats: { standing: { formMatches: Array<{ matchId: string; opponentName: string }> } };
+  };
+  expect(profile.club.isOwnClub).toBe(false);
+  expect(profile.seasonStats.standing.formMatches.length).toBeGreaterThan(0);
+  const match = profile.seasonStats.standing.formMatches[0];
+  expect(match.matchId).toBeTruthy();
+  expect(match.opponentName).toBeTruthy();
+  const pageResponse = await page.goto(`/klub/${encodeURIComponent(profile.club.slug)}`);
+  expect(pageResponse?.status()).toBe(200);
+  await expect(page.locator('main h1')).toHaveText(profile.club.name);
+  await expect(page.getByText('Zadnjih 5 ligaških utakmica u sezoni')).toBeVisible();
+  await expect(page.locator(`a[href="/utakmice/${encodeURIComponent(match.matchId)}"]`)).toHaveCount(1);
+});

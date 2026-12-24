@@ -9,24 +9,14 @@ Next-only Compose je `docker-compose.yml` (servis `frontend` i postojeći backen
 
 ## 1. Infrastruktura, Proxy, CSP i HTTPS (`F0`–`F1`, `F4-5`)
 
-- [ ] **PRVO — javni `/backend` health i Socket.IO polling:** na odobrenoj staging domeni provjeriti da oba zahtjeva dođu do backenda, ne do Next HTML 404. Health mora vratiti **200, `application/json` i validan JSON**; polling mora vratiti **200 i Engine.IO open paket `0{...}`**, čiji dio nakon `0` je JSON (polling nije samostalan JSON dokument). Ne ispisivati `sid` niti ostale sesijske podatke. Primjer (`DOMENA` postavlja operator):
-
-  ```bash
-  DOMENA='staging.example.test'
-  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-  health=$(curl -sS -o "$tmp/health" -w '%{http_code} %{content_type}' "https://$DOMENA/backend/api/v1/health")
-  socket=$(curl -sS -o "$tmp/socket" -w '%{http_code} %{content_type}' "https://$DOMENA/backend/socket.io/?EIO=4&transport=polling")
-  echo "health: $health; socket: $socket"
-  [[ "$health" == '200 application/json'* && "$socket" == '200 '* ]] || exit 1
-  node -e 'const fs=require("fs"); JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const b=fs.readFileSync(process.argv[2],"utf8"); if (!b.startsWith("0")) throw Error("Not an Engine.IO open packet"); const o=JSON.parse(b.slice(1)); if (!o.sid || !Array.isArray(o.upgrades)) throw Error("Invalid Engine.IO open packet"); console.log("health JSON and Engine.IO open packet OK");' "$tmp/health" "$tmp/socket"
-  ```
-  Zabilježiti status i rezultat, bez tijela polling odgovora; potvrditi zasebno websocket upgrade i mobilni uređaj.
-
-- [ ] **Coolify domena i port (NEPROVJERENO):** potvrditi UI rutu `fkgracanica.ba101.top` → `frontend:3000` i UI rutu `/backend` → `backend:3000` sa uklanjanjem prefiksa, prioritetom i HTTPS. Nema host portova; provjeriti izolaciju zadane mreže i pristup samo kroz Coolify proxy. Bez dokaza NO-GO.
+- [ ] **PRVO — backend health:** `curl -i https://api.fkgracanica.ba101.top/api/v1/health` mora vratiti **HTTP 200**, `application/json` i validan JSON; zabilježiti rezultat. Na stagingu analogno koristiti njegovu odobrenu backend domenu. Nije izvršeno u ovom radu.
+- [ ] **Coolify domene i CORS (NEPROVJERENO):** frontend `https://fkgracanica.ba101.top` → `frontend:3000`, backend `https://api.fkgracanica.ba101.top` → `backend:3000`, oba TLS; provjeriti da backend `CORS_ORIGINS` sadrži `https://fkgracanica.ba101.top`. Produkcijski `/backend` ingress ne postoji. Potvrditi DNS/TLS, izolaciju mreže i stvarne rute prije GO.
+- [ ] **Backend SEO/Monri domena — NO-GO do provjere:** `API_PUBLIC_URL` mora biti backend domena za Monri webhook, ali `backend/src/seo/seo-url.util.ts` iz iste vrijednosti izvodi `sitePublicUrl`, pa bi backend SEO linkovi mogli pokazivati na API domenu umjesto weba. Provjeriti stvarni SEO/sitemap/share izlaz i Monri callback bez izlaganja tajni; po potrebi zatražiti odobrenu backend korekciju. Ovaj rad ne mijenja backend niti tvrdi da je ponašanje produkcije potvrđeno.
+- [ ] **Socket.IO polling:** `curl -i 'https://api.fkgracanica.ba101.top/socket.io/?EIO=4&transport=polling'` mora vratiti HTTP 200 i Engine.IO open paket `0{...}`; provjeriti JSON nakon `0` i `sid` bez njegovog ispisivanja. Zasebno testirati websocket upgrade, CORS i mobilni uređaj.
 - [ ] **Novi upload slike nakon deploya:** upload i dohvat originala i derivata provjeriti bez brisanja podataka.
 - [ ] **Postojeći uploadi nakon deploya:** bez brisanja ili izmjena volumena otvoriti više ranije postojećih original/thumb/medium slika preko javnih URL-ova; provjeriti HTTP status, sadržaj i isti mount `/mnt/shared-app-files/fkgracanica:/app/uploads` na backendu i workeru. Zabilježiti URL-ove bez osjetljivih podataka i rezultat.
 - [ ] **Rollback proba s mjerenjem:** u izolovanom stagingu pripremiti očuvanu produkcijsku Vite sliku/tag `vite-prod-2026-12`; izmjeriti vrijeme od odluke do povratka sa validiranim edge upstreamom i web/API/upload/socket/mobile smoke testom. Zabilježiti vremena početka/kraja, digest, operatora i rezultate; cilj <5 min, bez brisanja volumena. Ne izvršavati na produkciji u ovoj fazi.
-- [ ] **Postojeći mobile build iza Coolify proxyja:** na stvarnom uređaju bez reinstalacije/builda potvrditi login/refresh, vijesti, postojeće slike, realtime, članstvo i ulaznice preko `/backend/api/v1` i `/backend/socket.io`; produkcijski build ima fiksnu domenu pa staging zahtijeva odobreno izolovano usmjeravanje bez uticaja na produkciju; potom posebna produkcijska potvrda nakon odobrenog cutovera.
+- [ ] **Postojeći mobile build iza Coolify proxyja:** na stvarnom uređaju bez reinstalacije/builda potvrditi login/refresh, vijesti, postojeće slike, realtime, članstvo i ulaznice preko `https://api.fkgracanica.ba101.top/api/v1` i `https://api.fkgracanica.ba101.top/socket.io`; produkcijski build ima fiksnu domenu pa staging zahtijeva odobreno izolovano usmjeravanje bez uticaja na produkciju; potom posebna produkcijska potvrda nakon odobrenog cutovera.
 
 
 - [ ] **Reverse proxy IP / `X-Forwarded-For` (`F-SEC-001`, `F1-2`):** Poslati zahtjev iza pravog Traefik/Coolify/Nginx proxyja na `/api/auth/login` i `/api/backend/*` sa lažiranim `X-Forwarded-For: 1.2.3.4`; potvrditi u NestJS logovima da `req.ip` dobija stvarnu klijentsku IP adresu, a ne IP proxyja/Next kontejnera ni lažirani `1.2.3.4`, te da `ThrottlerGuard` (`100 req/60s`) izoluje različite korisnike.
@@ -37,8 +27,8 @@ Next-only Compose je `docker-compose.yml` (servis `frontend` i postojeći backen
   - Monri checkout formu / redirect / iframe (`https://*.monri.com`),
   - upload slike preko `/api/backend/uploads/files/*` (`Cache-Control` `immutable` samo za UUIDv4 u `originals/`, `max-age=86400` za `thumbs/`/`medium/`).
 - [ ] **Socket.IO `/realtime` reverse proxy (`Q5`, `F2-1`, `F4-4`):**
-  - WebSocket upgrade: `wss://<staging-domena>/backend/socket.io/?EIO=4&transport=websocket` vraća HTTP **`101 Switching Protocols`** direktno sa `backend:3000` (nikad kroz Next BFF!).
-  - Long-polling fallback: `GET https://<staging-domena>/backend/socket.io/?EIO=4&transport=polling` vraća HTTP **`200 OK`** sa Engine.IO handshakeom.
+  - WebSocket upgrade: `wss://<staging-backend-domena>/socket.io/?EIO=4&transport=websocket` vraća HTTP **`101 Switching Protocols`** direktno sa `backend:3000` (nikad kroz Next BFF!).
+  - Long-polling fallback: `GET https://<staging-backend-domena>/socket.io/?EIO=4&transport=polling` vraća HTTP **`200 OK`** sa Engine.IO handshakeom.
 - [ ] **HTTPS + `Permissions-Policy` za Redar kameru (`F4-5`):** Potvrditi validan TLS certifikat na staging/prod domeni i da reverse proxy **ne prepisuje** Next-ov `Permissions-Policy: camera=(self)` header sa `camera=()`.
 
 ---
@@ -83,9 +73,9 @@ Prijaviti se na stagingu sa svih **6 stvarnih seed/test naloga** i potvrditi:
 
 Ovo je **plan**, ne tvrdnja da je staging testiran. Evidentirati datum, commit/image digest, edge konfiguraciju, uređaj/browser, rezultat i vlasnika za svaku stavku. Coolifyjev Traefik postoji; potvrditi njegovu stvarnu konfiguraciju bez korištenja arhiviranih naziva. Zaustaviti se na NO-GO bez zaobilaženja.
 
-1. [ ] **Mreža i TLS:** Next nema host port; promet kroz Coolify proxy, potvrditi izolaciju zadane mreže, DNS/TLS, UI rute i strip prefix (`RISK-02`, `F-SEC-001`). NEPROVJERENO.
-2. [ ] **XFF hop-count i rate-limit:** isti klijent iz više mreža te simultano koristiti najmanje dva klijenta sa **različitim javnim IP-ovima**. Na direktnoj `/backend/api/v1/auth/login` i preko `/api/auth/login` potvrditi odgovarajuće `req.ip` u sigurnim logovima (bez credentiala), lažni XFF se ne prihvata. Iscrpiti 10 prijava/60 s za jednog klijenta koristeći odobrene testne naloge; drugi ostaje nezavisan. Očekivano 429 samo za iscrpljeni IP, zatim oporavak po isteku prozora. Zasebno provjeriti više uređaja iza **istog NAT-a**: oni zakonito dijele IP bucket; dokumentovati efekt na stadionu/operateru i kapacitet/odluku vlasnika. Ne tvrditi da IP limiter razdvaja uređaje iza istog NAT-a.
-3. [ ] **Q5 / RISK-02:** `/backend/socket.io/?EIO=4&transport=websocket` → 101, polling → 200; namespace `/realtime` i reconnect. Upgrade na bilo kojoj putanji izvan `/backend/socket.io`, uključujući `/realtime`, `/`, `/api/health` i `/_next/webpack-hmr`, ne smije dati 101. Potvrditi stvarne edge granice zaglavlja i IPv4/IPv6. NEPROVJERENO.
+1. [ ] **Mreža i TLS:** Next nema host port; promet kroz Coolify proxy, potvrditi izolaciju zadane mreže, DNS/TLS, obje UI domene (`RISK-02`, `F-SEC-001`). NEPROVJERENO.
+2. [ ] **XFF hop-count i rate-limit:** isti klijent iz više mreža te simultano koristiti najmanje dva klijenta sa **različitim javnim IP-ovima**. Na direktnoj `https://api.fkgracanica.ba101.top/api/v1/auth/login` i preko `/api/auth/login` potvrditi odgovarajuće `req.ip` u sigurnim logovima (bez credentiala), lažni XFF se ne prihvata. Iscrpiti 10 prijava/60 s za jednog klijenta koristeći odobrene testne naloge; drugi ostaje nezavisan. Očekivano 429 samo za iscrpljeni IP, zatim oporavak po isteku prozora. Zasebno provjeriti više uređaja iza **istog NAT-a**: oni zakonito dijele IP bucket; dokumentovati efekt na stadionu/operateru i kapacitet/odluku vlasnika. Ne tvrditi da IP limiter razdvaja uređaje iza istog NAT-a.
+3. [ ] **Q5 / RISK-02:** `/socket.io/?EIO=4&transport=websocket` → 101, polling → 200; namespace `/realtime` i reconnect. Upgrade na bilo kojoj putanji izvan `/socket.io`, uključujući `/realtime`, `/`, `/api/health` i `/_next/webpack-hmr`, ne smije dati 101. Potvrditi stvarne edge granice zaglavlja i IPv4/IPv6. NEPROVJERENO.
 4. [ ] **CSP i sigurnosni headeri:** Chrome i Firefox; tema bootstrap/hydration, YouTube/Vimeo, Monri i slike rade bez CSP grešaka; CSP/HSTS/XCTO/Permissions-Policy prisutni; `camera=(self)` sačuvan. Očekivano nema neopravdanih blokada niti slabljenja pravila.
 5. [ ] **Tema, kontrast, overflow (`E2E-15-A/B`, `E2E-19`):** dark/light sa reloadom bez flasha, uključujući `/vijesti`; tekst ≥4,5:1 (ili propisani prag za krupni tekst), fokus vidljiv. Izmjeriti 375/768/1280 u oba browsera i obje teme na javnim i dostupnim role rutama: `scrollWidth <= clientWidth`; identificirati i zapisati bilo koji element koji prelijeva. Posebno ponoviti authenticated axe i identificirati dugme prethodno 3,34:1; 0 ozbiljnih/kritičnih nalaza. Flaky retry nije dokaz prolaza.
 6. [ ] **Monri sandbox:** članstvo i ulaznice od iniciranja preko uspjeha, cancel/failure i isteka do povratka, idempotentni reload. Očekivano ispravni status i QR samo nakon plaćanja; nema stvarne naplate. Ne tvrditi backend forged-digest bug bez pozitivnog dokaza.

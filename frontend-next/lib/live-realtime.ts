@@ -1,9 +1,9 @@
 import type { LiveMatchComment, LiveMatchData, LiveMatchEvent } from './live-match';
 
 export interface RealtimeConfig {
-  /** Always a relative namespace path (e.g. '/realtime') routed via same-domain reverse proxy. */
+  /** The build-configured HTTPS namespace, or a same-origin relative namespace. */
   url: string;
-  /** Always a relative reverse-proxy Engine.IO path (e.g. '/socket.io'), never Next BFF. */
+  /** Relative Engine.IO transport path, never Next BFF. */
   path: string;
 }
 
@@ -18,46 +18,48 @@ function normalizeSafeRelativePath(candidate: string | undefined, fallback: stri
   return trimmed;
 }
 
-function normalizeSameOriginNamespace(realtimeUrl: string | undefined, origin: string | undefined): string {
-  if (!realtimeUrl) return '/realtime';
-  const trimmed = realtimeUrl.trim();
-  if (trimmed.startsWith('/')) {
-    return normalizeSafeRelativePath(trimmed, '/realtime');
-  }
-  // If an absolute URL is supplied, accept ONLY when it matches the current browser origin
-  // and normalize it down to its relative pathname (no cross-origin Socket.IO / no CORS changes).
-  if (origin) {
-    try {
-      const base = new URL(origin);
-      const parsed = new URL(trimmed);
-      if (
-        ['http:', 'https:'].includes(parsed.protocol) &&
-        !parsed.username &&
-        !parsed.password &&
-        parsed.origin === base.origin
-      ) {
-        return normalizeSafeRelativePath(parsed.pathname, '/realtime');
-      }
-    } catch {
-      return '/realtime';
-    }
-  }
-  return '/realtime';
+function parseNamespace(candidate: string | undefined): URL | undefined {
+  if (!candidate || !/^https?:\/\//i.test(candidate)) return undefined;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname.replace(/\/+$/, '') !== '/realtime') return undefined;
+    return parsed;
+  } catch { return undefined; }
 }
 
+/** configuredRealtimeUrl is the trusted build value, never request/user input. */
 export function resolveRealtimeConfig(input: {
   realtimeUrl?: string;
+  configuredRealtimeUrl?: string;
   socketPath?: string;
   origin?: string;
 }): RealtimeConfig {
-  const url = normalizeSameOriginNamespace(input.realtimeUrl, input.origin);
+  const candidate = input.realtimeUrl?.trim();
   const path = normalizeSafeRelativePath(input.socketPath, '/socket.io');
-  return { url, path };
+  if (!candidate || candidate === '/realtime' || candidate === '/realtime/') return { url: '/realtime', path };
+  const parsed = parseNamespace(candidate);
+  if (!parsed) return { url: '/realtime', path };
+  let sameOrigin = false;
+  try { sameOrigin = !!input.origin && parsed.origin === new URL(input.origin).origin; } catch { /* invalid origin */ }
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && loopback && sameOrigin)) return { url: '/realtime', path };
+  const configured = parseNamespace(input.configuredRealtimeUrl?.trim());
+  // If a trusted build value is supplied, a different candidate is never accepted,
+  // even if it happens to be same-origin. Browser calls supply no user candidate.
+  if (input.configuredRealtimeUrl && (!configured || configured.href !== parsed.href)) return { url: '/realtime', path };
+  // Existing same-origin E2E and deployments keep relative Socket.IO URLs.
+  if (sameOrigin) return { url: '/realtime', path };
+  if (parsed.protocol !== 'https:' || !configured) return { url: '/realtime', path };
+  return { url: `${parsed.origin}/realtime`, path };
 }
 
 export function browserRealtimeConfig(): RealtimeConfig {
+  // NEXT_PUBLIC values are statically embedded by Next at build time. No URL
+  // from query strings, DOM, backend data, or users enters this function.
+  const configuredRealtimeUrl = process.env.NEXT_PUBLIC_REALTIME_URL;
   return resolveRealtimeConfig({
-    realtimeUrl: process.env.NEXT_PUBLIC_REALTIME_URL,
+    realtimeUrl: configuredRealtimeUrl,
+    configuredRealtimeUrl,
     socketPath: process.env.NEXT_PUBLIC_SOCKET_IO_PATH,
     origin: typeof window !== 'undefined' ? window.location.origin : undefined,
   });

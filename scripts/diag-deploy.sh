@@ -24,7 +24,7 @@ if [ -z "$CONTAINER" ]; then
   exit 1
 fi
 
-echo "== Coolify: domena na frontend:3000, /backend sa strip prefixom na backend:3000; provjeriti XFF i upgrade na stagingu."
+echo "== Coolify: fkgracanica.ba101.top na frontend:3000, api.fkgracanica.ba101.top na backend:3000; provjeriti XFF i upgrade na stagingu."
 echo "== Ova skripta provjerava samo backend. Coolify mreža, edge i PROXY podrška moraju biti provjereni zasebno."
 
 echo "== kontejner: $CONTAINER"

@@ -121,6 +121,7 @@ jobs:
       - name: Next.js own-club empty response and safe diagnostic tests
         run: |
           node frontend-next/test/own-club-empty.integration.mjs
+          node frontend-next/test/opponent-club-form.integration.mjs
           node --experimental-strip-types --test frontend-next/test/public-diagnostic.test.mjs
       - name: Next.js public throttle and cache integration
         run: node frontend-next/test/public-throttle.integration.mjs
@@ -193,7 +194,7 @@ jobs:
             exit 1
           fi
           docker compose config --format json > "$RUNNER_TEMP/compose.json"
-          node -e "const c=require(process.env.RUNNER_TEMP+'/compose.json'); const f=c.services.frontend,b=c.services.backend; if(f.ports?.length) throw Error('frontend publishes host ports'); if(!('default' in f.networks)||!('default' in b.networks)) throw Error('backend and frontend need default network'); if(f.build.args.NEXT_PUBLIC_SOCKET_IO_PATH!='/backend/socket.io') throw Error('incorrect socket build path'); if(Object.keys(c.services).sort().join(',')!=='backend,frontend,migrator,worker') throw Error('unexpected services'); console.log('Compose config PASS; public Coolify routing is not verified by this check')"
+          node -e "const c=require(process.env.RUNNER_TEMP+'/compose.json'); const f=c.services.frontend,b=c.services.backend; if(f.ports?.length) throw Error('frontend publishes host ports'); if(!('default' in f.networks)||!('default' in b.networks)) throw Error('backend and frontend need default network'); if(f.build.args.NEXT_PUBLIC_SOCKET_IO_PATH!='/socket.io') throw Error('incorrect socket build path'); if(Object.keys(c.services).sort().join(',')!=='backend,frontend,migrator,worker') throw Error('unexpected services'); console.log('Compose config PASS; public Coolify routing is not verified by this check')"
           echo '::notice title=Compose config::Internal configuration checked; external Coolify proxy network and public routing are not verified.'
 
 
@@ -205,7 +206,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build Next image
-        run: docker build -f frontend-next/Dockerfile --build-arg NEXT_PUBLIC_SITE_URL=https://example.test --build-arg NEXT_PUBLIC_REALTIME_URL=https://example.test/realtime --build-arg NEXT_PUBLIC_SOCKET_IO_PATH=/backend/socket.io -t next-ci:test .
+        run: docker build -f frontend-next/Dockerfile --build-arg NEXT_PUBLIC_SITE_URL=https://example.test --build-arg NEXT_PUBLIC_REALTIME_URL=https://example.test/realtime --build-arg NEXT_PUBLIC_SOCKET_IO_PATH=/socket.io -t next-ci:test .
       - name: Build backend image
         run: docker build -f backend/Dockerfile -t backend-ci:test .
 
